@@ -55,6 +55,8 @@ extension View {
 
 struct RietbergLogo: View {
     var height: CGFloat = 22
+    /// Ink on paper; white over a photo.
+    var color: Color = Palette.ink
 
     var body: some View {
         Image("RietbergLogo")
@@ -62,7 +64,7 @@ struct RietbergLogo: View {
             .renderingMode(.template)
             .scaledToFit()
             .frame(height: height)
-            .foregroundStyle(Palette.ink)
+            .foregroundStyle(color)
             .accessibilityLabel("Museum Rietberg")
     }
 }

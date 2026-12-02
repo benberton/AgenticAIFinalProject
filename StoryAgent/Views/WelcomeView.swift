@@ -16,6 +16,16 @@ struct WelcomeView: View {
                             .accessibilityLabel("The Smaragd, the glass entrance pavilion of Museum Rietberg")
                     }
                     .clipped()
+                    // The logo in white on the photo, over a soft dark fade so it reads on the bushes
+                    .overlay(alignment: .bottomLeading) {
+                        RietbergLogo(height: 28, color: .white)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 48)
+                            .padding(.bottom, 20)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)],
+                                                       startPoint: .top, endPoint: .bottom))
+                    }
                 Text("Photo: Andreas Praefcke, CC BY 3.0")
                     .font(.caption2)
                     .foregroundStyle(Palette.muted)
@@ -23,9 +33,6 @@ struct WelcomeView: View {
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                RietbergLogo(height: 24)
-                    .padding(.top, 16)
-
                 Spacer(minLength: 24)
 
                 VStack(alignment: .leading, spacing: 16) {
