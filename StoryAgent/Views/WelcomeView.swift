@@ -16,15 +16,13 @@ struct WelcomeView: View {
                             .accessibilityLabel("The Smaragd, the glass entrance pavilion of Museum Rietberg")
                     }
                     .clipped()
-                    // The logo in white on the photo, over a soft dark fade so it reads on the bushes
-                    .overlay(alignment: .bottomLeading) {
-                        RietbergLogo(height: 28, color: .white)
-                            .padding(.horizontal, 24)
-                            .padding(.top, 48)
-                            .padding(.bottom, 20)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)],
-                                                       startPoint: .top, endPoint: .bottom))
+                    // The logo in white in the middle of the photo, over a light even shade so it reads on the glass
+                    .overlay {
+                        ZStack {
+                            Color.black.opacity(0.3)
+                            RietbergLogo(height: 52, color: .white)
+                                .padding(.top, 40)        // centre it below the status bar
+                        }
                     }
                 Text("Photo: Andreas Praefcke, CC BY 3.0")
                     .font(.caption2)
