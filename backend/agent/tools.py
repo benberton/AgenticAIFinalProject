@@ -11,8 +11,8 @@ import museum
 TOOLS = [
     {"type": "function", "function": {
         "name": "search_collection",
-        "description": "Search the objects on display in the exhibition (West and Central Africa, "
-                       "Hans Himmelheber archive) by meaning. Returns short summaries with inventory numbers.",
+        "description": "Search the objects on display in the exhibition (China, Japan, West and "
+                       "Central Africa, Cameroon) by meaning. Returns short summaries with inventory numbers.",
         "parameters": {"type": "object", "properties": {
             "query": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 8}},
             "required": ["query"]}}},

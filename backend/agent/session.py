@@ -29,6 +29,7 @@ class Session:
         self.pool = {}                # inventory -> object: every object the agent has seen
         self.order = []               # the pool's objects, best match for the visitor first
         self.visited = []             # objects the visitor has found, in order
+        self.tour = []                # section of the floor for each object, e.g. ["China", "Japan", "Africa"]
         self.rooms_seen = set()       # rooms whose intro the visitor has been shown
         self.history = []             # story so far, as shown to the visitor (fed to the prompt)
 

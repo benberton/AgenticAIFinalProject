@@ -14,7 +14,7 @@ backend/
     tools.py             the tools the agent can call
     checks.py            code checks on the agent's answers
     session.py           one visitor's story, and the steps written ahead
-    templates.py         story parts written by code (fallbacks, "look closely")
+    templates.py         story parts written by code (fallbacks)
     llm.py               connection to the model (ETH LiteLLM proxy), rate limit
   rag/                 the museum database (retrieval)
     museum.py            search by meaning, lookup by inventory number, English facts
@@ -26,6 +26,8 @@ backend/
     transcript.py        plays one story and writes agent_transcript.md (every prompt and reply)
     bench.py             times a full story per model
     translate_himmelheber.py  translates the catalogue text to English once (LLM)
+    fetch_rooms.py       collects objects for the China, Japan and Cameroon rooms (online collection)
+    build_exhibition.py  places the objects in the rooms of the floor plan
 ```
 
 ## Run it
@@ -53,10 +55,16 @@ question with that evidence.
 
 1. **Retrieval.** The visitor's topic is embedded with `bge-m3` (in the Ollama container) and
    compared with every object in Postgres/pgvector. The closest ones become the candidates.
+   A case leads through the **whole floor** in walking order: China (where the stairs arrive),
+   then Japan, then Africa, whose Room 21 leads back to the stairs. `exhibition.tour(count)` gives
+   each object its section (3 objects: one per section; 5: China, China, Japan, Japan, Africa), the
+   candidates are retrieved per section, and code checks that the first object and every lead are
+   in the right section. So the question has to work across cultures.
 2. **The agent** (`agent/agent.py`) writes each step:
    - opening: the case (title, question, client), the first object and its clue
    - clue: how to recognise the lead the visitor picked
-   - arrival: a question to look closely, the evidence (fact ids), what it means for the case, 2 leads
+   - arrival: a guess the visitor makes, the evidence (fact ids) that settles it, what it means for
+     the case, 2 leads
    - ending: the answer, built on the evidence, and a question to keep thinking about
 
    Each run gets the system prompt (role, how to tell the case, rules, the case so far) and a task
@@ -72,14 +80,18 @@ question with that evidence.
    - No stated details the data doesn't give (eyes, mouth, carved, calm...): those may only be asked.
    - No colours or materials in clues and leads that the object's name doesn't give.
    - Objects must be real and not yet visited; evidence can't be collected twice.
+   - The guess at an object has 3 options, and the fact that answers it can't be one the label
+     already shows (where or when it was made), so the visitor learns something they couldn't see.
 
    A reply that fails goes back to the agent with the errors. If it still fails, or the LLM is
    down, that step is written from templates.
 5. **Writing ahead.** While the visitor walks to an object, the server already writes the arrival,
    the clues behind both leads and the ending, so most taps are answered at once.
 
-The question at each object ("What does it show?") is made by code from the data, so its answer is
-always right. Answering it unlocks the evidence.
+At each object the visitor guesses first: the client's question about that object, with 3 answers
+(the agent writes the right one first; the server shuffles them). Any answer reveals the evidence,
+which shows whether the guess was right. Guessing before reading makes the fact stick, and it
+keeps each object a step of the case rather than a quiz about the photo.
 
 To see exactly what the agent did, run `python3 tools/transcript.py` and open
 `agent_transcript.md`, or open `http://localhost:8000/story/trace?session=<id>`.
@@ -105,21 +117,52 @@ keywords, Himmelheber's journey). `bge-m3` turns it into 1,024 numbers that capt
 stored in the `embedding` column (pgvector, HNSW index, cosine distance). A search embeds the
 query the same way and returns the closest texts.
 
+## Scope
+
+The prototype covers the **Smaragd collection floor** (level −1, rooms 1–21: China, Japan, Africa),
+one loop from the entrance stairs and back. The rest of the museum's collection display is not
+included: the Villa Wesendonck (rooms 22–41: India, Himalaya, Southeast Asia, Indonesia, Swiss masks,
+the Americas, Oceania) and the mezzanine and Schaudepot (rooms 42–47 and about 4,000 objects in open
+storage). A full version would add them, with multi-floor directions (the Wesendonck lift and the
+passage to the villa) and, above all, the museum's real object locations instead of simulated ones,
+and the rights to its online collection photos.
+
 ## Data
 
-The app uses the **Hans Himmelheber archive** at Museum Rietberg: 932 objects from West and
-Central Africa (masks, figures, spoons, gold weights, jewellery, textiles…), each with a photo
-(Museum Rietberg open data on data.stadt-zuerich.ch, CC BY; photos from africa-art-archive.ch).
+Every room of the collection floor has objects, at most 10 per room:
 
-The catalogue is in German. `tools/translate_himmelheber.py` translated titles, dates, places,
-cultures, makers and credit lines to English once with the LLM, saved in
-`rag/data/himmelheber_en.json` (reviewable, and re-used by every ingest). `rag/museum.py` builds the
-English facts from those fields, so each fact only restates the catalogue. The app says the
-catalogue text is translated.
+| Rooms | Objects | Source |
+|---|---|---|
+| Africa 13–15, 17–21 | Hans Himmelheber archive: 932 objects from West and Central Africa (masks, figures, spoons, gold weights…) | Museum Rietberg open data on data.stadt-zuerich.ch (CC BY); photos from africa-art-archive.ch |
+| China 8 | Chinese ink paintings, Charles A. Drenowatz collection | open data (catalogue) + photo from the online collection |
+| Cameroon 16 | objects from Rietberg's provenance research on colonial-era acquisitions | open data (catalogue) + photo from the online collection |
+| China 1–7, Japan 9–12 | objects that fit each room's text (Neolithic pottery, Shang bronzes, Han and Tang tomb art, Song ceramics, cloisonné, Buddhist art, painting, woodblock prints, Nō masks) | Museum Rietberg's online collection, rietberg.ch/sammlungen |
 
-`rag/ingest.py` also has readers for the Patolu, Drenowatz and Cameroon datasets in `rag/data/`;
-change the marked line in `main()` to load them. The Cameroon set comes from Rietberg's colonial
-provenance research and is flagged `sensitive_provenance`. The data has no gallery or room locations.
+The open data only covers Africa, Chinese painting and Indian textiles, so
+`tools/fetch_rooms.py` searches the museum's online collection for each other room (e.g. Japan +
+masks for the Nō room, the text search "Shang-Dynastie" for the Bronze Age room), reads each
+object's page (photo, maker, place, date, type, material, credit line) and translates those fields
+to English once with the LLM. It keeps 14 candidates per room in `rag/data/rooms_objects.json`
+(reviewable; pages read are cached in `rooms_pages.json`). It waits 3 s between requests, as the
+site's robots.txt asks. Photos are linked from rietberg.ch, not copied. For a public app, the rights
+to the online collection's photos would need to be cleared with the museum.
+
+    docker compose exec server python ../tools/fetch_rooms.py      # about 10 minutes
+    docker compose run --rm ingest
+    docker compose exec server python ../tools/build_exhibition.py
+
+The welcome screen's photo of the Smaragd is by Andreas Praefcke, CC BY 3.0, from Wikimedia
+Commons ("Zürich Museum Rietberg Haus Smaragd.jpg"); the app credits it under the image.
+
+The catalogue is in German. `tools/translate_himmelheber.py` translated the Himmelheber titles,
+dates, places, cultures, makers and credit lines to English once with the LLM, saved in
+`rag/data/himmelheber_en.json`. `rag/museum.py` builds the English facts from these fields, so each
+fact only restates the catalogue. The app says the catalogue text is translated.
+
+The Cameroon objects are flagged `sensitive_provenance`: one of their facts says the museum is
+researching how they were acquired, and the prompt tells the agent never to treat them as
+treasure or invent how they reached the museum. The Patolu (Indian textiles) reader in
+`rag/ingest.py` is not used: India has no room on this floor.
 
 ### The exhibition layout
 
@@ -128,10 +171,12 @@ collection floor: the Smaragd, level −1, rooms 1–21, traced from the floor p
 room-text booklet (rietberg.ch › Medien › Downloads › Saaltexte, "Saaltexte Sammlung", file dated
 2014, so the layout may have changed). Real: room numbers and outlines, doors, the stairs from the
 Smaragd entrance hall (where the visitor starts, in Room 1), and each room's theme (China 1–8,
-Japan 9–12, Africa 13–21). The Africa room intros summarise the museum's room texts.
-Simulated: which object stands in which room and case. Objects are placed by culture and country
-into the matching Africa room (e.g. Dan and Guro masks in Room 19, Senufo in Room 20, objects with a
-named maker in Room 18, "African artists"). Directions are computed from the doors by
+Japan 9–12, Africa 13–21). Every room's intro summarises the museum's room text, in English.
+Simulated: which object stands in which room, so the app only points to the room (the clue and a
+close-up photo help pick the object out there). Himmelheber objects are placed by culture
+and country into the matching Africa room (e.g. Dan and Guro masks in Room 19, Senufo in Room 20,
+objects with a named maker in Room 18, "African artists"); the other rooms get the objects
+`fetch_rooms.py` found for their room text. At most 10 objects per room. Directions are computed from the doors by
 `agent/exhibition.py`; the agent never writes them.
 
     docker compose exec server python ../tools/build_exhibition.py   # rebuild the layout

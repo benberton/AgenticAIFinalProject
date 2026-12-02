@@ -8,9 +8,11 @@ Writes rag/data/exhibition.json, which the story server reads.
 What is real: the rooms, their numbers and outlines, the doors, the stairs from
 the Smaragd entrance hall, and each room's theme (China 1-8, Japan 9-12,
 Africa 13-21). The room introductions summarise the museum's room texts.
-What is simulated: which Himmelheber objects stand in which room and case. The
-museum publishes no object locations, so objects are placed by culture and
-country into the matching Africa room. The plan may have changed since 2014.
+What is simulated: which objects stand in which room and case. The museum publishes
+no object locations. Himmelheber objects are placed by culture and country into the
+matching Africa room; the China, Japan and Cameroon rooms get the objects that
+tools/fetch_rooms.py found for their room text. At most 10 objects per room.
+The plan may have changed since 2014.
 
 Floor plan (north is up; units are 1/10 of the drawing, roughly metres):
 
@@ -32,6 +34,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -59,21 +62,88 @@ INSTRUMENTS = ("horn", "bell", "rattle", "drum", "harp", "whistle", "musical ins
 # (test, how many, evidence, why). TEXT: the museum's room text names or describes this kind of
 # object, so it is likely shown here. GUESS: placed only by country or region.
 TEXT, GUESS = "room text", "guess"
+MAX_PER_ROOM = 10
+ONLINE = "online"     # objects tools/fetch_rooms.py collected for this room; placed as TEXT
 ROOMS = [
-    # China and Japan: real rooms, no objects from the Himmelheber archive.
-    {"id": 1, "x": 42.5, "y": 107.5, "w": 16.6, "h": 16.0, "name": "China",
-     "intro": "Chinese art. The stairs from the Smaragd entrance hall arrive here."},
-    {"id": 2, "x": 31.0, "y": 107.5, "w": 11.5, "h": 16.0, "name": "China", "intro": "Chinese art."},
-    {"id": 3, "x": 26.0, "y": 107.5, "w": 5.0, "h": 16.0, "name": "China", "intro": "Chinese art."},
-    {"id": 4, "x": 26.0, "y": 91.5, "w": 16.5, "h": 16.0, "name": "China", "intro": "Chinese art."},
-    {"id": 5, "x": 26.0, "y": 75.0, "w": 16.5, "h": 16.5, "name": "China", "intro": "Chinese art."},
-    {"id": 6, "x": 26.0, "y": 58.8, "w": 7.0, "h": 16.2, "name": "China", "intro": "Chinese art."},
-    {"id": 8, "x": 33.0, "y": 58.8, "w": 9.5, "h": 16.2, "name": "China", "intro": "Chinese art."},
-    {"id": 7, "x": 42.5, "y": 58.8, "w": 5.8, "h": 16.2, "name": "China", "intro": "Chinese art."},
-    {"id": 10, "x": 53.3, "y": 58.8, "w": 11.2, "h": 8.2, "name": "Japan", "intro": "Japanese art."},
-    {"id": 12, "x": 64.5, "y": 58.8, "w": 10.8, "h": 8.2, "name": "Japan", "intro": "Japanese art."},
-    {"id": 9, "x": 53.3, "y": 67.0, "w": 11.2, "h": 8.0, "name": "Japan", "intro": "Japanese art."},
-    {"id": 11, "x": 64.5, "y": 67.0, "w": 10.8, "h": 8.0, "name": "Japan", "intro": "Japanese art."},
+    # China and Japan: objects collected from the online collection by tools/fetch_rooms.py,
+    # chosen to fit each room's text ("online": the room the fetcher searched for).
+    {"id": 1, "x": 42.5, "y": 107.5, "w": 16.6, "h": 16.0, "name": "China: the first potters", "short": "First potters",
+     "intro": "More than six thousand years ago, potters in China were already making fired clay vessels. "
+              "Along the Yellow River, potters of the Majiayao culture painted their pots with spirals, zigzags, "
+              "checks and sometimes figures of people or animals. In eastern China, a fast potter's wheel let "
+              "potters make vessels with extremely thin walls.",
+     "picks": [(ONLINE, "The room text is about the first pottery of China.")]},
+    {"id": 2, "x": 31.0, "y": 107.5, "w": 11.5, "h": 16.0, "name": "China: the Bronze Age", "short": "Bronze Age",
+     "intro": "Bronze was so precious that it was used only for ritual vessels. In richly decorated vessels, "
+              "people offered food and drink to their ancestors to keep them well disposed. Most bronze vessels "
+              "come from tombs. Later, rulers gave bronze vessels as rewards to loyal followers and as gifts in "
+              "diplomacy.",
+     "picks": [(ONLINE, "The room text is about the vessels of China's Bronze Age.")]},
+    {"id": 3, "x": 26.0, "y": 107.5, "w": 5.0, "h": 16.0, "name": "China: the first emperors and the Han", "short": "Han",
+     "intro": "The first emperor of China unified writing, weights, measures and money. Families furnished the tombs "
+              "of the rich as homes for the dead, with small clay models of stoves, wells, granaries and stables. "
+              "Clay figures of servants, musicians, dancers and acrobats were to give the dead a pleasant life, "
+              "and fearsome guardian figures protected the tombs from evil spirits. The finest vessels had a "
+              "poisonous lead glaze and were made only for tombs.",
+     "picks": [(ONLINE, "The room text is about tomb art of the Han dynasty.")]},
+    {"id": 4, "x": 26.0, "y": 91.5, "w": 16.5, "h": 16.0, "name": "China: Buddhism", "short": "Buddhism",
+     "intro": "Merchants and monks brought Buddhist ideas to China from India and Central Asia. Believers hoped to "
+              "improve their next rebirth by paying for temples and works of art such as steles; people who could "
+              "not afford a large gift joined together to pay for one. The Buddha is always in the centre and "
+              "larger than all other figures, usually with two bodhisattvas beside him. Two fierce, muscular "
+              "guardians protect the Buddha's teaching from bad influences.",
+     "picks": [(ONLINE, "The room text is about Buddhist art in China.")]},
+    {"id": 5, "x": 26.0, "y": 75.0, "w": 16.5, "h": 16.5, "name": "China: the Tang dynasty", "short": "Tang",
+     "intro": "Under the Tang dynasty, trade along the Silk Roads brought foreign goods and people from all over Asia "
+              "to the capital, Chang'an, a city of more than a million people. The rich loved foreign spices, "
+              "grape wine, western fashion, foreign music and dancers. Small clay figures in tombs show horses, "
+              "camels with foreign riders, merchants and dancers. Many are covered in a three-colour glaze, "
+              "sancai, whose colours run into each other in the kiln.",
+     "picks": [(ONLINE, "The room text is about Tang dynasty tomb figures and vessels.")]},
+    {"id": 6, "x": 26.0, "y": 58.8, "w": 7.0, "h": 16.2, "name": "China: Song ceramics", "short": "Song ceramics",
+     "intro": "When expensive tomb furnishings were banned, the kilns turned to fine ceramics for daily use, and "
+              "pottery became a luxury that collectors treasured. Song potters made objects of great elegance, "
+              "with harmonious shapes, simple decoration and subtle glazes. Each kiln had its own type: green "
+              "Ru and Yaozhou wares, blue Jun ware, white Ding ware and black Jian ware.",
+     "picks": [(ONLINE, "The room text is about Song dynasty ceramics.")]},
+    {"id": 8, "x": 33.0, "y": 58.8, "w": 9.5, "h": 16.2, "name": "China: ink painting", "short": "Ink painting",
+     "intro": "China was run for centuries by scholar-officials who had to know literature, calligraphy, painting "
+              "and music. The great masters of Chinese painting came from this class. They did not try to copy "
+              "reality but to show the essence of things, with simple materials: paper, black ink and a little "
+              "colour. The favourite subject is landscape, shanshui, \"mountains and water\": the viewer is meant "
+              "to wander through the painted scenery with their eyes.",
+     "picks": [(ONLINE, "The room text is about Chinese ink painting; the museum's Drenowatz collection.")]},
+    {"id": 7, "x": 42.5, "y": 58.8, "w": 5.8, "h": 16.2, "name": "China: cloisonné", "short": "Cloisonné",
+     "intro": "Cloisonné is an enamel technique: thin wires are fixed to a metal base to form cells, which are "
+              "filled with coloured glass paste. The wires stop the colours from running into each other when "
+              "the paste is fired, and filling and firing are repeated several times. The technique reached China "
+              "through trade with the Arab world and became fashionable in the 15th century.",
+     "picks": [(ONLINE, "The room text is about Chinese cloisonné.")]},
+    {"id": 10, "x": 53.3, "y": 58.8, "w": 11.2, "h": 8.2, "name": "Japan: woodblock prints", "short": "Prints",
+     "intro": "In the early 19th century, a woodblock print in Japan cost about as much as a bowl of noodle soup. "
+              "Prints advertised the popular kabuki theatre and showed the faces of actors and geishas. The "
+              "landscape series of Hokusai and Hiroshige allowed imaginary journeys to the most beautiful places "
+              "in Japan. Surimono were luxurious private prints of a poem and a picture, often given as New "
+              "Year's gifts.",
+     "picks": [(ONLINE, "The room text is about Japanese woodblock prints.")]},
+    {"id": 12, "x": 64.5, "y": 58.8, "w": 10.8, "h": 8.2, "name": "Japan: Buddhist art", "short": "Buddhist art",
+     "intro": "Buddhism reached Japan from Korea in the 6th century, and many monasteries were built across the "
+              "country. Their first figures followed Chinese and Korean models. In the Fujiwara period, Japanese "
+              "art found its own style, known for elegance, grace and the finest carving. A Japanese speciality "
+              "is kirikane: hair-thin strips of gold leaf used to show the folds of robes and patterns.",
+     "picks": [(ONLINE, "The room text is about Buddhist sculpture in Japan.")]},
+    {"id": 9, "x": 53.3, "y": 67.0, "w": 11.2, "h": 8.0, "name": "Japan: painting", "short": "Painting",
+     "intro": "In Japan, paintings are usually shown only for a short time and on special occasions, because they "
+              "are sensitive to light and should be looked at with attention. People choose pictures that suit "
+              "the season or the occasion. Hanging scrolls and handscrolls can be rolled up and kept in a narrow "
+              "wooden box, and folding screens can be moved or put away.",
+     "picks": [(ONLINE, "The room text is about Japanese painting.")]},
+    {"id": 11, "x": 64.5, "y": 67.0, "w": 10.8, "h": 8.0, "name": "Japan: Nō masks", "short": "Nō masks",
+     "intro": "Nō theatre makes hidden feelings visible: despair, jealousy and obsessive passion. The masks are "
+              "carved so cleverly that one mask can show different feelings: depending on the angle at which "
+              "the actor turns to the audience, a faint smile or quiet sadness. There are masks of humans, "
+              "ghosts and demons. The end of a play is often about calming a ghost who found no rest in life.",
+     "picks": [(ONLINE, "The room text is about Nō masks.")]},
 
     # Africa: the rooms the story uses.
     {"id": 13, "x": 59.1, "y": 75.0, "w": 7.9, "h": 8.0, "name": "Kongo: art for the courts", "short": "Kongo courts",
@@ -99,7 +169,8 @@ ROOMS = [
                 and o["kind"] in ("mask", "figure"), 6, GUESS, "Placed by region: the Congo.")]},
     {"id": 16, "x": 64.2, "y": 90.9, "w": 5.5, "h": 16.2, "name": "Cameroon: art at the royal courts", "short": "Cameroon",
      "intro": "The palaces of the Cameroon Grassland kingdoms are decorated with carved figures. "
-              "Court workshops made portraits of royal ancestors and masks that show the dignity of rulers."},
+              "Court workshops made portraits of royal ancestors and masks that show the dignity of rulers.",
+     "picks": [(ONLINE, "Objects from Cameroon, from the museum's provenance research.")]},
     {"id": 17, "x": 59.1, "y": 90.9, "w": 5.1, "h": 16.2, "name": "West Africa: large masks", "short": "West Africa",
      "intro": "Some West African masks are huge: the D'mba of the Baga in Guinea, an ideal of a wise and "
               "powerful woman, or tall masks from Burkina Faso that helpers kept upright with ropes.",
@@ -180,7 +251,8 @@ def side(room, x, y):
 def similar(a, b):
     """Two titles that share three or more meaningful words, e.g. three leopard-tooth chains."""
     words = lambda o: {w.strip("(),?").lower() for w in o["name"].split()} - STOP
-    return len(words(a) & words(b)) >= 3 or a["name"] == b["name"]
+    base = lambda o: re.sub(r"[a-z]?(-[a-z0-9]+)?$", "", o["inventory"].strip().lower())  # 2018.688a-b -> 2018.688
+    return len(words(a) & words(b)) >= 3 or a["name"] == b["name"] or base(a) == base(b)
 
 
 def score(o):
@@ -208,7 +280,7 @@ def case_spots(room, n):
 
 
 def main():
-    objects = [museum.english(r) for r in museum.query_rows(None, 2000)]
+    objects = [museum.english(r) for r in museum.query_rows(None, 5000)]
     objects = [o for o in objects if o.get("image_url") and "fragment" not in o["name"].lower()
                and not any(w in o["name"].lower() for w in UNSUITABLE)]
     rng = random.Random(7)
@@ -219,11 +291,17 @@ def main():
     # them as works by named artists), then the guesses.
     # Room 18 ("African artists", any work with a known maker) goes last: its test is the broadest.
     rooms = sorted(ROOMS, key=lambda r: r["id"] == 18)
+    for room in ROOMS:      # objects collected for this room by tools/fetch_rooms.py
+        # Himmelheber picks only take Himmelheber objects (which have no "room").
+        room["picks"] = [(lambda o, r=room["id"]: o.get("room") == r, MAX_PER_ROOM, TEXT, p[1]) if p[0] == ONLINE
+                         else ((lambda o, t=p[0]: o.get("room") is None and t(o)),) + tuple(p[1:])
+                         for p in room.get("picks", [])]
     picks = [(room, pick) for evidence in (TEXT, GUESS) for room in rooms
              for pick in room.get("picks", []) if pick[2] == evidence]
     used, chosen_by_room, placement = set(), {r["id"]: [] for r in ROOMS}, {}
     for room, (test, n, evidence, why) in picks:
         chosen = chosen_by_room[room["id"]]
+        n = min(n, MAX_PER_ROOM - len(chosen))     # at most 10 objects per room
         hits = []
         for o in objects:                           # no near-duplicates within a room
             if (len(hits) < n and o["id"] not in used and test(o)
@@ -239,10 +317,9 @@ def main():
         groups = [chosen[k:k + 3] for k in range(0, len(chosen), 3)]
         cases = [{"id": f"{room['id']}.{i + 1}", "x": x, "y": y, "objects": [o["id"] for o in group]}
                  for i, ((x, y), group) in enumerate(zip(case_spots(room, len(groups)), groups))]
-        africa = room["id"] >= 13
         rooms.append({k: room[k] for k in ("id", "name", "intro", "x", "y", "w", "h")} | {"short": room.get("short")}
-                     | {"cases": cases, "story": africa,
-                        "source": "Summarised from Museum Rietberg's room text" if africa else None})
+                     | {"cases": cases, "story": bool(cases),
+                        "source": "Summarised from Museum Rietberg's room text"})
         if chosen:
             print(f"Room {room['id']} {room['name']}: {len(chosen)} objects")
             for o in chosen:

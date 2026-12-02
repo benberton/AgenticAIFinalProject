@@ -118,7 +118,7 @@ private struct KeepExploring: View {
 
             if !explore.roomsNotVisited.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Rooms you haven't seen yet")
+                    Text("Rooms nearby you haven't seen yet")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Palette.ink)
                     ForEach(explore.roomsNotVisited, id: \.self) { room in

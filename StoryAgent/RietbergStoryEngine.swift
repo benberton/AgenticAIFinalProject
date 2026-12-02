@@ -31,8 +31,8 @@ actor RietbergStoryEngine: StoryEngine {
             "session": session ?? "", "object": object.id, "is_last": isLast,
         ])
         return Visit(
-            object: object, look: r.look,
-            check: r.question.map { CheckQuestion(question: $0.question, options: $0.options, answerIndex: $0.answerIndex) },
+            object: object,
+            guess: r.guess.map { Guess(question: $0.question, options: $0.options, answerIndex: $0.answerIndex) },
             evidence: r.evidence.map { Evidence(text: $0.text, source: $0.source) },
             deduction: r.deduction,
             leads: r.choices.map {
@@ -110,13 +110,12 @@ private struct ServerClue: Decodable {
     let steps: [String]?
     let fromRoom: Int?
     let room: Int?
-    let `case`: String?
     let placement: Placement?
     struct Placement: Decodable { let evidence: String; let why: String }
 
     var clue: Clue {
         Clue(object: object.museumObject, text: text, steps: steps ?? [], fromRoom: fromRoom, room: room,
-             roomName: roomName, caseID: `case`, placementWhy: placement?.why,
+             roomName: roomName, placementWhy: placement?.why,
              placementFromRoomText: placement?.evidence == "room text")
     }
 }
@@ -136,8 +135,7 @@ private struct ArriveResponse: Decodable {
     struct Question: Decodable { let question: String; let options: [String]; let answerIndex: Int }
     struct Fact: Decodable { let text: String; let source: String }
     struct Choice: Decodable { let text: String; let object: String; let name: String; let imageUrl: String?; let `where`: String }
-    let look: String
-    let question: Question?
+    let guess: Question?
     let evidence: [Fact]
     let deduction: String
     let choices: [Choice]

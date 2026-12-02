@@ -1,5 +1,5 @@
 """The exhibition: Museum Rietberg's real collection floor (rooms, doors, themes),
-with the Himmelheber objects placed in its Africa rooms (simulated).
+with objects placed in its rooms (simulated, at most 10 per room).
 
 Read from rag/data/exhibition.json (made by tools/build_exhibition.py). Directions
 are worked out here, by code, so they are always right; the agent never writes them.
@@ -18,7 +18,7 @@ with open(PATH, encoding="utf-8") as f:
 ROOMS = {r["id"]: r for r in PLAN["rooms"]}
 ENTRANCE = PLAN["entrance"]["room"]
 PLACEMENT = PLAN.get("placement", {})   # inventory -> {"evidence": "room text"|"guess", "why": ...}
-STORY_ROOMS = [r["id"] for r in PLAN["rooms"] if r.get("story")]    # the Africa rooms
+STORY_ROOMS = [r["id"] for r in PLAN["rooms"] if r.get("story")]    # rooms with objects
 
 # inventory -> (room id, case id)
 WHERE = {inv: (room["id"], case["id"])
@@ -31,9 +31,24 @@ for door in PLAN["doors"]:
     EXITS[door["b"]].append((OPPOSITE[door["side"]], door["a"]))
 
 
-def objects():
-    """Every object on display."""
-    return list(WHERE)
+# The three sections of the floor, in walking order from the stairs in Room 1:
+# China, then Japan, then Africa, whose Room 21 leads back to Room 1.
+WINGS = [("China", range(1, 9)), ("Japan", range(9, 13)), ("Africa", range(13, 22))]
+
+
+def wing(room):
+    return next((name for name, rooms in WINGS if room in rooms), None)
+
+
+def objects(in_wing=None):
+    """Every object on display, or those in one section of the floor."""
+    return [i for i in WHERE if in_wing is None or wing(WHERE[i][0]) == in_wing]
+
+
+def tour(count):
+    """Which section each object of a case is in, so a case leads through the whole floor in
+    walking order: 3 objects -> China, Japan, Africa; 5 -> China, China, Japan, Japan, Africa."""
+    return [WINGS[min(len(WINGS) - 1, i * len(WINGS) // count)][0] for i in range(count)]
 
 
 def room_of(inventory):
@@ -43,7 +58,7 @@ def room_of(inventory):
 def location(inventory):
     room, case = WHERE[inventory]
     return {"room": room, "room_name": ROOMS[room]["name"], "case": case,
-            "label": f"Room {room} · {ROOMS[room]['name']} · Case {case}",
+            "label": f"Room {room} · {ROOMS[room]['name']}",
             "placement": PLACEMENT.get(inventory)}
 
 
@@ -66,22 +81,24 @@ def distance(start, goal):
 
 
 def directions(start, inventory):
-    """Plain directions from a room to the case an object is in."""
-    room, case = WHERE[inventory]
+    """Plain directions from a room to the room an object is in. The app points to rooms, not
+    cases: object locations are simulated, and the clue and photo help find it in the room."""
+    room = WHERE[inventory][0]
     if room == start:
-        return f"It's here in Room {room}, in case {case}."
+        return f"It's here in Room {room}."
     steps = route(start, room)
     parts = [f"go through the {side} door into Room {nxt}" for side, nxt in steps]
     text = ", then ".join(parts)
-    return f"From Room {start}, {text} ({ROOMS[room]['name']}). Look in case {case}."
+    return f"From Room {start}, {text} ({ROOMS[room]['name']})."
 
 
 def steps(start, inventory):
-    """The way as short steps for the app, e.g. ["East door into Room 21 · Mali", ..., "Case 19.4"]."""
-    room, case = WHERE[inventory]
-    out = [f"{side.capitalize()} door into Room {nxt} · {ROOMS[nxt].get('short', ROOMS[nxt]['name'])}"
-           for side, nxt in route(start, room)] if room != start else []
-    return out + [f"Case {case}"]
+    """The way as short steps for the app, e.g. ["East door into Room 21 · Mali", ...]."""
+    room = WHERE[inventory][0]
+    if room == start:
+        return [f"It's here in Room {room}: look around"]
+    return [f"{side.capitalize()} door into Room {nxt} · {ROOMS[nxt].get('short') or ROOMS[nxt]['name']}"
+            for side, nxt in route(start, room)]
 
 
 def where_label(start, inventory):

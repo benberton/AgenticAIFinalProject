@@ -54,8 +54,11 @@ def start(body):
     s = Session(str(body.get("interest") or "").strip(), body.get("age"), count)
     SESSIONS[s.id] = s
 
-    # Retrieval: the objects on display that best match the visitor's interest become the candidates.
-    s.add(museum.story_objects(s.interest, count + 6, only=exhibition.objects()))
+    # Retrieval: in each section of the floor the case passes through, the objects on display that
+    # best match the visitor's interest become the candidates.
+    s.tour = exhibition.tour(count)
+    for name in dict.fromkeys(s.tour):
+        s.add(museum.story_objects(s.interest, s.tour.count(name) + 3, only=exhibition.objects(name)))
 
     r = s.take(("opening",), story.write_opening)
     s.title, s.case = r["title"], r["question"]
@@ -93,6 +96,7 @@ def arrive(body):
     s.evidence[inventory] = r["evidence"]
     evidence = story.evidence_for_app(s, r["evidence"])
     s.history += [f"[detective found {inventory}: {s.pool[inventory]['name']}]",
+                  *([f"[guess] {r['guess']['question']}"] if r.get("guess") else []),
                   *(f"[evidence] {e['text']}" for e in evidence), f"[deduction] {r['deduction']}"]
 
     # Write ahead: the clue behind each lead, or the ending after the last object.
@@ -102,8 +106,7 @@ def arrive(body):
         for choice in r["choices"]:
             s.prefetch(("clue", choice["object"]), story.write_clue, choice["object"])
 
-    return {"look": r["look"], "question": templates.check_question(s.pool[inventory]),
-            "evidence": evidence, "deduction": r["deduction"], "room_intro": intro,
+    return {"guess": r.get("guess"), "evidence": evidence, "deduction": r["deduction"], "room_intro": intro,
             "choices": [story.lead_for_app(s, c) for c in r["choices"]],
             "agent": r["agent"], "prefetched": r["prefetched"]}
 
@@ -144,8 +147,10 @@ def explore(s):
     still = [{"id": i, "name": s.pool[i]["name"], "image_url": s.pool[i].get("image_url"),
               "where": exhibition.location(i)["label"], "directions": exhibition.directions(here, i)}
              for i in more]
-    unseen = [{"room": r, "name": exhibition.ROOMS[r]["name"]} for r in exhibition.STORY_ROOMS
-              if r not in {exhibition.room_of(i) for i in s.visited}]
+    seen = {exhibition.room_of(i) for i in s.visited}
+    unseen = sorted((r for r in exhibition.STORY_ROOMS if r not in seen),
+                    key=lambda r: exhibition.distance(here, r))[:4]     # the 4 closest
+    unseen = [{"room": r, "name": exhibition.ROOMS[r]["name"]} for r in unseen]
     return {"found": found, "still_to_discover": still, "rooms_not_visited": unseen}
 
 

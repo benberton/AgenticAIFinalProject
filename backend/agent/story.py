@@ -7,11 +7,13 @@
 
     opening   -> the case: title, question, briefing, first object and its clue
     clue      -> the clue that leads the visitor to the lead they chose
-    arrival   -> a question to look closely, the evidence (museum facts), the deduction, 2 leads
+    arrival   -> a guess the evidence settles, the evidence (museum facts), the deduction, 2 leads
     ending    -> the solution, built on the evidence, and a question to keep thinking about
 
 They only read the session. server.py records what the visitor was actually shown.
 """
+
+import random
 
 import agent
 import checks
@@ -20,6 +22,11 @@ import museum
 import prompts
 import templates
 from tools import summary
+
+
+# Facts the label in the app already shows: not something a guess can teach.
+LABEL_FACTS = ("It comes from", "It was made in", "It was made around", "It was made before",
+               "It was made after", "It is dated", "It was made probably")
 
 
 def write_opening(s):
@@ -33,21 +40,24 @@ def write_opening(s):
         errors += checks.check_text(answer.get("briefing"), what="briefing", max_words=70)
         if first not in s.pool or first not in exhibition.WHERE:
             errors.append("'first_object' must be an inventory number from the candidates.")
+        elif wing_now and exhibition.wing(exhibition.room_of(first)) != wing_now:
+            errors.append(f"'first_object' must be in the {wing_now} rooms: the case starts there.")
         else:
             errors += checks.check_text(answer.get("clue"), [s.pool[first]], what="clue", max_words=25)
             errors += checks.check_looks(str(answer.get("clue", "")), s.pool[first])
         return errors
 
-    candidates = [c | {"facts": [f["text"] for f in s.facts(c["inventory"])][:6]} for c in nearby(s, [])]
+    wing_now = next_wing(s, [])
+    candidates = [c | {"facts": [f["text"] for f in s.facts(c["inventory"])][:6]} for c in nearby(s, [], limit=15)]
     rooms = {f"Room {r}": [f["id"] + ": " + f["text"] for f in s.room_facts(r)]
              for r in sorted({exhibition.room_of(c["inventory"]) for c in candidates})}
-    answer, log = agent.run(s, prompts.opening_task(s.count, candidates, rooms), check, label="Opening")
+    answer, log = agent.run(s, prompts.opening_task(s.count, candidates, rooms, s.tour), check, label="Opening")
 
     if answer:
         return {"title": answer["title"].strip(), "question": answer["question"].strip(),
                 "briefing": answer["briefing"].strip(), "first": answer["first_object"],
                 "clue_text": answer["clue"].strip(), "agent": agent.info(log)}
-    first = s.order[0]
+    first = next(i for i in s.order if not wing_now or exhibition.wing(exhibition.room_of(i)) == wing_now)
     return templates.opening(s) | {"first": first, "clue_text": templates.clue(s.pool[first]),
                                    "agent": agent.info(log)}
 
@@ -72,20 +82,45 @@ def write_clue(s, inventory):
 def write_arrival(s, inventory, is_last):
     o = s.pool[inventory]
     visited = s.visited if inventory in s.visited else s.visited + [inventory]
-    candidates = [i for i in s.unvisited(visited) if i in exhibition.WHERE]
+    wing_next = next_wing(s, visited)
+    candidates = [i for i in s.unvisited(visited)
+                  if i in exhibition.WHERE and exhibition.wing(exhibition.room_of(i)) == wing_next]
+    if not candidates:              # nothing left in that section: any unvisited object
+        wing_next = None
+        candidates = [i for i in s.unvisited(visited) if i in exhibition.WHERE]
     room = exhibition.room_of(inventory)
     used = {f for i, ids in s.evidence.items() if i != inventory for f in ids}   # evidence already collected
     facts = [f for f in s.facts(inventory) + (s.room_facts(room) if room else []) if f["id"] not in used]
     ids = {f["id"] for f in facts}
     want = min(2, len(candidates))           # offer 2 leads (fewer if not enough objects are left)
 
+    # Facts the label already shows (place, date) can't be the answer to a guess.
+    texts = {f["id"]: f["text"] for f in facts}
+    learnable = {i for i, t in texts.items() if not t.startswith(LABEL_FACTS)}
+
     def check(answer):
-        errors = checks.check_text(answer.get("look"), [o], what="look question", max_words=18)
-        if not str(answer.get("look", "")).strip().endswith("?"):
-            errors.append("'look' must be a question.")
+        errors = []
         evidence = answer.get("evidence")
         if not isinstance(evidence, list) or not 1 <= len(evidence) <= 2 or not set(evidence) <= ids:
             errors.append(f"'evidence' must be 1 or 2 fact ids from {sorted(ids)}.")
+        elif learnable and evidence[0] not in learnable:
+            errors.append(f"The first evidence fact answers the guess, so it must be one the label doesn't "
+                          f"show (not where or when it was made): one of {sorted(learnable)}.")
+        guess = answer.get("guess")
+        if not isinstance(guess, dict):
+            errors.append("'guess' must be an object with 'question' and 'options'.")
+        else:
+            question = str(guess.get("question", "")).strip()
+            errors += checks.check_text(question, [o], what="guess question", max_words=25)
+            if not question.endswith("?"):
+                errors.append("The guess 'question' must end with '?'.")
+            options = guess.get("options")
+            if (not isinstance(options, list) or len(options) != 3
+                    or len({str(x).strip().lower() for x in options}) != 3):
+                errors.append("The guess needs exactly 3 different 'options', the right one first.")
+            else:
+                for option in options:
+                    errors += checks.check_text(str(option), [o], what="option", max_words=8)
         errors += checks.check_text(answer.get("deduction"), [o], what="deduction", max_words=45)
         if is_last:
             return errors
@@ -96,24 +131,30 @@ def write_arrival(s, inventory, is_last):
             errors.append(f"Give exactly {want} leads to different objects.")
         for c in choices:
             if (not isinstance(c, dict) or c.get("object") not in s.pool or c.get("object") in visited
-                    or c.get("object") not in exhibition.WHERE):
-                errors.append(f"Lead {c!r} must go to an unvisited candidate.")
+                    or c.get("object") not in candidates):
+                errors.append(f"Lead {c!r} must go to an unvisited candidate"
+                              f"{f' in the {wing_next} rooms' if wing_next else ''}.")
                 continue
             text = str(c.get("text", "")).strip()
             errors += checks.check_text(text, [s.pool[c["object"]]], what="lead", max_words=8)
             errors += checks.check_looks(text, s.pool[c["object"]], what="lead")
         return errors
 
-    task = prompts.arrival_task(inventory, o["name"], facts, is_last, want, nearby(s, visited)[:8])
+    task = prompts.arrival_task(inventory, o["name"], facts, is_last, want, nearby(s, visited, wing_next)[:8],
+                                wing_next, exhibition.wing(room))
     label = f"Arrival at {inventory} (object {len(visited)} of {s.count}{', the last' if is_last else ''})"
     answer, log = agent.run(s, task, check, label)
 
     if answer:
-        r = {"look": answer["look"].strip(), "evidence": answer["evidence"],
+        options = [str(x).strip().rstrip(".") for x in answer["guess"]["options"]]
+        order = random.sample(range(3), 3)            # the agent writes the right answer first
+        r = {"guess": {"question": answer["guess"]["question"].strip(),
+                       "options": [options[i] for i in order], "answer_index": order.index(0)},
+             "evidence": answer["evidence"],
              "deduction": answer["deduction"].strip(),
              "choices": [{"text": c["text"].strip(), "object": c["object"]} for c in answer.get("choices") or []]}
     else:
-        r = templates.arrival(s, o, facts, visited)
+        r = templates.arrival(s, o, facts, visited, candidates)
     if is_last:
         r["choices"] = []
     return r | {"agent": agent.info(log)}
@@ -137,11 +178,17 @@ def write_ending(s):
     return templates.ending(s) | {"agent": agent.info(log)}
 
 
-def nearby(s, visited):
-    """Unvisited candidates on display, each with where it is from the visitor.
-    The best matches for the visitor's interest, closest first."""
+def next_wing(s, visited):
+    """The section of the floor the next object is in, following the case's tour."""
+    return s.tour[len(visited)] if len(visited) < len(s.tour) else None
+
+
+def nearby(s, visited, in_wing=None, limit=12):
+    """Unvisited candidates on display (in one section of the floor, if given), each with where it
+    is from the visitor. The best matches for the visitor's interest, closest first."""
     here = s.here(visited)
-    best = [i for i in s.unvisited(visited) if i in exhibition.WHERE][:12]
+    best = [i for i in s.unvisited(visited) if i in exhibition.WHERE
+            and (in_wing is None or exhibition.wing(exhibition.room_of(i)) == in_wing)][:limit]
     best.sort(key=lambda i: exhibition.distance(here, exhibition.room_of(i)))
     return [summary(s.pool[i]) | {"where": exhibition.where_label(here, i)} for i in best]
 

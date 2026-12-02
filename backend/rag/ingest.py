@@ -220,6 +220,41 @@ def read_kamerun():
             )
 
 
+def read_rooms():
+    """Objects for the rooms the open data does not cover (China, Japan, Cameroon), collected
+    from Museum Rietberg's online collection by tools/fetch_rooms.py, with English text."""
+    path = os.path.join(DATA, "rooms_objects.json")
+    if not os.path.exists(path):
+        return
+    for room, objects in json.load(open(path, encoding="utf-8")).items():
+        for o in objects:
+            en = o.get("en") or {}
+            inv = o.get("inventory") or o["slug"]
+            place = en.get("place", o.get("place", "")).replace(", Asia", "").replace(", Africa", "")
+            o_en = {"title": en.get("title") or o["title"], "place": place,
+                    "culture": en.get("culture", ""), "date_label": en.get("date", o.get("date", "")),
+                    "maker": en.get("maker", ""), "material": en.get("material", ""),
+                    "type": en.get("type", ""), "credit": en.get("credit", "")}
+            content = "\n".join(line for line in [
+                o_en["title"],
+                f"Type: {o_en['type']}" if o_en["type"] else "",
+                f"Place: {place}" if place else "",
+                f"Culture: {o_en['culture']}" if o_en["culture"] else "",
+                f"Date: {o_en['date_label']}" if o_en["date_label"] else "",
+                f"Maker: {o_en['maker']}" if o_en["maker"] else "",
+                f"Material: {o_en['material']}" if o_en["material"] else "",
+                "Collection: Museum Rietberg",
+            ] if line)
+            yield {
+                "collection": "rietberg", "inventory": inv, "id": f"rietberg:{inv}",
+                "title": o_en["title"], "culture": ", ".join(x for x in [o_en["culture"], place] if x),
+                "date_label": o_en["date_label"], "material": o_en["material"],
+                "url": o["url"], "image_url": o["image_url"], "content": content,
+                "metadata": o_en | {"source": "online collection", "room": int(room),
+                                    "title_de": o["title"], "sensitive_provenance": int(room) == 16},
+            }
+
+
 # ---------- embedding + storage ----------
 
 def ollama(path, payload, timeout=600):
@@ -250,10 +285,10 @@ def embed(texts):
 
 
 def main():
-    # The app uses the Himmelheber collection: varied objects (masks, figures,
-    # spoons, gold weights, textiles…), each with a photo.
+    # The Africa rooms use the Himmelheber collection (varied objects, each with a photo);
+    # the other rooms use objects collected from the online collection (tools/fetch_rooms.py).
     # The other readers stay here so other collections can be switched on later.
-    objects = [o for o in read_himmelheber() if o.get("image_url")]
+    objects = [o for o in list(read_himmelheber()) + list(read_rooms()) if o.get("image_url")]
     counts = {}
     for o in objects:
         counts[o["collection"]] = counts.get(o["collection"], 0) + 1

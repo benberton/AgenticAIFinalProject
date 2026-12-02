@@ -94,14 +94,13 @@ struct Case: Hashable {
 struct Clue: Hashable {
     let object: MuseumObject
     let text: String
-    /// The way, as short steps, e.g. ["East door into Room 21 · Mali", "Case 19.4"].
+    /// The way, as short steps, e.g. ["East door into Room 21 · Mali", "West door into Room 19 · Masks"].
     var steps: [String] = []
-    /// Where the visitor starts from, and where the object is (simulated exhibition).
+    /// Where the visitor starts from, and which room the object is in (simulated exhibition).
+    /// The app points to the room only: the clue and the photo help find the object there.
     var fromRoom: Int? = nil
-    var fromCase: String? = nil
     var room: Int? = nil
     var roomName: String? = nil
-    var caseID: String? = nil
     /// Why the object is placed in this room: the room text describes it, or a guess by region.
     var placementWhy: String? = nil
     var placementFromRoomText = false
@@ -113,8 +112,8 @@ struct Evidence: Hashable {
     let source: String
 }
 
-/// A question answered by looking at the object, made from the data so the answer is right.
-struct CheckQuestion: Hashable {
+/// The client's question at an object: the visitor guesses, then the evidence settles it.
+struct Guess: Hashable {
     let question: String
     let options: [String]
     let answerIndex: Int
@@ -133,8 +132,8 @@ struct Lead: Identifiable, Hashable {
 /// What happens at an object: look, collect the evidence, think, pick the next lead.
 struct Visit: Hashable {
     let object: MuseumObject
-    let look: String
-    let check: CheckQuestion?
+    /// Nil when the story server wrote this step without the agent: the evidence shows at once.
+    let guess: Guess?
     let evidence: [Evidence]
     let deduction: String
     let leads: [Lead]

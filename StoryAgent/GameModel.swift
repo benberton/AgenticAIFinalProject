@@ -35,18 +35,17 @@ final class GameModel {
     private(set) var notes: [CaseNote] = []
     private(set) var ending: Ending?
 
-    /// At the object: has the visitor answered the check question (or skipped it)?
+    /// At the object: has the visitor made their guess (or skipped it)? Then the evidence shows.
     private(set) var evidenceUnlocked = false
-    private(set) var wrongAnswers: Set<Int> = []
+    private(set) var guessed: Int?
 
     /// The floor plan, and where the visitor is in it.
     private(set) var exhibition: ExhibitionPlan?
     private(set) var activeClue: Clue?
     private var firstClue: Clue?
     private var currentRoom: Int?
-    private var currentCase: String?
-    /// Cases the visitor found an object in, for the floor plan.
-    private(set) var foundCases: Set<String> = []
+    /// Rooms the visitor found an object in, for the floor plan.
+    private(set) var visitedRooms: Set<Int> = []
 
     var rating = 0
     private var retry: (() -> Void)?
@@ -89,28 +88,25 @@ final class GameModel {
     func foundIt() {
         guard case .find(let clue) = step else { return }
         currentRoom = clue.room
-        currentCase = clue.caseID
-        if let id = clue.caseID { foundCases.insert(id) }
+        if let room = clue.room { visitedRooms.insert(room) }
         let isLast = foundCount + 1 >= targetCount
         run("Opening the case file", again: foundIt) { [self] in
             let visit = try await engine.arrival(at: clue.object, isLast: isLast)
             notes.append(CaseNote(object: visit.object, evidence: visit.evidence))
-            evidenceUnlocked = visit.check == nil
-            wrongAnswers = []
+            evidenceUnlocked = visit.guess == nil
+            guessed = nil
             step = .atObject(visit)
         }
     }
 
-    func answer(_ index: Int) {
-        guard case .atObject(let visit) = step, let check = visit.check else { return }
-        if index == check.answerIndex {
-            evidenceUnlocked = true
-        } else {
-            wrongAnswers.insert(index)
-        }
+    /// Any guess reveals the evidence, which shows whether it was right.
+    func guess(_ index: Int) {
+        guard case .atObject = step, guessed == nil else { return }
+        guessed = index
+        evidenceUnlocked = true
     }
 
-    func skipCheck() { evidenceUnlocked = true }
+    func skipGuess() { evidenceUnlocked = true }
 
     func follow(_ lead: Lead) {
         run("Following the lead", again: { [self] in follow(lead) }) { [self] in
@@ -143,8 +139,6 @@ final class GameModel {
     }
 
     private func present(_ clue: Clue) {
-        var clue = clue
-        if clue.fromRoom == currentRoom { clue.fromCase = currentCase }
         activeClue = clue
         step = .find(clue)
     }
@@ -155,12 +149,11 @@ final class GameModel {
         notes = []
         ending = nil
         evidenceUnlocked = false
-        wrongAnswers = []
+        guessed = nil
         activeClue = nil
         firstClue = nil
         currentRoom = nil
-        currentCase = nil
-        foundCases = []
+        visitedRooms = []
         rating = 0
         retry = nil
     }

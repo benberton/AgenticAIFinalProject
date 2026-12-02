@@ -82,9 +82,22 @@ TOPICS = ["divination", "power object", "mouse oracle", "poro", "circumcision", 
           "palmwine", "tobacco", "board game", "acrobat (snake society)", "modern clothing", "portrait"]
 
 
+# Object types of the online collection, as translated, -> kind.
+TYPE_KINDS = {"mask": "mask", "figure": "figure", "vessel": "vessel", "painting": "painting",
+              "print": "print", "woodblock print": "print", "furniture": "piece of furniture",
+              "musical instrument": "musical instrument", "textile": "textile", "headgear": "headdress",
+              "pipe": "pipe", "container": "container", "relief": "relief", "sculpture": "sculpture"}
+MORE_TITLE_KINDS = [("vase", "vase"), ("jar", "jar"), ("bottle", "bottle"), ("dish", "dish"), ("plate", "dish"),
+                    ("stele", "stele"), ("hanging scroll", "hanging scroll"), ("handscroll", "handscroll"),
+                    ("scroll", "scroll"), ("album", "album leaf"), ("tray", "tray"), ("censer", "censer"),
+                    ("tripod", "tripod vessel"), ("ewer", "ewer"), ("box", "box"), ("throne", "throne")]
+
+
 def english(row):
     _id, inv, title, culture, date_label, material, license_, content, meta, image_url, score = row
     meta = meta or {}
+    if meta.get("source") == "online collection":
+        return english_online(inv, title, date_label, image_url, meta, score)
     keywords = meta.get("keywords") or []
     low = title.lower()
     kind = (next((en for key, en in TITLE_KINDS if re.search(rf"\b{key}s?\b", low)), None)
@@ -140,6 +153,56 @@ def english(row):
         "facts": facts, "image_url": image_url,
         "source": f"Museum Rietberg, Hans Himmelheber archive, Inv.-Nr. {inv} "
                   f"(catalogue text translated from German)",
+        "aliases": [a for a in [title, meta.get("title_de"), inv] if a],
+        "score": score,
+    }
+
+
+def english_online(inv, title, date_label, image_url, meta, score):
+    """An object from the online collection (China, Japan and Cameroon rooms)."""
+    low = title.lower()
+    kind = (next((en for key, en in MORE_TITLE_KINDS + TITLE_KINDS if re.search(rf"\b{key}s?\b", low)), None)
+            or TYPE_KINDS.get(meta.get("type", "").lower(), meta.get("type", "").lower() or "object"))
+    looks = [a for word, a in TITLE_ANIMALS.items() if re.search(rf"\b{word}s?\b", low)]
+    place, culture = meta.get("place", ""), meta.get("culture", "")
+
+    facts = []
+    if culture:
+        facts.append(f"The museum lists its style or culture as {culture}.")
+    if place:
+        facts.append(f"It comes from {place}.")
+    if date_label:
+        generic = ("Around", "Before", "After", "Probably", "Circa", "Early", "Late", "Mid", "First", "Second",
+                   "End", "Beginning", "Middle", "Possibly", "Perhaps")
+        when = date_label[0].lower() + date_label[1:] if date_label.split()[0].strip(",") in generic else date_label
+        if when[0].isdigit() and re.match(r"\d+\w*\W*(\d+\w*\s+)?(century|centuries|millennium)", when):
+            facts.append(f"It was made in the {when}.")
+        elif when[0].isdigit() or when[0] == "(":
+            facts.append(f"It is dated {when}.")
+        elif when.split()[0] in ("before", "around", "after", "probably", "circa", "c."):
+            facts.append(f"It was made {when}.")
+        else:
+            facts.append(f"It was made in {when}." if when.startswith(("the ", "The ")) else f"It was made in the {when}.")
+    maker = meta.get("maker", "")
+    if maker and "unknown" not in maker.lower():
+        facts.append(f"It was made by {maker}.")
+    if meta.get("material"):
+        facts.append(f"Material and technique: {meta['material'].rstrip('.')}.")
+    credit = meta.get("credit", "")
+    if credit.lower().startswith("gift of"):
+        facts.append(f"It came to Museum Rietberg as a gift of {credit[8:]}.")
+    elif credit:
+        facts.append(f"Museum Rietberg credit line: {credit}.")
+    if meta.get("sensitive_provenance"):
+        facts.append("It is one of the objects from Cameroon whose history of acquisition Museum Rietberg "
+                     "is researching.")
+
+    return {
+        "id": inv, "inventory": inv, "name": title, "kind": kind, "shows": looks,
+        "culture": culture or place, "place": place, "date": date_label or "",
+        "facts": facts, "image_url": image_url,
+        "source": f"Museum Rietberg online collection, Inv.-Nr. {inv} (catalogue text translated from German)",
+        "room": meta.get("room"),
         "aliases": [a for a in [title, meta.get("title_de"), inv] if a],
         "score": score,
     }

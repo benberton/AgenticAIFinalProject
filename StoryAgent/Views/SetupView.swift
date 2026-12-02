@@ -6,7 +6,7 @@ struct SetupView: View {
     @Environment(GameModel.self) private var game
     @FocusState private var interestFocused: Bool
 
-    private let suggestions = ["Animals", "Masks", "Music", "Jewellery", "Gold", "Spoons"]
+    private let suggestions = ["Animals", "Masks", "Dragons", "Music", "Gold", "Spoons"]
 
     var body: some View {
         @Bindable var game = game

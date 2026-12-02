@@ -26,9 +26,8 @@ struct StoryView: View {
         .background(Palette.paper)
         .sheet(isPresented: $showMap) {
             if let plan = game.exhibition {
-                ExhibitionMapSheet(plan: plan, fromRoom: game.activeClue?.fromRoom, fromCase: game.activeClue?.fromCase,
-                                   toRoom: game.activeClue?.room, toCase: game.activeClue?.caseID,
-                                   foundCases: game.foundCases)
+                ExhibitionMapSheet(plan: plan, fromRoom: game.activeClue?.fromRoom, toRoom: game.activeClue?.room,
+                                   visitedRooms: game.visitedRooms)
             }
         }
         .sheet(isPresented: $showNotes) { CaseNotesSheet() }
@@ -273,19 +272,11 @@ private struct WayCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Room \(room)\(clue.roomName.map { " · \($0)" } ?? "")")
-                    .font(.headline)
-                Spacer()
-                if let c = clue.caseID {
-                    Text("Case \(c)")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(Palette.muted)
-                }
-            }
-            .foregroundStyle(Palette.ink)
-            FloorPlanView(plan: plan, fromRoom: clue.fromRoom, fromCase: clue.fromCase,
-                          toRoom: clue.room, toCase: clue.caseID, foundCases: game.foundCases, frame: .route)
+            Text("Room \(room)\(clue.roomName.map { " · \($0)" } ?? "")")
+                .font(.headline)
+                .foregroundStyle(Palette.ink)
+            FloorPlanView(plan: plan, fromRoom: clue.fromRoom, toRoom: clue.room,
+                          visitedRooms: game.visitedRooms, frame: .route)
                 .frame(maxHeight: 240)
                 .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 8) {
@@ -337,19 +328,12 @@ private struct AtObjectView: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Look closely", systemImage: "eye")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Palette.muted)
-                    Text(visit.look)
-                        .font(.serif(.title3))
-                        .foregroundStyle(Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let guess = visit.guess {
+                    GuessView(guess: guess)
+                        .id("guess")
                 }
 
-                if let check = visit.check, !game.evidenceUnlocked {
-                    CheckView(check: check)
-                } else {
+                if game.evidenceUnlocked {
                     VStack(alignment: .leading, spacing: 16) {
                         ForEach(visit.evidence, id: \.self) { EvidenceCard(evidence: $0) }
                         Text(visit.deduction)
@@ -376,48 +360,87 @@ private struct AtObjectView: View {
             }
             .onChange(of: game.evidenceUnlocked) { _, unlocked in
                 guard unlocked else { return }
-                withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("evidence", anchor: .top) }
+                // Keep the answered guess in view, with the evidence below it
+                withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("guess", anchor: .top) }
             }
         }
         .id(visit.object.id)
     }
 }
 
-/// A question about the object: answer it to collect the evidence.
-private struct CheckView: View {
-    let check: CheckQuestion
+/// The client's question at this object. The visitor guesses first; any answer reveals the
+/// evidence, and the right answer is marked.
+private struct GuessView: View {
+    let guess: Guess
     @Environment(GameModel.self) private var game
 
     var body: some View {
+        let done = game.evidenceUnlocked
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Collect the evidence")
-                    .font(.headline)
-                    .foregroundStyle(Palette.ink)
-                Text(check.question)
-                    .font(.body)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(done ? "Your guess" : "Make a guess")
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(Palette.muted)
+                Text(guess.question)
+                    .font(.serif(.title3))
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(Array(check.options.enumerated()), id: \.offset) { index, option in
-                let wrong = game.wrongAnswers.contains(index)
-                Button { game.answer(index) } label: {
-                    HStack {
-                        Text(option).strikethrough(wrong)
-                        Spacer()
-                        if wrong { Text("Not this one").font(.caption) }
-                    }
-                    .padding(.horizontal, 16)
-                }
-                .buttonStyle(SecondaryButtonStyle())
-                .disabled(wrong)
-                .opacity(wrong ? 0.5 : 1)
+            ForEach(Array(guess.options.enumerated()), id: \.offset) { index, option in
+                optionRow(index, option, done: done)
             }
-            Button("Skip") { game.skipCheck() }
-                .font(.subheadline)
-                .foregroundStyle(Palette.muted)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            if done, let guessed = game.guessed {
+                Text(guessed == guess.answerIndex ? "Right. Here is the evidence"
+                                                  : "Not quite. Here is what the records say")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Palette.ink)
+                    .padding(.top, 4)
+            } else if !done {
+                Button("Skip to the evidence") { game.skipGuess() }
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.muted)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
-        .sensoryFeedback(.error, trigger: game.wrongAnswers.count)
+        .sensoryFeedback(trigger: game.guessed) { _, new in
+            new == guess.answerIndex ? .success : new == nil ? nil : .warning
+        }
+    }
+
+    @ViewBuilder
+    private func optionRow(_ index: Int, _ option: String, done: Bool) -> some View {
+        let right = index == guess.answerIndex
+        let chosen = index == game.guessed
+        if done {
+            // After the guess: the right answer in rust with a check, the visitor's wrong guess struck through.
+            HStack(spacing: 10) {
+                Image(systemName: right ? "checkmark" : chosen ? "xmark" : "circle")
+                    .font(.subheadline.weight(.medium))
+                    .frame(width: 18)
+                    .opacity(right || chosen ? 1 : 0)
+                Text(option)
+                    .strikethrough(chosen && !right)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .font(.body.weight(right ? .medium : .regular))
+            .foregroundStyle(right ? Palette.rust : Palette.muted)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.card)
+            .overlay(Rectangle().stroke(right ? Palette.rust : Palette.line, lineWidth: right ? 1.5 : 1))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(option)\(right ? ", the right answer" : chosen ? ", your guess" : "")")
+        } else {
+            Button { game.guess(index) } label: {
+                Text(option)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+            }
+            .buttonStyle(SecondaryButtonStyle())
+        }
     }
 }
 
