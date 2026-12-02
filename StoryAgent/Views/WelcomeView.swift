@@ -7,21 +7,17 @@ struct WelcomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             // The Smaragd, the museum's glass pavilion: the way down to the collection floor the case uses.
             VStack(alignment: .trailing, spacing: 6) {
-                Color.clear
-                    .frame(height: 340)       // runs up under the status bar
-                    .overlay {
-                        Image("MuseumSmaragd")
-                            .resizable()
-                            .scaledToFill()
-                            .accessibilityLabel("The Smaragd, the glass entrance pavilion of Museum Rietberg")
-                    }
-                    .clipped()
-                    // The logo in white in the middle of the photo, over a light even shade so it reads on the glass
+                // The whole photo, uncropped, below the status bar
+                Image("MuseumSmaragd")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .accessibilityLabel("The Smaragd, the glass entrance pavilion of Museum Rietberg")
+                    // The logo in white in the middle, small enough to leave the headline in charge,
+                    // over a light even shade so it reads on the glass
                     .overlay {
                         ZStack {
-                            Color.black.opacity(0.3)
-                            RietbergLogo(height: 52, color: .white)
-                                .padding(.top, 40)        // centre it below the status bar
+                            Color.black.opacity(0.25)
+                            RietbergLogo(height: 32, color: .white)
                         }
                     }
                 Text("Photo: Andreas Praefcke, CC BY 3.0")
@@ -31,7 +27,7 @@ struct WelcomeView: View {
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 24)
+                Spacer().frame(height: 32)
 
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Solve a case on the Smaragd floor")
@@ -57,7 +53,6 @@ struct WelcomeView: View {
             }
             .padding(.horizontal, 24)
         }
-        .ignoresSafeArea(edges: .top)
     }
 }
 
