@@ -7,18 +7,24 @@ struct WelcomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             // The Smaragd, the museum's glass pavilion: the way down to the collection floor the case uses.
             VStack(alignment: .trailing, spacing: 6) {
-                // The whole photo, uncropped, below the status bar
-                Image("MuseumSmaragd")
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .accessibilityLabel("The Smaragd, the glass entrance pavilion of Museum Rietberg")
-                    // The logo in white in the middle, small enough to leave the headline in charge,
-                    // over a light even shade so it reads on the glass
+                // A top banner of the glass façade, edge to edge and up under the status bar,
+                // with the logo small in the top-left corner
+                Color.clear
+                    .frame(height: 220)
                     .overlay {
-                        ZStack {
-                            Color.black.opacity(0.25)
-                            RietbergLogo(height: 32, color: .white)
-                        }
+                        Image("MuseumSmaragd")
+                            .resizable()
+                            .scaledToFill()
+                            .accessibilityLabel("The Smaragd, the glass entrance pavilion of Museum Rietberg")
+                    }
+                    .clipped()
+                    // A light even shade, and the logo small in the top-left corner on the dark trees
+                    .overlay(Color.black.opacity(0.15))
+                    .overlay(alignment: .topLeading) {
+                        RietbergLogo(height: 20, color: .white)
+                            .shadow(color: .black.opacity(0.35), radius: 4)
+                            .padding(.leading, 24)
+                            .padding(.top, 70)     // below the status bar
                     }
                 Text("Photo: Andreas Praefcke, CC BY 3.0")
                     .font(.caption2)
@@ -53,6 +59,7 @@ struct WelcomeView: View {
             }
             .padding(.horizontal, 24)
         }
+        .ignoresSafeArea(edges: .top)
     }
 }
 
