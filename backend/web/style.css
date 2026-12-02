@@ -1,0 +1,205 @@
+/* The same look as the iPhone app (StoryAgent/Theme.swift): black on warm off-white,
+   light grey rules, Rietberg's rust accent for museum facts, square black buttons. */
+:root {
+  --paper: #FAFAF8;
+  --card: #FFFFFF;
+  --ink: #000000;
+  --muted: #6B6B68;
+  --line: #EBEBE6;
+  --rust: #B65332;
+  --rust-soft: rgba(182, 83, 50, 0.12);
+  --visited: rgba(0, 0, 0, 0.07);
+  --serif: "Iowan Old Style", "New York", Charter, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --width: 640px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121211; --card: #1C1C1B; --ink: #F2F0EA; --muted: #A0A0A0; --line: #33332F;
+    --rust: #E0896A; --rust-soft: rgba(224, 137, 106, 0.14); --visited: rgba(242, 240, 234, 0.08);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink); font: 17px/1.45 var(--sans);
+  min-height: 100vh; display: flex; flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+main { flex: 1; width: 100%; }
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--rust); }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+
+.col { max-width: var(--width); margin: 0 auto; padding: 0 24px; }
+.stack > * + * { margin-top: 24px; }
+.serif { font-family: var(--serif); }
+.title { font: 500 34px/1.15 var(--serif); margin: 0; }
+.h2 { font: 500 24px/1.25 var(--serif); margin: 0; }
+.h3 { font: 400 20px/1.4 var(--serif); margin: 0; }
+.headline { font-weight: 600; font-size: 17px; margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 15px; }
+.caption { font-size: 13px; }
+.label { font-size: 13px; font-weight: 500; color: var(--rust); }
+.body-serif { font: 17px/1.6 var(--serif); }
+.footer {
+  font-size: 11px; color: var(--muted); text-align: center; padding: 8px 24px 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Buttons */
+.btn {
+  display: block; width: 100%; border: 0; padding: 16px; font-weight: 500;
+  background: var(--ink); color: var(--paper); text-align: center;
+}
+.btn:hover { opacity: 0.85; }
+.btn:disabled { opacity: 0.3; cursor: default; }
+.btn-line {
+  display: block; width: 100%; padding: 14px 16px; text-align: left;
+  background: transparent; border: 1px solid var(--ink);
+}
+.btn-line:hover { background: var(--ink); color: var(--paper); }
+.link { background: none; border: 0; padding: 0; color: var(--muted); font-size: 15px; }
+.link:hover { color: var(--ink); }
+.icon-btn {
+  width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center;
+}
+.icon-btn svg { width: 20px; height: 20px; }
+
+/* Bottom action bar */
+.action {
+  position: sticky; bottom: 0; background: var(--paper); padding: 12px 0;
+}
+
+/* Cards */
+.card { background: var(--card); border: 1px solid var(--line); padding: 16px; }
+.quote { background: var(--card); border-left: 3px solid var(--rust); padding: 20px; }
+.evidence { background: var(--card); border-left: 3px solid var(--rust); padding: 16px; }
+.evidence p { margin: 8px 0; font: 500 17px/1.5 var(--serif); }
+
+/* Logo: the museum's SVG, coloured with a mask */
+.logo {
+  display: inline-block; background: var(--ink);
+  -webkit-mask: url(logo.svg) no-repeat left / contain; mask: url(logo.svg) no-repeat left / contain;
+  aspect-ratio: 240.45 / 36.905;
+}
+.logo.white { background: #fff; filter: drop-shadow(0 0 4px rgba(0,0,0,.35)); }
+
+/* Welcome */
+.banner { position: relative; height: clamp(220px, 36vh, 380px); overflow: hidden; }
+.banner img { width: 100%; height: 100%; object-fit: cover; }
+.banner::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.15); }
+.banner .logo { position: absolute; z-index: 1; left: 24px; top: 24px; height: 20px; }
+.credit { font-size: 11px; color: var(--muted); text-align: right; padding: 6px 24px 0; max-width: none; }
+
+/* Setup */
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+.options { background: var(--card); border: 1px solid var(--line); }
+.option {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px;
+  background: none; border: 0; text-align: left;
+}
+.option + .option { border-top: 1px solid var(--line); }
+.option .detail { margin-left: auto; color: var(--muted); font-size: 15px; }
+.radio { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line); flex: none; }
+.option[aria-checked="true"] .radio { border: 6px solid var(--ink); }
+.input {
+  width: 100%; padding: 14px; font: inherit; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 0;
+}
+.input:focus { border-color: var(--ink); outline: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip { background: none; border: 1px solid var(--line); padding: 7px 12px; font-size: 15px; }
+.chip:hover { border-color: var(--ink); }
+
+/* Story header */
+.storyhead { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
+.storyhead .row { display: flex; align-items: center; gap: 4px; padding: 4px 0; }
+.storyhead .mid { flex: 1; text-align: center; min-width: 0; }
+.storyhead .mid div:first-child { font: 500 17px/1.3 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.storyhead .side { width: 88px; display: flex; }
+.progress { display: flex; gap: 4px; padding: 4px 12px 12px; }
+.progress span { flex: 1; height: 4px; background: var(--line); transition: background .3s; }
+.progress span.done { background: var(--ink); }
+.progress span.now { background: var(--rust); }
+
+.steps { list-style: none; padding: 0; margin: 0; }
+.steps li { display: flex; gap: 12px; align-items: baseline; }
+.steps li + li { margin-top: 12px; }
+.num {
+  width: 24px; height: 24px; flex: none; border: 1px solid var(--ink); border-radius: 50%;
+  display: grid; place-items: center; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.way li { font-size: 15px; }
+.way li span:first-child { color: var(--muted); width: 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Photos */
+.photo { background: var(--card); display: grid; place-items: center; overflow: hidden; }
+.photo img { width: 100%; height: 100%; object-fit: contain; transition: transform .3s ease-out; }
+.closeup img { transform: scale(2.2); }
+.thumb { width: 64px; height: 64px; flex: none; object-fit: contain; background: var(--card); border: 1px solid var(--line); }
+
+/* Guess */
+.opt-done {
+  display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: var(--card);
+  border: 1px solid var(--line); color: var(--muted);
+}
+.opt-done.right { color: var(--rust); border: 1.5px solid var(--rust); font-weight: 500; }
+.opt-done.wrong span:last-child { text-decoration: line-through; }
+.opt-done .mark { width: 18px; text-align: center; }
+.options-list > * + * { margin-top: 12px; }
+
+/* Leads */
+.lead {
+  display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px; text-align: left;
+  background: var(--card); border: 1px solid var(--line);
+}
+.lead:hover { border-color: var(--ink); }
+.lead .t { font-weight: 500; }
+.lead .chev { margin-left: auto; color: var(--muted); }
+
+/* Floor plan */
+.plan { width: 100%; height: auto; display: block; max-height: 300px; }
+.plan.big { max-height: 560px; }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; display: inline-block; }
+
+/* Loading */
+.center { min-height: 60vh; display: grid; place-items: center; text-align: center; }
+.spinner {
+  width: 22px; height: 22px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%;
+  animation: spin .8s linear infinite; margin: 0 auto 12px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Narration: story in ink, museum facts in rust */
+.fact { color: var(--rust); }
+.stars button { background: none; border: 0; font-size: 28px; width: 44px; height: 44px; color: var(--muted); }
+.stars button.on { color: var(--rust); }
+
+/* Sheets (floor plan, case notes) */
+dialog {
+  width: min(100%, 720px); max-height: 92vh; padding: 0; border: 0; background: var(--paper); color: var(--ink);
+  margin: auto auto 0; overflow: auto;
+}
+@media (min-width: 760px) { dialog { margin: auto; border: 1px solid var(--line); } }
+dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.sheethead {
+  position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 20px; background: var(--paper); border-bottom: 1px solid var(--line); font-weight: 600;
+}
+.sheethead button { background: none; border: 0; font-weight: 600; }
+.sheetbody { padding: 20px; }
+.roomrow { display: flex; gap: 12px; }
+.roomrow + .roomrow { margin-top: 16px; }
+.roomrow b { width: 24px; flex: none; font-variant-numeric: tabular-nums; }
+.note-ev { border-left: 2px solid var(--rust); padding-left: 12px; font-size: 15px; margin: 8px 0 0; }
+
+.fade { animation: fade .25s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fade, .spinner { animation: none; } }

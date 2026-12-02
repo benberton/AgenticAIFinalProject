@@ -46,6 +46,12 @@ docker compose run --rm ingest
 
 The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1`.
 
+### Web app
+
+The story server also serves a web version of the app at http://localhost:8000. It has the same
+screens as the iPhone app (welcome, setup, the case, the end) and calls the same endpoints. The files
+are in `web/` (plain HTML, CSS and JavaScript, no build step).
+
 ## How a story is written
 
 The story is a **detective case**. The visitor is the detective; an invented client (never a real

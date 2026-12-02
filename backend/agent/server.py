@@ -21,6 +21,7 @@ Each tap in the app calls one endpoint, and each endpoint runs one step:
 
     GET /story/trace?session=...   every agent run of a session, for the log
     GET /exhibition                the simulated floor plan
+    GET /                          the web app (../web/)
     GET /search?q=...&k=5   GET /story-objects?interest=...&count=6   GET /health
 """
 
@@ -39,6 +40,9 @@ from session import Session
 from tools import TOOLS
 
 PORT = int(os.environ.get("PORT", "8000"))
+WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+         ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png"}
 SESSIONS = {}
 
 
@@ -204,6 +208,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        if url.path == "/" or os.path.splitext(url.path)[1] in TYPES:
+            return self.send_file(url.path)
         try:
             if url.path == "/health":
                 body = {"ok": True, "llm": llm.configured(), "model": llm.LLM_MODEL}
@@ -221,6 +227,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, body)
         except Exception as e:
             self.send(500, {"error": str(e)})
+
+    def send_file(self, path):
+        """A file of the web app, e.g. / or /app.js. Only files directly inside web/."""
+        name = os.path.basename(path) or "index.html"
+        file = os.path.join(WEB, name)
+        if not os.path.isfile(file):
+            return self.send(404, {"error": "not found"})
+        data = open(file, "rb").read()
+        self.send_response(200)
+        self.send_header("Content-Type", TYPES[os.path.splitext(name)[1]])
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(data)
 
     def send(self, status, body):
         data = json.dumps(body, ensure_ascii=False, indent=2).encode()
