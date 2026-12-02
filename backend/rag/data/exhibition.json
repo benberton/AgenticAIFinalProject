@@ -1,0 +1,1019 @@
+{
+ "title": "Museum Rietberg · Smaragd, level −1",
+ "note": "Rooms, doors and room themes follow the floor plan in Museum Rietberg's room-text booklet (Saaltexte Sammlung, 2014); the layout may have changed since. Which object stands in which room and case is simulated: the museum publishes no object locations.",
+ "entrance": {
+  "room": 1,
+  "x": 50.9,
+  "y": 112.0,
+  "label": "Stairs from the Smaragd entrance hall"
+ },
+ "rooms": [
+  {
+   "id": 1,
+   "name": "China",
+   "intro": "Chinese art. The stairs from the Smaragd entrance hall arrive here.",
+   "x": 42.5,
+   "y": 107.5,
+   "w": 16.6,
+   "h": 16.0,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 2,
+   "name": "China",
+   "intro": "Chinese art.",
+   "x": 31.0,
+   "y": 107.5,
+   "w": 11.5,
+   "h": 16.0,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 3,
+   "name": "China",
+   "intro": "Chinese art.",
+   "x": 26.0,
+   "y": 107.5,
+   "w": 5.0,
+   "h": 16.0,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 4,
+   "name": "China",
+   "intro": "Chinese art.",
+   "x": 26.0,
+   "y": 91.5,
+   "w": 16.5,
+   "h": 16.0,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 5,
+   "name": "China",
+   "intro": "Chinese art.",
+   "x": 26.0,
+   "y": 75.0,
+   "w": 16.5,
+   "h": 16.5,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 6,
+   "name": "China",
+   "intro": "Chinese art.",
+   "x": 26.0,
+   "y": 58.8,
+   "w": 7.0,
+   "h": 16.2,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 8,
+   "name": "China",
+   "intro": "Chinese art.",
+   "x": 33.0,
+   "y": 58.8,
+   "w": 9.5,
+   "h": 16.2,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 7,
+   "name": "China",
+   "intro": "Chinese art.",
+   "x": 42.5,
+   "y": 58.8,
+   "w": 5.8,
+   "h": 16.2,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 10,
+   "name": "Japan",
+   "intro": "Japanese art.",
+   "x": 53.3,
+   "y": 58.8,
+   "w": 11.2,
+   "h": 8.2,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 12,
+   "name": "Japan",
+   "intro": "Japanese art.",
+   "x": 64.5,
+   "y": 58.8,
+   "w": 10.8,
+   "h": 8.2,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 9,
+   "name": "Japan",
+   "intro": "Japanese art.",
+   "x": 53.3,
+   "y": 67.0,
+   "w": 11.2,
+   "h": 8.0,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 11,
+   "name": "Japan",
+   "intro": "Japanese art.",
+   "x": 64.5,
+   "y": 67.0,
+   "w": 10.8,
+   "h": 8.0,
+   "short": null,
+   "cases": [],
+   "story": false,
+   "source": null
+  },
+  {
+   "id": 13,
+   "name": "Kongo: art for the courts",
+   "intro": "In the kingdoms of Central Africa, carvers made objects of rank for rulers and their courts: thrones, headrests, staffs of office and finely worked cups and boxes. In the Luba kingdom, women held important roles at court, and many sculptures show women.",
+   "x": 59.1,
+   "y": 75.0,
+   "w": 7.9,
+   "h": 8.0,
+   "short": "Kongo courts",
+   "cases": [
+    {
+     "id": "13.1",
+     "x": 0.25,
+     "y": 0.49375,
+     "objects": [
+      "2018.1109",
+      "HH 10",
+      "2013.35"
+     ]
+    },
+    {
+     "id": "13.2",
+     "x": 0.75,
+     "y": 0.49375,
+     "objects": [
+      "2015.237",
+      "2018.18",
+      "2013.175"
+     ]
+    },
+    {
+     "id": "13.3",
+     "x": 0.5,
+     "y": 0.83125,
+     "objects": [
+      "2013.143",
+      "2018.120",
+      "2020.367"
+     ]
+    }
+   ],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  },
+  {
+   "id": 15,
+   "name": "Gabon: Fang sculpture",
+   "intro": "Fang carvers made figures that watched over containers holding the relics of ancestors. They spent their greatest care on the faces.",
+   "x": 59.1,
+   "y": 83.0,
+   "w": 7.9,
+   "h": 7.9,
+   "short": "Gabon",
+   "cases": [
+    {
+     "id": "15.1",
+     "x": 0.5,
+     "y": 0.6645569620253164,
+     "objects": [
+      "2018.216",
+      "HH 12",
+      "HH 13"
+     ]
+    }
+   ],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  },
+  {
+   "id": 14,
+   "name": "Kongo: Songye and neighbours",
+   "intro": "Songye figures belong to nkisi, powers used for healing, foretelling and protection. Next to them: masks and figures by Pende, Yaka and other artists of the Congo region.",
+   "x": 67.0,
+   "y": 75.0,
+   "w": 8.3,
+   "h": 15.9,
+   "short": "Songye",
+   "cases": [
+    {
+     "id": "14.1",
+     "x": 0.25,
+     "y": 0.37264150943396224,
+     "objects": [
+      "RAC 321",
+      "2018.112",
+      "2018.82"
+     ]
+    },
+    {
+     "id": "14.2",
+     "x": 0.75,
+     "y": 0.37264150943396224,
+     "objects": [
+      "2016.152",
+      "2019.423",
+      "HH 8"
+     ]
+    },
+    {
+     "id": "14.3",
+     "x": 0.5,
+     "y": 0.7908805031446541,
+     "objects": [
+      "2018.7",
+      "2018.99",
+      "2018.85"
+     ]
+    }
+   ],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  },
+  {
+   "id": 16,
+   "name": "Cameroon: art at the royal courts",
+   "intro": "The palaces of the Cameroon Grassland kingdoms are decorated with carved figures. Court workshops made portraits of royal ancestors and masks that show the dignity of rulers.",
+   "x": 64.2,
+   "y": 90.9,
+   "w": 5.5,
+   "h": 16.2,
+   "short": "Cameroon",
+   "cases": [],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  },
+  {
+   "id": 17,
+   "name": "West Africa: large masks",
+   "intro": "Some West African masks are huge: the D'mba of the Baga in Guinea, an ideal of a wise and powerful woman, or tall masks from Burkina Faso that helpers kept upright with ropes.",
+   "x": 59.1,
+   "y": 90.9,
+   "w": 5.1,
+   "h": 16.2,
+   "short": "West Africa",
+   "cases": [
+    {
+     "id": "17.1",
+     "x": 0.5,
+     "y": 0.3004115226337449,
+     "objects": [
+      "2018.51",
+      "2018.52",
+      "2018.79"
+     ]
+    },
+    {
+     "id": "17.2",
+     "x": 0.5,
+     "y": 0.5802469135802468,
+     "objects": [
+      "2018.59",
+      "2014.125",
+      "2014.124"
+     ]
+    },
+    {
+     "id": "17.3",
+     "x": 0.5,
+     "y": 0.860082304526749,
+     "objects": [
+      "2018.365",
+      "2018.384",
+      "2018.382"
+     ]
+    }
+   ],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  },
+  {
+   "id": 18,
+   "name": "African artists",
+   "intro": "Tro, a Dan master carver in Liberia around 1950, said he carved so that people would ask who made a work, and his name would travel. For a long time Western museums treated African artists as anonymous; many are in fact known by name.",
+   "x": 69.7,
+   "y": 90.9,
+   "w": 5.6,
+   "h": 16.2,
+   "short": "Artists",
+   "cases": [
+    {
+     "id": "18.1",
+     "x": 0.5,
+     "y": 0.3004115226337449,
+     "objects": [
+      "2018.77",
+      "2015.234",
+      "2016.208"
+     ]
+    },
+    {
+     "id": "18.2",
+     "x": 0.5,
+     "y": 0.5802469135802468,
+     "objects": [
+      "2014.105",
+      "2014.104",
+      "2018.10"
+     ]
+    },
+    {
+     "id": "18.3",
+     "x": 0.5,
+     "y": 0.860082304526749,
+     "objects": [
+      "2015.238",
+      "2014.114",
+      "2014.2"
+     ]
+    }
+   ],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  },
+  {
+   "id": 21,
+   "name": "Mali: Dogon art",
+   "intro": "For the Dogon, the prayer for rain and a good harvest is at the centre of life. Family altars hold small figures; two of the figures in the museum are among the oldest wooden sculptures from Africa.",
+   "x": 59.1,
+   "y": 107.1,
+   "w": 5.1,
+   "h": 16.1,
+   "short": "Mali",
+   "cases": [
+    {
+     "id": "21.1",
+     "x": 0.5,
+     "y": 0.30124223602484473,
+     "objects": [
+      "2018.308",
+      "2018.141",
+      "2018.54"
+     ]
+    },
+    {
+     "id": "21.2",
+     "x": 0.5,
+     "y": 0.5807453416149069,
+     "objects": [
+      "2018.6"
+     ]
+    }
+   ],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  },
+  {
+   "id": 19,
+   "name": "Côte d'Ivoire: Guro, Dan and Baule masks",
+   "intro": "In many Guro, Dan and Baule villages, masks still dance. Some entertain and may be seen by everyone; others belong to families or men's societies. The gentle Dan mask deangle visits the village during boys' initiation camps and collects food for them.",
+   "x": 64.2,
+   "y": 107.1,
+   "w": 11.1,
+   "h": 6.4,
+   "short": "Masks",
+   "cases": [
+    {
+     "id": "19.1",
+     "x": 0.125,
+     "y": 0.703125,
+     "objects": [
+      "2014.101",
+      "2022.10",
+      "2014.100"
+     ]
+    },
+    {
+     "id": "19.2",
+     "x": 0.375,
+     "y": 0.703125,
+     "objects": [
+      "2014.1",
+      "2018.50",
+      "2022.406"
+     ]
+    },
+    {
+     "id": "19.3",
+     "x": 0.625,
+     "y": 0.703125,
+     "objects": [
+      "2018.44",
+      "RAF 467",
+      "2018.202"
+     ]
+    },
+    {
+     "id": "19.4",
+     "x": 0.875,
+     "y": 0.703125,
+     "objects": [
+      "2018.48",
+      "2018.60",
+      "2018.158"
+     ]
+    }
+   ],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  },
+  {
+   "id": 20,
+   "name": "Côte d'Ivoire: the Senufo",
+   "intro": "Among the Senufo, the poro society of men looks after the balance of village life. It appears in public at funerals, with impressive masks and figures that are stamped on the ground.",
+   "x": 64.2,
+   "y": 113.5,
+   "w": 11.1,
+   "h": 9.7,
+   "short": "Senufo",
+   "cases": [
+    {
+     "id": "20.1",
+     "x": 0.16666666666666666,
+     "y": 0.4510309278350516,
+     "objects": [
+      "2018.139",
+      "2018.321",
+      "2018.134"
+     ]
+    },
+    {
+     "id": "20.2",
+     "x": 0.5,
+     "y": 0.4510309278350516,
+     "objects": [
+      "2018.2",
+      "2018.328",
+      "2018.3"
+     ]
+    },
+    {
+     "id": "20.3",
+     "x": 0.8333333333333334,
+     "y": 0.4510309278350516,
+     "objects": [
+      "2018.357",
+      "2018.271",
+      "2018.254"
+     ]
+    },
+    {
+     "id": "20.4",
+     "x": 0.25,
+     "y": 0.8170103092783505,
+     "objects": [
+      "2018.220",
+      "2018.441",
+      "2018.185"
+     ]
+    },
+    {
+     "id": "20.5",
+     "x": 0.75,
+     "y": 0.8170103092783505,
+     "objects": [
+      "2018.307"
+     ]
+    }
+   ],
+   "story": true,
+   "source": "Summarised from Museum Rietberg's room text"
+  }
+ ],
+ "areas": [
+  {
+   "name": "Special exhibition",
+   "x": 42.5,
+   "y": 75.0,
+   "w": 16.6,
+   "h": 32.5
+  },
+  {
+   "name": "Stairs",
+   "x": 48.3,
+   "y": 57.0,
+   "w": 5.0,
+   "h": 14.0
+  },
+  {
+   "name": "Stairs",
+   "x": 48.5,
+   "y": 111.0,
+   "w": 4.8,
+   "h": 12.5
+  },
+  {
+   "name": "WC · Lift",
+   "x": 26.0,
+   "y": 123.5,
+   "w": 49.3,
+   "h": 6.0
+  }
+ ],
+ "placement": {
+  "2018.1109": {
+   "evidence": "room text",
+   "why": "The room text is about Luba court art."
+  },
+  "2018.216": {
+   "evidence": "room text",
+   "why": "The room text is about Fang art."
+  },
+  "RAC 321": {
+   "evidence": "room text",
+   "why": "The room text is about Songye nkisi figures."
+  },
+  "2018.112": {
+   "evidence": "room text",
+   "why": "The room text is about Songye nkisi figures."
+  },
+  "2018.82": {
+   "evidence": "room text",
+   "why": "The room text is about Songye sculpture."
+  },
+  "2018.51": {
+   "evidence": "room text",
+   "why": "The room text is about large masks from Burkina Faso."
+  },
+  "2018.52": {
+   "evidence": "room text",
+   "why": "The room text is about large masks from Burkina Faso."
+  },
+  "2018.308": {
+   "evidence": "room text",
+   "why": "The room text is about Dogon art."
+  },
+  "2014.101": {
+   "evidence": "room text",
+   "why": "The room text describes the Dan mask deangle."
+  },
+  "2022.10": {
+   "evidence": "room text",
+   "why": "The room text describes the Dan mask deangle."
+  },
+  "2014.100": {
+   "evidence": "room text",
+   "why": "The room text is about Guro, Dan and Baule masks."
+  },
+  "2014.1": {
+   "evidence": "room text",
+   "why": "The room text is about Guro, Dan and Baule masks."
+  },
+  "2018.50": {
+   "evidence": "room text",
+   "why": "The room text is about Guro, Dan and Baule masks."
+  },
+  "2022.406": {
+   "evidence": "room text",
+   "why": "The room text is about Guro, Dan and Baule masks."
+  },
+  "2018.44": {
+   "evidence": "room text",
+   "why": "The room text is about Guro, Dan and Baule masks."
+  },
+  "RAF 467": {
+   "evidence": "room text",
+   "why": "The room text is about Guro, Dan and Baule masks."
+  },
+  "2018.202": {
+   "evidence": "room text",
+   "why": "The room text is about Guro, Dan and Baule masks."
+  },
+  "2018.48": {
+   "evidence": "room text",
+   "why": "The room text is about Guro, Dan and Baule masks."
+  },
+  "2018.139": {
+   "evidence": "room text",
+   "why": "The room is about the Senufo and their masks and figures."
+  },
+  "2018.321": {
+   "evidence": "room text",
+   "why": "The room is about the Senufo and their masks and figures."
+  },
+  "2018.134": {
+   "evidence": "room text",
+   "why": "The room is about the Senufo and their masks and figures."
+  },
+  "2018.2": {
+   "evidence": "room text",
+   "why": "The room is about the Senufo and their masks and figures."
+  },
+  "2018.328": {
+   "evidence": "room text",
+   "why": "The room is about the Senufo and their masks and figures."
+  },
+  "2018.3": {
+   "evidence": "room text",
+   "why": "The room is about the Senufo."
+  },
+  "2018.357": {
+   "evidence": "room text",
+   "why": "The room is about the Senufo."
+  },
+  "2018.77": {
+   "evidence": "room text",
+   "why": "The room text is about Yoruba sculptors known by name."
+  },
+  "2015.234": {
+   "evidence": "room text",
+   "why": "The room text is about Yoruba sculptors known by name."
+  },
+  "2016.208": {
+   "evidence": "room text",
+   "why": "The room is about African artists known by name, and opens with a Dan carver."
+  },
+  "2014.105": {
+   "evidence": "room text",
+   "why": "The room is about African artists known by name, and opens with a Dan carver."
+  },
+  "2014.104": {
+   "evidence": "room text",
+   "why": "The room is about African artists known by name, and opens with a Dan carver."
+  },
+  "2018.10": {
+   "evidence": "room text",
+   "why": "The room is about African artists known by name, and opens with a Dan carver."
+  },
+  "2015.238": {
+   "evidence": "room text",
+   "why": "The room is about African artists known by name."
+  },
+  "2014.114": {
+   "evidence": "room text",
+   "why": "The room is about African artists known by name."
+  },
+  "2014.2": {
+   "evidence": "room text",
+   "why": "The room is about African artists known by name."
+  },
+  "HH 10": {
+   "evidence": "guess",
+   "why": "Placed by region: Kuba court art from the Congo."
+  },
+  "2013.35": {
+   "evidence": "guess",
+   "why": "Placed by region: Kuba court art from the Congo."
+  },
+  "2015.237": {
+   "evidence": "guess",
+   "why": "Placed by region: Kuba court art from the Congo."
+  },
+  "2018.18": {
+   "evidence": "guess",
+   "why": "Placed by region: Kuba court art from the Congo."
+  },
+  "2013.175": {
+   "evidence": "guess",
+   "why": "Placed by region: Kuba court art from the Congo."
+  },
+  "2013.143": {
+   "evidence": "guess",
+   "why": "Placed by region: Kuba court art from the Congo."
+  },
+  "2018.120": {
+   "evidence": "guess",
+   "why": "Placed by region: the Congo."
+  },
+  "2020.367": {
+   "evidence": "guess",
+   "why": "Placed by region: the Congo."
+  },
+  "HH 12": {
+   "evidence": "guess",
+   "why": "Placed by country: Gabon."
+  },
+  "HH 13": {
+   "evidence": "guess",
+   "why": "Placed by country: Gabon."
+  },
+  "2016.152": {
+   "evidence": "guess",
+   "why": "Placed by region: the Congo."
+  },
+  "2019.423": {
+   "evidence": "guess",
+   "why": "Placed by region: the Congo."
+  },
+  "HH 8": {
+   "evidence": "guess",
+   "why": "Placed by region: the Congo."
+  },
+  "2018.7": {
+   "evidence": "guess",
+   "why": "Placed by region: the Congo."
+  },
+  "2018.99": {
+   "evidence": "guess",
+   "why": "Placed by region: the Congo."
+  },
+  "2018.85": {
+   "evidence": "guess",
+   "why": "Placed by region: the Congo."
+  },
+  "2018.79": {
+   "evidence": "guess",
+   "why": "Placed by region: West Africa."
+  },
+  "2018.59": {
+   "evidence": "guess",
+   "why": "Placed by region: West Africa."
+  },
+  "2014.125": {
+   "evidence": "guess",
+   "why": "Placed by region: West Africa."
+  },
+  "2014.124": {
+   "evidence": "guess",
+   "why": "Placed by region: West Africa."
+  },
+  "2018.365": {
+   "evidence": "guess",
+   "why": "Placed by region: West Africa."
+  },
+  "2018.384": {
+   "evidence": "guess",
+   "why": "Placed by region: West Africa."
+  },
+  "2018.382": {
+   "evidence": "guess",
+   "why": "Placed by region: West Africa."
+  },
+  "2018.141": {
+   "evidence": "guess",
+   "why": "Placed by country: Mali."
+  },
+  "2018.54": {
+   "evidence": "guess",
+   "why": "Placed by country: Mali."
+  },
+  "2018.6": {
+   "evidence": "guess",
+   "why": "Placed by country: Mali."
+  },
+  "2018.60": {
+   "evidence": "guess",
+   "why": "Placed by region: We masks, neighbours of the Dan."
+  },
+  "2018.158": {
+   "evidence": "guess",
+   "why": "Placed by region: We masks, neighbours of the Dan."
+  },
+  "2018.271": {
+   "evidence": "guess",
+   "why": "Placed by country: Côte d'Ivoire."
+  },
+  "2018.254": {
+   "evidence": "guess",
+   "why": "Placed by country: Côte d'Ivoire."
+  },
+  "2018.220": {
+   "evidence": "guess",
+   "why": "Placed by country: Côte d'Ivoire."
+  },
+  "2018.441": {
+   "evidence": "guess",
+   "why": "Placed by country: Côte d'Ivoire."
+  },
+  "2018.185": {
+   "evidence": "guess",
+   "why": "Placed by country: Côte d'Ivoire."
+  },
+  "2018.307": {
+   "evidence": "guess",
+   "why": "Placed by country: Côte d'Ivoire."
+  }
+ },
+ "doors": [
+  {
+   "a": 1,
+   "b": 2,
+   "x": 42.5,
+   "y": 116.0,
+   "width": 2.2,
+   "side": "west"
+  },
+  {
+   "a": 2,
+   "b": 3,
+   "x": 31.0,
+   "y": 116.0,
+   "width": 2.2,
+   "side": "west"
+  },
+  {
+   "a": 2,
+   "b": 4,
+   "x": 34.2,
+   "y": 107.5,
+   "width": 2.2,
+   "side": "north"
+  },
+  {
+   "a": 4,
+   "b": 5,
+   "x": 34.2,
+   "y": 91.5,
+   "width": 2.2,
+   "side": "north"
+  },
+  {
+   "a": 5,
+   "b": 8,
+   "x": 34.2,
+   "y": 75.0,
+   "width": 2.2,
+   "side": "north"
+  },
+  {
+   "a": 6,
+   "b": 8,
+   "x": 33.0,
+   "y": 67.0,
+   "width": 2.2,
+   "side": "east"
+  },
+  {
+   "a": 8,
+   "b": 7,
+   "x": 42.5,
+   "y": 67.0,
+   "width": 2.2,
+   "side": "east"
+  },
+  {
+   "a": 7,
+   "b": 9,
+   "x": 53.3,
+   "y": 73.0,
+   "width": 2.2,
+   "side": "south"
+  },
+  {
+   "a": 9,
+   "b": 10,
+   "x": 59.0,
+   "y": 67.0,
+   "width": 2.2,
+   "side": "north"
+  },
+  {
+   "a": 9,
+   "b": 11,
+   "x": 64.5,
+   "y": 71.0,
+   "width": 2.2,
+   "side": "east"
+  },
+  {
+   "a": 10,
+   "b": 12,
+   "x": 64.5,
+   "y": 63.0,
+   "width": 2.2,
+   "side": "east"
+  },
+  {
+   "a": 11,
+   "b": 12,
+   "x": 70.0,
+   "y": 67.0,
+   "width": 2.2,
+   "side": "north"
+  },
+  {
+   "a": 11,
+   "b": 13,
+   "x": 66.0,
+   "y": 75.0,
+   "width": 2.2,
+   "side": "south"
+  },
+  {
+   "a": 13,
+   "b": 15,
+   "x": 63.0,
+   "y": 83.0,
+   "width": 6.0,
+   "side": "south"
+  },
+  {
+   "a": 13,
+   "b": 14,
+   "x": 67.0,
+   "y": 79.0,
+   "width": 6.0,
+   "side": "east"
+  },
+  {
+   "a": 15,
+   "b": 14,
+   "x": 67.0,
+   "y": 87.0,
+   "width": 6.0,
+   "side": "east"
+  },
+  {
+   "a": 15,
+   "b": 16,
+   "x": 66.0,
+   "y": 90.9,
+   "width": 2.2,
+   "side": "south"
+  },
+  {
+   "a": 16,
+   "b": 17,
+   "x": 64.2,
+   "y": 99.0,
+   "width": 2.2,
+   "side": "west"
+  },
+  {
+   "a": 16,
+   "b": 18,
+   "x": 69.7,
+   "y": 99.0,
+   "width": 2.2,
+   "side": "east"
+  },
+  {
+   "a": 16,
+   "b": 19,
+   "x": 66.9,
+   "y": 107.1,
+   "width": 2.2,
+   "side": "south"
+  },
+  {
+   "a": 19,
+   "b": 20,
+   "x": 69.7,
+   "y": 113.5,
+   "width": 9.0,
+   "side": "south"
+  },
+  {
+   "a": 20,
+   "b": 21,
+   "x": 64.2,
+   "y": 115.1,
+   "width": 2.2,
+   "side": "west"
+  },
+  {
+   "a": 1,
+   "b": 21,
+   "x": 59.1,
+   "y": 115.1,
+   "width": 2.2,
+   "side": "east"
+  }
+ ]
+}

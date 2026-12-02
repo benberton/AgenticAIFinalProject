@@ -1,0 +1,234 @@
+"""Story Agent server: the one thing the iOS app talks to.
+
+    server.py     HTTP endpoints: which step runs when (this file)
+    story.py      the four steps: opening, clue, arrival, ending
+    agent.py      the agent loop
+    prompts.py    every prompt the agent receives
+    tools.py      the tools the agent can call
+    checks.py     code checks on the agent's answers
+    session.py    one visitor's story, and the steps written ahead
+    templates.py  story parts written by code (fallbacks, questions)
+    exhibition.py the simulated exhibition: rooms, cases, directions
+    llm.py        the connection to the model (ETH LiteLLM proxy)
+    ../rag/museum.py  the museum database: search by meaning, English facts
+
+Each tap in the app calls one endpoint, and each endpoint runs one step:
+
+    POST /story/start   {interest, age, count}      -> the case (title, question, briefing) + first clue
+    POST /story/arrive  {session, object, is_last}  -> look question, check question, evidence, deduction, leads
+    POST /story/clue    {session, object}           -> clue for the chosen lead
+    POST /story/end     {session}                   -> the solution and a question to keep thinking about
+
+    GET /story/trace?session=...   every agent run of a session, for the log
+    GET /exhibition                the simulated floor plan
+    GET /search?q=...&k=5   GET /story-objects?interest=...&count=6   GET /health
+"""
+
+import json
+import os
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import exhibition
+import llm
+import museum
+import story
+import templates
+from session import Session
+from tools import TOOLS
+
+PORT = int(os.environ.get("PORT", "8000"))
+SESSIONS = {}
+
+
+def remember(s, narration):
+    """Add what the visitor was shown to the story so far."""
+    s.history += [f"[{segment['kind']}] {segment['text']}" for segment in narration]
+
+
+# ---------------------------------------------------------------- the four endpoints
+
+def start(body):
+    count = max(1, min(int(body.get("count") or 3), 12))
+    s = Session(str(body.get("interest") or "").strip(), body.get("age"), count)
+    SESSIONS[s.id] = s
+
+    # Retrieval: the objects on display that best match the visitor's interest become the candidates.
+    s.add(museum.story_objects(s.interest, count + 6, only=exhibition.objects()))
+
+    r = s.take(("opening",), story.write_opening)
+    s.title, s.case = r["title"], r["question"]
+    s.history += [f"[case] {r['title']}: {r['question']}", f"[briefing] {r['briefing']}",
+                  f"[clue for {r['first']}] {r['clue_text']}"]
+
+    # Write ahead: the arrival at the first object.
+    is_last = count == 1
+    s.prefetch(("arrive", r["first"], is_last), story.write_arrival, r["first"], is_last)
+
+    return {"session": s.id, "title": s.title, "question": s.case, "briefing": r["briefing"],
+            "clue": story.clue_for_app(s, r["first"], r["clue_text"]), "exhibition": exhibition.PLAN,
+            "agent": r["agent"]}
+
+
+def arrive(body):
+    s = SESSIONS[body["session"]]
+    inventory = str(body["object"])
+    is_last = bool(body.get("is_last"))
+    if inventory not in s.pool:
+        s.add(museum.get_objects([inventory]))
+
+    r = s.take(("arrive", inventory, is_last), story.write_arrival, inventory, is_last)
+
+    # Entering a room for the first time: show its introduction panel.
+    room = exhibition.room_of(inventory)
+    intro = None
+    if room and room not in s.rooms_seen:
+        s.rooms_seen.add(room)
+        intro = {"room": room, "name": exhibition.ROOMS[room]["name"], "text": exhibition.ROOMS[room]["intro"],
+                 "source": exhibition.ROOMS[room].get("source")}
+
+    if inventory not in s.visited:
+        s.visited.append(inventory)
+    s.evidence[inventory] = r["evidence"]
+    evidence = story.evidence_for_app(s, r["evidence"])
+    s.history += [f"[detective found {inventory}: {s.pool[inventory]['name']}]",
+                  *(f"[evidence] {e['text']}" for e in evidence), f"[deduction] {r['deduction']}"]
+
+    # Write ahead: the clue behind each lead, or the ending after the last object.
+    if is_last:
+        s.prefetch(("end",), story.write_ending)
+    else:
+        for choice in r["choices"]:
+            s.prefetch(("clue", choice["object"]), story.write_clue, choice["object"])
+
+    return {"look": r["look"], "question": templates.check_question(s.pool[inventory]),
+            "evidence": evidence, "deduction": r["deduction"], "room_intro": intro,
+            "choices": [story.lead_for_app(s, c) for c in r["choices"]],
+            "agent": r["agent"], "prefetched": r["prefetched"]}
+
+
+def clue(body):
+    s = SESSIONS[body["session"]]
+    inventory = str(body["object"])
+
+    r = s.take(("clue", inventory), story.write_clue, inventory)
+    s.drop_ahead("clue")                       # the clue behind the choice not taken
+    s.history.append(f"[clue for {inventory}] {r['text']}")
+
+    # Write ahead: the arrival at this object.
+    is_last = len(s.visited) + 1 >= s.count
+    s.prefetch(("arrive", inventory, is_last), story.write_arrival, inventory, is_last)
+
+    return {"clue": story.clue_for_app(s, inventory, r["text"]), "agent": r["agent"], "prefetched": r["prefetched"]}
+
+
+def end(body):
+    s = SESSIONS[body["session"]]
+    r = s.take(("end",), story.write_ending)
+    remember(s, r["narration"])
+    return {"question": s.case, "narration": r["narration"], "next_question": r["next_question"],
+            "explore": explore(s), "agent": r["agent"], "prefetched": r["prefetched"]}
+
+
+def explore(s):
+    """After the story: where to read more about what the visitor found, and what
+    else in the exhibition fits their interest."""
+    def link(inventory):
+        # Rietberg's online collection, e.g. rietberg.ch/sammlungen/2018-45
+        return f"https://rietberg.ch/sammlungen/{inventory.lower().replace('.', '-').replace(' ', '-')}"
+    found = [{"id": i, "name": s.pool[i]["name"], "url": link(i)} for i in s.visited]
+    here = s.here()
+    more = [i for i in s.unvisited(s.visited) if i in exhibition.WHERE][:3]
+    more.sort(key=lambda i: exhibition.distance(here, exhibition.room_of(i)))   # closest first
+    still = [{"id": i, "name": s.pool[i]["name"], "image_url": s.pool[i].get("image_url"),
+              "where": exhibition.location(i)["label"], "directions": exhibition.directions(here, i)}
+             for i in more]
+    unseen = [{"room": r, "name": exhibition.ROOMS[r]["name"]} for r in exhibition.STORY_ROOMS
+              if r not in {exhibition.room_of(i) for i in s.visited}]
+    return {"found": found, "still_to_discover": still, "rooms_not_visited": unseen}
+
+
+ROUTES = {"/story/start": start, "/story/arrive": arrive, "/story/clue": clue, "/story/end": end}
+
+
+# ---------------------------------------------------------------- the log
+
+def trace(s):
+    runs = []
+    for log in s.trace:
+        if log["n"] in s.shown:
+            status = "shown to the visitor"
+        elif log["label"].startswith("Clue"):
+            status = "not shown: the visitor took the other choice"
+        else:
+            status = "not shown"
+        runs.append(log | {"status": status})
+    return {"title": s.title, "visited": s.visited, "tools": TOOLS, "trace": runs, "history": s.history}
+
+
+def log_line(path, body, result, seconds):
+    a = result["agent"]
+    how = "written ahead" if result.get("prefetched") else "written now"
+    template = ", used template" if a["used_fallback"] else ""
+    session = body.get("session") or result.get("session")
+    return (f"{path} session={session} run={a['run']} answered in {seconds:.1f}s "
+            f"({how}, agent took {a['seconds']}s{template})")
+
+
+# ---------------------------------------------------------------- HTTP
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        path = urlparse(self.path).path
+        if path not in ROUTES:
+            return self.send(404, {"error": "not found"})
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            started = time.time()
+            result = ROUTES[path](body)
+            print(log_line(path, body, result, time.time() - started), flush=True)
+            self.send(200, result)
+        except KeyError as e:
+            self.send(400, {"error": f"unknown session or object: {e}"})
+        except Exception as e:  # keep the prototype server alive
+            print(f"{path} error: {e!r}", flush=True)
+            self.send(500, {"error": str(e)})
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        try:
+            if url.path == "/health":
+                body = {"ok": True, "llm": llm.configured(), "model": llm.LLM_MODEL}
+            elif url.path == "/search":
+                rows = museum.query_rows(q.get("q"), int(q.get("k", 5)))
+                body = [museum.english(r) | {"content": r[7]} for r in rows]
+            elif url.path == "/story-objects":
+                body = museum.story_objects(q.get("interest", "").strip(), min(int(q.get("count", 6)), 20))
+            elif url.path == "/exhibition":
+                body = exhibition.PLAN
+            elif url.path == "/story/trace":
+                body = trace(SESSIONS[q["session"]])
+            else:
+                return self.send(404, {"error": "not found"})
+            self.send(200, body)
+        except Exception as e:
+            self.send(500, {"error": str(e)})
+
+    def send(self, status, body):
+        data = json.dumps(body, ensure_ascii=False, indent=2).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == "__main__":
+    print(f"Story server on port {PORT} · LLM: {llm.LLM_MODEL or 'not configured (templates only)'}", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

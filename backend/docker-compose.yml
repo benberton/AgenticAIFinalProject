@@ -1,0 +1,78 @@
+# Story Agent backend. Run these in this folder:
+#   docker compose up -d                 start the database, embedding model and story server (localhost:8000)
+#   docker compose run --rm ingest       load the museum data (safe to re-run)
+#   docker compose run --rm search "…"   try a search
+#
+# The project keeps its original name so the existing database and model volumes are reused.
+name: storyagent-rag
+
+x-python: &python
+  image: python:3.12-slim
+  volumes:
+    - .:/app
+    - pipcache:/root/.cache/pip
+  environment: &env
+    DATABASE_URL: postgresql://storyagent:storyagent@db:5432/museum
+    OLLAMA_URL: http://ollama:11434
+    EMBED_MODEL: bge-m3
+    PYTHONPATH: /app/agent:/app/rag
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: storyagent
+      POSTGRES_PASSWORD: storyagent
+      POSTGRES_DB: museum
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./rag/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U storyagent -d museum"]
+      interval: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+  # The story server the app talks to: agent + RAG + checks (agent/).
+  server:
+    <<: *python
+    depends_on:
+      db: { condition: service_healthy }
+      ollama: { condition: service_started }
+    env_file:
+      - path: .env            # LITELLM_API_KEY, LITELLM_BASE_URL, LITELLM_MODEL (not in git)
+        required: false
+    ports:
+      - "127.0.0.1:8000:8000"
+    working_dir: /app/agent
+    entrypoint: ["sh", "-c", "pip install -q --root-user-action=ignore 'psycopg[binary]' && python -u server.py"]
+
+  ingest:
+    <<: *python
+    profiles: ["tools"]
+    depends_on:
+      db: { condition: service_healthy }
+      ollama: { condition: service_started }
+    working_dir: /app/rag
+    entrypoint: ["sh", "-c", "pip install -q --root-user-action=ignore 'psycopg[binary]' && python -u ingest.py"]
+
+  search:
+    <<: *python
+    profiles: ["tools"]
+    depends_on:
+      db: { condition: service_healthy }
+    working_dir: /app/rag
+    entrypoint: ["sh", "-c", "pip install -q --root-user-action=ignore 'psycopg[binary]' && python -u search.py \"$$@\"", "search"]
+
+volumes:
+  pgdata:
+  ollama:
+  pipcache:
