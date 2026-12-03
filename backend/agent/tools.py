@@ -25,6 +25,18 @@ TOOLS = [
 ]
 
 
+# The guide also finds objects near the visitor.
+GUIDE_TOOLS = TOOLS + [
+    {"type": "function", "function": {
+        "name": "find_nearby",
+        "description": "Objects on display the visitor hasn't seen, matching a topic, closest to the "
+                       "visitor first. Use it to suggest where to go next.",
+        "parameters": {"type": "object", "properties": {
+            "topic": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 8}},
+            "required": ["topic"]}}},
+]
+
+
 def summary(o):
     """What the agent sees of an object before reading its facts."""
     out = {k: o[k] for k in ("inventory", "name", "kind", "shows", "culture", "place") if o.get(k)}
@@ -47,5 +59,22 @@ def run_tool(session, name, args):
             session.add(museum.get_objects([inv]))
         if inv not in session.pool:
             return {"error": f"No object with inventory {inv}"}
-        return summary(session.pool[inv]) | {"facts": session.facts(inv)}
+        session.read.add(inv)
+        room = exhibition.room_of(inv)
+        out = summary(session.pool[inv]) | {"facts": session.facts(inv)}
+        if session.mode == "guide" and room:
+            out["room_text"] = session.room_facts(room)
+        return out
+    if name == "find_nearby":
+        return nearby(session, str(args.get("topic", "")), int(args.get("k") or 5))
     return {"error": f"Unknown tool {name}"}
+
+
+def nearby(session, topic, k=5):
+    """Unseen objects on display that match a topic, closest to the visitor first."""
+    here = session.here()
+    found = museum.story_objects(topic, k + len(session.visited) + 4, only=exhibition.objects())
+    session.add(found)
+    fresh = [o for o in found if o["id"] not in session.visited and o["id"] != session.at][:k]
+    fresh.sort(key=lambda o: exhibition.distance(here, exhibition.room_of(o["id"])))
+    return [summary(o) | {"where": exhibition.where_label(here, o["id"])} for o in fresh]

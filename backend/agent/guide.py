@@ -1,0 +1,148 @@
+"""The guide: an agent that walks through the visit with the visitor.
+
+Its goal is a good visit around the visitor's interests. Each time the visitor says something
+or reaches an object, one agent run:
+
+  - reads what it needs with tools (search the collection, read an object's facts and room
+    text, find unseen objects near the visitor),
+  - answers from the museum's records only, as story text and fact references,
+  - updates what it remembers about the visitor's interests,
+  - suggests up to 2 objects to see next, close by, with a reason.
+
+Code checks every reply: facts only from objects the agent read this visit, suggestions only to
+objects on display the visitor hasn't seen, short text with no invented details. A reply that
+fails goes back to the agent with the errors (agent.py); if it keeps failing, a template answers.
+
+    start(age, interest)            -> a session, the greeting and first suggestions
+    message(session, text, at)      -> the answer, what the visitor is looking at, and next stops
+"""
+
+import agent
+import checks
+import exhibition
+import museum
+import prompts
+from session import Session
+from story import render
+from tools import GUIDE_TOOLS, nearby, summary
+
+MAX_NEXT = 2
+MAX_CALLS = 7      # model calls per turn: the guide may read a few objects before it answers
+
+
+def start(sessions, age=None, interest=""):
+    s = Session(str(interest or "").strip()[:100], age, 0, mode="guide")
+    s.interests = [s.interest] if s.interest else []
+    sessions[s.id] = s
+    return {"session": s.id, "exhibition": exhibition.PLAN} | message(s, "", None, opening=True)
+
+
+def message(s, text, at, opening=False):
+    text = " ".join(str(text or "").split())[:400]
+    if at:
+        arrive(s, str(at))
+    if not (text or at or opening):
+        raise ValueError("Say something, or pick an object.")
+
+    here = s.here()
+    current = s.pool.get(s.at) if s.at else None
+    looking = None
+    if current:                       # what they're standing at, so questions about "it" need no tool
+        room = exhibition.room_of(current["id"])
+        looking = summary(current) | {"facts": s.facts(current["id"]), "room_text": s.room_facts(room)}
+    topic = " ".join(s.interests) or s.interest or "highlights of the collection"
+    candidates = nearby(s, topic + (" " + text if text else ""), 6)
+
+    def check(answer):
+        return check_reply(s, answer, need_fact=bool(at), visitor_said=text)
+
+    task = prompts.guide_task(text, looking, candidates, opening, arrived=bool(at) and not text)
+    label = "Greeting" if opening else f"Visitor at {at}" if at and not text else f"Visitor: {text or at}"
+    answer, log = agent.run(s, task, check, label, tools=GUIDE_TOOLS, max_calls=MAX_CALLS)
+
+    if answer:
+        segments = render(s, answer["answer"])
+        s.interests = [str(i).strip() for i in answer.get("interests") or s.interests][:5]
+        nexts = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("next") or []]
+    else:
+        segments, nexts = fallback(s, current if at else None, candidates)
+
+    s.history += [*([f"[visitor] {text}"] if text else []),
+                  "[guide] " + " ".join(x["text"] for x in segments),
+                  *(f"[suggested {n['object']}: {s.pool[n['object']]['name']}]" for n in nexts)]
+    return {"answer": segments, "at": card(s, current) if at and current else None,
+            "next": [next_card(s, n, here) for n in nexts], "interests": s.interests,
+            "seen": len(s.visited), "agent": agent.info(log)}
+
+
+def arrive(s, inventory):
+    """The visitor is at an object: it becomes what they're looking at, and their room."""
+    if inventory not in s.pool:
+        s.add(museum.get_objects([inventory]))
+    if inventory not in s.pool or not exhibition.room_of(inventory):
+        raise KeyError(inventory)
+    s.at = inventory
+    s.read.add(inventory)
+    if inventory not in s.visited:
+        s.visited.append(inventory)
+
+
+def check_reply(s, answer, need_fact, visitor_said=""):
+    rooms = {exhibition.room_of(i) for i in s.read if exhibition.room_of(i)}
+    allowed = s.read | {f"room{r}" for r in rooms}
+    # Words the guide may use besides the objects' own data: the visitor's question, the room texts it read
+    given = " ".join([visitor_said] + [" ".join(exhibition.room_sentences(r)) for r in rooms])
+    errors = checks.check_segments(s, answer.get("answer"), allowed, min_facts=1 if need_fact else 0,
+                                   also_given=given)
+    interests = answer.get("interests")
+    if not isinstance(interests, list) or len(interests) > 5 or any(len(str(i).split()) > 4 for i in interests):
+        errors.append("'interests' must be a list of at most 5 short topics (max 4 words each).")
+    nexts = answer.get("next")
+    if not isinstance(nexts, list) or len(nexts) > MAX_NEXT:
+        errors.append(f"'next' must be a list of 0 to {MAX_NEXT} suggestions.")
+        return errors
+    objects = [n.get("object") for n in nexts if isinstance(n, dict)]
+    if len(set(objects)) != len(nexts):
+        errors.append("Each suggestion in 'next' must be a different object.")
+    for n in nexts:
+        inv = n.get("object") if isinstance(n, dict) else None
+        if inv not in s.pool or not exhibition.room_of(inv) or inv in s.visited:
+            errors.append(f"Suggestion {n!r} must be an object on display the visitor hasn't seen "
+                          f"(from the candidates or find_nearby).")
+            continue
+        why = str(n.get("why", "")).strip()
+        room_text = " ".join(exhibition.room_sentences(exhibition.room_of(inv)))
+        errors += checks.check_text(why, [s.pool[inv]], what="reason", max_words=16, also_given=given + " " + room_text)
+        errors += checks.check_looks(why, s.pool[inv], what="reason")
+    return errors
+
+
+def fallback(s, current, candidates):
+    """Without the agent: the object's facts, and the closest matches as next stops."""
+    if current:
+        useful = [f for f in s.facts(current["id"]) if not f["text"].startswith("It comes from")][:2]
+        segments = [{"kind": "story", "text": "Here is what the museum's records say about it."}] + render(
+            s, [{"fact": f["id"]} for f in useful])
+    else:
+        segments = [{"kind": "story", "text": "I couldn't answer that just now. Try asking again, or pick a "
+                                              "place to go next."}]
+    topic = ", ".join(s.interests) or "the collection"
+    nexts = [{"object": c["inventory"], "why": f"It fits your interest in {topic}."} for c in candidates[:MAX_NEXT]]
+    return segments, nexts
+
+
+def card(s, o):
+    room = exhibition.room_of(o["id"])
+    return {"id": o["id"], "name": o["name"], "place": o.get("place"), "date": o.get("date"),
+            "image_url": o.get("image_url"), "room": room,
+            "room_name": exhibition.ROOMS[room].get("short") or exhibition.ROOMS[room]["name"]}
+
+
+def next_card(s, n, here):
+    """A suggested stop with the way there from the visitor's room."""
+    o = s.pool[n["object"]]
+    room = exhibition.room_of(o["id"])
+    d = exhibition.distance(here, room)
+    near = "this room" if d == 0 else "next room" if d == 1 else f"{d} rooms away"
+    return card(s, o) | {"why": n["why"], "near": near, "from_room": here,
+                         "steps": exhibition.steps(here, o["id"])}

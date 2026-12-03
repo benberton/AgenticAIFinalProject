@@ -29,7 +29,7 @@ MAX_CALLS = 5   # model calls per run (tool calls and retries included)
 AHEAD = threading.local()
 
 
-def run(session, task, check, label):
+def run(session, task, check, label, tools=TOOLS, max_calls=MAX_CALLS):
     """Run the agent on one task. `check(answer)` returns a list of errors.
     Returns (answer or None, log of this run)."""
     messages = [
@@ -43,15 +43,15 @@ def run(session, task, check, label):
         if not llm.configured():
             return None, log
 
-        for n in range(1, MAX_CALLS + 1):
-            last_call = n == MAX_CALLS      # on the last call: no tools, it must answer
+        for n in range(1, max_calls + 1):
+            last_call = n == max_calls      # on the last call: no tools, it must answer
             call = {"n": n, "tools_offered": not last_call}
             log["calls"].append(call)
 
             # 1. Ask the model.
             call_started = time.time()
             try:
-                reply = llm.chat(messages, tools=None if last_call else TOOLS, json_mode=last_call)
+                reply = llm.chat(messages, tools=None if last_call else tools, json_mode=last_call)
             except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError) as e:
                 call["outcome"] = f"LLM error: {e}"
                 return None, log

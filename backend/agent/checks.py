@@ -19,7 +19,7 @@ COLOUR_WORDS = re.compile(
     r"indigo|violet|gold|golden|silver|bronze|brass|copper|iron|ivory|glass)\b", re.I)
 
 
-def check_segments(session, segments, allowed_objects, min_facts=0):
+def check_segments(session, segments, allowed_objects, min_facts=0, also_given=""):
     """Narration is a list of {"story": text} and {"fact": id} segments."""
     if not isinstance(segments, list) or not segments:
         return ["'narration' must be a non-empty list of segments."]
@@ -39,7 +39,7 @@ def check_segments(session, segments, allowed_objects, min_facts=0):
 
         elif isinstance(segment.get("story"), str) and segment["story"].strip():
             objects = [session.pool[i] for i in allowed_objects if i in session.pool]
-            errors += check_text(segment["story"], objects, max_words=45)
+            errors += check_text(segment["story"], objects, max_words=45, also_given=also_given)
 
         else:
             errors.append(f"Segment {segment!r} must be {{'story': text}} or {{'fact': id}}.")
@@ -74,9 +74,10 @@ DETAILS = re.compile(r"\b(eyes?|mouth|lips|nose|teeth|ears?|forehead|cheeks?|chi
                      r"polished|carved|painted|dyed|calm|serene|broad|narrow|fierce|proud|gentle|stern|sad|smil\w*|gaz\w*|star(e|ing)|frown\w*)\b", re.I)
 
 
-def check_text(text, objects=(), what="story text", max_words=None):
+def check_text(text, objects=(), what="story text", max_words=None, also_given=""):
     """Own text (story, clue, deduction): no dates or room numbers, no clichés, no invented
-    details in statements (questions may ask about anything), and short."""
+    details in statements (questions may ask about anything), and short. `also_given` is other
+    text the details may come from, e.g. the visitor's own question or a room text."""
     errors = []
     if not text or not str(text).strip():
         return [f"The {what} is missing."]
@@ -89,6 +90,7 @@ def check_text(text, objects=(), what="story text", max_words=None):
         errors.append(f"The {what} uses '{cliche.group(0)}'. Avoid clichés and exclamation marks.")
     given = " ".join(" ".join([o.get("name", ""), o.get("kind", ""), " ".join(o.get("shows") or []),
                                " ".join(o.get("facts") or [])]) for o in objects).lower()
+    given += " " + str(also_given).lower()
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         if sentence.strip().endswith("?"):
             continue

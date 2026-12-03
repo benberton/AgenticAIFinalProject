@@ -22,12 +22,13 @@ topic, and "case", a detective case with a question the visitor solves.
     POST /story/clue    {session, object}           -> clue for the chosen lead
     POST /story/end     {session}                   -> the solution and a question to keep thinking about
 
-One object, outside a story (lookup.py):
+The guide (guide.py): an agent that walks the visit with the visitor, and finding an object
+by name or photo (lookup.py):
 
+    POST /guide/start   {age, interest}             -> a session, the greeting, the first suggestions
+    POST /guide/message {session, text?, at?}       -> the answer, the object they're at, next stops
     POST /object/find   {query}                     -> objects on display matching a name or number
     POST /object/photo  {image}                     -> what the photo shows, and the matching objects
-    POST /object/open   {object, age}               -> its facts and room, and a session for questions
-    POST /object/ask    {session, question}         -> an answer from its facts and room text
 
     GET /story/trace?session=...   every agent run of a session, for the log
     GET /exhibition                the simulated floor plan
@@ -42,6 +43,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import exhibition
+import guide
 import llm
 import lookup
 import museum
@@ -181,20 +183,20 @@ def object_photo(body):
     return lookup.photo(body.get("image"))
 
 
-def object_open(body):
-    return lookup.open_object(SESSIONS, body.get("object"), body.get("age"))
+def guide_start(body):
+    return guide.start(SESSIONS, body.get("age"), body.get("interest"))
 
 
-def object_ask(body):
+def guide_message(body):
     s = SESSIONS[body["session"]]
-    if s.mode != "ask":
+    if s.mode != "guide":
         raise KeyError(body["session"])
-    return lookup.ask(s, body.get("question"))
+    return guide.message(s, body.get("text"), body.get("at"))
 
 
 ROUTES = {"/story/start": start, "/story/arrive": arrive, "/story/clue": clue, "/story/end": end,
-          "/object/find": object_find, "/object/photo": object_photo, "/object/open": object_open,
-          "/object/ask": object_ask}
+          "/object/find": object_find, "/object/photo": object_photo,
+          "/guide/start": guide_start, "/guide/message": guide_message}
 
 
 # ---------------------------------------------------------------- the log

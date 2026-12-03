@@ -13,6 +13,8 @@ Two modes:
 
 import json
 
+import exhibition
+
 AGE_TONE = {
     "child": "The detective is under 12: short sentences, everyday words, warm and playful. "
              "The client can be a child or a friendly adult.",
@@ -59,8 +61,8 @@ NO_CLICHES = """- No clichés: never "secret", "whisper", "ancient", "mysterious
 def system_prompt(session):
     if session.mode == "tour":
         return tour_system_prompt(session)
-    if session.mode == "ask":
-        return ask_system_prompt(session)
+    if session.mode == "guide":
+        return guide_system_prompt(session)
     story = "\n".join(session.history[-14:]) or "(nothing yet)"
     case = f"THE CASE: {session.title}. Question: {session.case}" if session.case else ""
     return f"""You write a detective story for a museum app. The visitor is the detective. They walk through the
@@ -221,10 +223,10 @@ Reply as JSON: {{"narration": [{{"story": "..."}}, {{"fact": "<fact id>"}}, ...]
 
 # ---------------------------------------------------------------- one object: questions
 
-ASK_TONE = {
-    "child": "The visitor is under 12: short sentences, everyday words, warm.",
+GUIDE_TONE = {
+    "child": "The visitor is under 12: short sentences, everyday words, warm and curious.",
     "teen": "The visitor is 12 to 17: direct and a little dry, never talking down.",
-    "adult": "The visitor is an adult: precise and understated.",
+    "adult": "The visitor is an adult: precise and understated, like a good museum guide.",
 }
 
 PHOTO_TASK = """A museum visitor took this photo in Museum Rietberg, Zurich, of an object on display or
@@ -235,37 +237,70 @@ Reply as JSON:
  "describe": "one sentence: the kind of object, what it shows, its material, and the culture if obvious"}"""
 
 
-def ask_system_prompt(session):
-    talk = "\n".join(session.history[-10:]) or "(no questions yet)"
-    return f"""You answer a museum visitor's questions about one object on display in
-{FLOOR}, as a knowledgeable guide.
-{ASK_TONE.get(session.age or "", "Write for a general audience.")}
+def guide_system_prompt(session):
+    talk = "\n".join(session.history[-16:]) or "(the visit is just starting)"
+    seen = [session.pool[i]["name"] for i in session.visited if i in session.pool]
+    here = session.here()
+    return f"""You are a museum guide in a phone app, walking with one visitor through
+{FLOOR}.
+{GUIDE_TONE.get(session.age or "", "Write for a general audience.")}
+
+YOUR GOAL: a good visit around this visitor's interests. Each turn you
+1. answer what they asked or tell them about the object they are at, from the museum's records only,
+2. update what you know about their interests (from what they ask and where they go),
+3. suggest up to 2 objects to see next that fit those interests, close by when possible. Mix the
+   cultures over the visit (China, Japan, Africa), and link each suggestion to what they just saw
+   or asked ("You asked who wore masks like this: in Room 19 masks were worn at funerals").
+
+WHAT YOU KNOW ABOUT THE VISITOR
+Interests: {", ".join(session.interests) or "not known yet"}
+Objects seen so far: {", ".join(seen) or "none"}
+They are in Room {here} ({exhibition.ROOMS[here]["name"]}).
+
+TOOLS: get_object reads an object's facts (and its room text); search_collection searches by
+meaning; find_nearby finds unseen objects near the visitor for a topic. You may only quote facts of
+objects whose facts you were given or read with get_object. Use a tool only when the task doesn't
+already give you what you need.
 
 HOW TO ANSWER
-- Answer only from the facts you are given: the object's catalogue facts and the text of the room it
-  stands in. If they don't answer the question, say so plainly ("The museum's records don't say who
-  made it.") and offer what they do say. Never guess, never fill gaps from general knowledge.
-- Short: 1-3 sentences of your own, plus the fact references that answer the question.
-- If the question isn't about the object, its makers, its use or its history, say briefly that you
-  can only answer about this object.
+- Answer only from the facts. If they don't answer the question, say so plainly ("The museum's
+  records don't say who carved it.") and give the closest fact. Never fill gaps from general
+  knowledge, never guess.
+- Short: 1-3 sentences of your own, plus the fact references. Speak to the visitor ("you").
+- If the question isn't about the collection, say briefly that you can only help with the museum.
 {NO_CLICHES}
 
 {RULES}
 
-THE CONVERSATION SO FAR
+THE VISIT SO FAR
 {talk}"""
 
 
-def ask_task(question, name, facts):
-    return f"""TASK: the visitor is looking at "{name}" and asks: {question}
-The facts you may use (catalogue facts of the object, and the text of its room):
-{_j(facts)}
+def guide_task(text, looking, candidates, opening=False, arrived=False):
+    if opening:
+        event = ("The visitor has just opened the guide at the entrance stairs. Greet them in one or two "
+                 "sentences, say what you can do (tell them about objects, answer questions from the museum's "
+                 "records, suggest where to go), and suggest 2 first stops that fit their interests.")
+    elif looking and arrived:
+        event = (f"The visitor is now standing at this object. Tell them the most interesting thing the records "
+                 f"say about it for their interests, invite them to look for one thing (as a question), and "
+                 f"suggest where to go next.\nThe object, its facts and its room text:\n{_j(looking)}")
+    elif looking:
+        event = (f"The visitor is standing at this object and says: {text}\n"
+                 f"(Questions about \"it\" or \"this\" are about this object.)\n"
+                 f"The object, its facts and its room text:\n{_j(looking)}")
+    else:
+        event = f"The visitor says: {text}"
+    return f"""TASK: {event}
 
-Answer as segments: your own sentences as {{"story": "..."}} (max 45 words each, at most 3) and the
-facts that answer the question as {{"fact": "<fact id>"}}. Put the answer first. A room-text fact is
-about the art in the room in general: say so ("Masks in this room...") rather than claim it for this
-object. If no fact answers the question, say the records don't say, then give the closest fact.
-Reply as JSON: {{"answer": [{{"story": "..."}}, {{"fact": "<fact id>"}}, ...]}}"""
+Unseen objects near the visitor that may fit their interests (you can also use find_nearby):
+{_j(candidates)}
+
+Reply as JSON:
+{{"answer": [{{"story": "your own sentence(s)"}}, {{"fact": "<fact id>"}}, ...],
+  "interests": ["up to 5 short topics the visitor cares about, updated"],
+  "next": [{{"object": "<inventory>", "why": "max 16 words: why this fits them, linked to what they just saw or asked"}}]}}
+"next" has 0 to 2 objects on display the visitor hasn't seen."""
 
 
 # ---------------------------------------------------------------- the tour
