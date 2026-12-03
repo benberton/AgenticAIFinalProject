@@ -1,7 +1,7 @@
 // The story server's endpoints (backend/agent/server.py). The server serves this page, so the
 // paths are relative.
 
-const TIMEOUT_MS = 120_000;     // the agent can take a while, as in the iPhone app
+const TIMEOUT_MS = 120_000;     // the agent can take a while
 
 async function post(path, body) {
   const response = await fetch(path, {

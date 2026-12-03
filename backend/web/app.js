@@ -1,5 +1,4 @@
-// The web version of the StoryAgent app: the state, what each button does, and rendering.
-// Same steps as the iPhone app (StoryAgent/GameModel.swift):
+// The StoryAgent web app: the state, what each button does, and rendering. The steps:
 //   welcome -> setup -> story (briefing, find, at the object) -> end
 //
 //   app.js        state and actions (this file)

@@ -1,7 +1,4 @@
 .DS_Store
-build/
-DerivedData/
-xcuserdata/
-*.xcuserstate
 .env
 __pycache__/
+node_modules/

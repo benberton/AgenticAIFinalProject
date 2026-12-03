@@ -1,4 +1,4 @@
-"""Story Agent server: the one thing the iOS app talks to.
+"""Story Agent server: the one thing the web app talks to.
 
     server.py     HTTP endpoints: which step runs when (this file)
     story.py      the four steps: opening, clue, arrival, ending
@@ -21,7 +21,7 @@ Each tap in the app calls one endpoint, and each endpoint runs one step:
 
     GET /story/trace?session=...   every agent run of a session, for the log
     GET /exhibition                the simulated floor plan
-    GET /                          the web app (../web/)
+    GET /                          the web app (../web/), e.g. http://localhost:8000
     GET /search?q=...&k=5   GET /story-objects?interest=...&count=6   GET /health
 """
 

@@ -1,5 +1,4 @@
-// The collection floor from above, as SVG. Same drawing as FloorPlanView in the iPhone app
-// (StoryAgent/Exhibition.swift): rooms with objects in ink, the rest of the floor in pencil,
+// The collection floor from above, as SVG: rooms with objects in ink, the rest of the floor in pencil,
 // the way to the next room in rust. No DOM access, so it can be tested in Node.
 
 import { html, raw } from "./util.js";   // raw: attribute strings built here from numbers and fixed colours only

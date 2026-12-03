@@ -1,6 +1,6 @@
 # Story Agent backend
 
-Everything the iOS app talks to, running in Docker on your Mac:
+The web app and everything it talks to, running in Docker on your Mac:
 
 ```
 backend/
@@ -48,9 +48,8 @@ The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1
 
 ### Web app
 
-The story server also serves a web version of the app at http://localhost:8000. It has the same
-screens as the iPhone app (welcome, setup, the case, the end) and calls the same endpoints. The files
-are in `web/`: plain HTML, CSS and JavaScript modules, no build step.
+The story server serves the app at http://localhost:8000: welcome, setup, the case and the end, in
+the browser on a phone or a computer. The files are in `web/`: plain HTML, CSS and JavaScript modules, no build step.
 
     app.js        state and what each button does
     views.js      the screens, as markup (every server value is escaped by the `html` template tag)
