@@ -22,6 +22,13 @@ topic, and "case", a detective case with a question the visitor solves.
     POST /story/clue    {session, object}           -> clue for the chosen lead
     POST /story/end     {session}                   -> the solution and a question to keep thinking about
 
+One object, outside a story (lookup.py):
+
+    POST /object/find   {query}                     -> objects on display matching a name or number
+    POST /object/photo  {image}                     -> what the photo shows, and the matching objects
+    POST /object/open   {object, age}               -> its facts and room, and a session for questions
+    POST /object/ask    {session, question}         -> an answer from its facts and room text
+
     GET /story/trace?session=...   every agent run of a session, for the log
     GET /exhibition                the simulated floor plan
     GET /                          the web app (../web/), e.g. http://localhost:8000
@@ -36,6 +43,7 @@ from urllib.parse import parse_qs, urlparse
 
 import exhibition
 import llm
+import lookup
 import museum
 import story
 import templates
@@ -47,6 +55,7 @@ WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png"}
 SESSIONS = {}
+MAX_BODY = 8_000_000      # a photo for /object/photo, as base64
 
 
 def remember(s, narration):
@@ -162,7 +171,30 @@ def explore(s):
     return {"found": found, "still_to_discover": still, "rooms_not_visited": unseen}
 
 
-ROUTES = {"/story/start": start, "/story/arrive": arrive, "/story/clue": clue, "/story/end": end}
+# ---------------------------------------------------------------- one object: look up and ask
+
+def object_find(body):
+    return {"objects": lookup.find(body.get("query"))}
+
+
+def object_photo(body):
+    return lookup.photo(body.get("image"))
+
+
+def object_open(body):
+    return lookup.open_object(SESSIONS, body.get("object"), body.get("age"))
+
+
+def object_ask(body):
+    s = SESSIONS[body["session"]]
+    if s.mode != "ask":
+        raise KeyError(body["session"])
+    return lookup.ask(s, body.get("question"))
+
+
+ROUTES = {"/story/start": start, "/story/arrive": arrive, "/story/clue": clue, "/story/end": end,
+          "/object/find": object_find, "/object/photo": object_photo, "/object/open": object_open,
+          "/object/ask": object_ask}
 
 
 # ---------------------------------------------------------------- the log
@@ -198,13 +230,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {"error": "not found"})
         try:
             length = int(self.headers.get("Content-Length", 0) or 0)
+            if length > MAX_BODY:
+                return self.send(413, {"error": "request too large"})
             body = json.loads(self.rfile.read(length) or b"{}")
             started = time.time()
             result = ROUTES[path](body)
-            print(log_line(path, body, result, time.time() - started), flush=True)
+            if "agent" in result:
+                print(log_line(path, body, result, time.time() - started), flush=True)
+            else:
+                print(f"{path} answered in {time.time() - started:.1f}s", flush=True)
             self.send(200, result)
         except KeyError as e:
             self.send(400, {"error": f"unknown session or object: {e}"})
+        except ValueError as e:
+            self.send(400, {"error": str(e)})
         except Exception as e:  # keep the prototype server alive
             print(f"{path} error: {e!r}", flush=True)
             self.send(500, {"error": str(e)})

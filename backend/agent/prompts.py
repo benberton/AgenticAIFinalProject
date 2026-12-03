@@ -59,6 +59,8 @@ NO_CLICHES = """- No clichés: never "secret", "whisper", "ancient", "mysterious
 def system_prompt(session):
     if session.mode == "tour":
         return tour_system_prompt(session)
+    if session.mode == "ask":
+        return ask_system_prompt(session)
     story = "\n".join(session.history[-14:]) or "(nothing yet)"
     case = f"THE CASE: {session.title}. Question: {session.case}" if session.case else ""
     return f"""You write a detective story for a museum app. The visitor is the detective. They walk through the
@@ -215,6 +217,55 @@ every object. Then one sentence: the client's reaction. Finish with "next_questi
 question about the objects or the people who made them that the evidence can't answer, so the
 detective keeps thinking (max 18 words).
 Reply as JSON: {{"narration": [{{"story": "..."}}, {{"fact": "<fact id>"}}, ...], "next_question": "..."}}"""
+
+
+# ---------------------------------------------------------------- one object: questions
+
+ASK_TONE = {
+    "child": "The visitor is under 12: short sentences, everyday words, warm.",
+    "teen": "The visitor is 12 to 17: direct and a little dry, never talking down.",
+    "adult": "The visitor is an adult: precise and understated.",
+}
+
+PHOTO_TASK = """A museum visitor took this photo in Museum Rietberg, Zurich, of an object on display or
+of its label. Say what you see, so the object can be found in the museum's catalogue.
+Reply as JSON:
+{"museum_object": true or false (false if this is clearly not a museum object or label),
+ "label_text": "any text you can read on a label: title, inventory number, culture, date; else empty",
+ "describe": "one sentence: the kind of object, what it shows, its material, and the culture if obvious"}"""
+
+
+def ask_system_prompt(session):
+    talk = "\n".join(session.history[-10:]) or "(no questions yet)"
+    return f"""You answer a museum visitor's questions about one object on display in
+{FLOOR}, as a knowledgeable guide.
+{ASK_TONE.get(session.age or "", "Write for a general audience.")}
+
+HOW TO ANSWER
+- Answer only from the facts you are given: the object's catalogue facts and the text of the room it
+  stands in. If they don't answer the question, say so plainly ("The museum's records don't say who
+  made it.") and offer what they do say. Never guess, never fill gaps from general knowledge.
+- Short: 1-3 sentences of your own, plus the fact references that answer the question.
+- If the question isn't about the object, its makers, its use or its history, say briefly that you
+  can only answer about this object.
+{NO_CLICHES}
+
+{RULES}
+
+THE CONVERSATION SO FAR
+{talk}"""
+
+
+def ask_task(question, name, facts):
+    return f"""TASK: the visitor is looking at "{name}" and asks: {question}
+The facts you may use (catalogue facts of the object, and the text of its room):
+{_j(facts)}
+
+Answer as segments: your own sentences as {{"story": "..."}} (max 45 words each, at most 3) and the
+facts that answer the question as {{"fact": "<fact id>"}}. Put the answer first. A room-text fact is
+about the art in the room in general: say so ("Masks in this room...") rather than claim it for this
+object. If no fact answers the question, say the records don't say, then give the closest fact.
+Reply as JSON: {{"answer": [{{"story": "..."}}, {{"fact": "<fact id>"}}, ...]}}"""
 
 
 # ---------------------------------------------------------------- the tour
