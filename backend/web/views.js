@@ -32,7 +32,7 @@ const thumb = url => url ? html`<img class="thumb" src="${safeUrl(url)}" alt="" 
 const action = (label, name) => html`<div class="action"><button class="btn" data-action="${name}">${label}</button></div>`;
 
 /** A museum photo. Tapping it opens the whole photo full screen. */
-const photo = (url, alt, kind) => html`
+const photo = (url, alt, kind = "") => html`
   <button class="photo ${kind}" data-action="expand" data-arg="${safeUrl(url)}" aria-label="${alt}: show full screen">
     <img src="${safeUrl(url)}" alt="${alt}">
     <span class="expand-hint" aria-hidden="true">${ICONS.expand}</span>
@@ -166,11 +166,8 @@ function find(state, clue) {
       </div>
       ${o.image_url ? html`
         <div>
-          ${photo(o.image_url, "A close-up of the object to find", "closeup")}
-          <div class="photo-bar caption">
-            <span class="muted">A close-up of it</span>
-            <button class="link strong" data-action="expand" data-arg="${safeUrl(o.image_url)}">Show the whole object</button>
-          </div>
+          ${photo(o.image_url, "The object to find")}
+          <p class="caption muted photo-note">Tap the photo to see it full screen</p>
         </div>` : ""}
       ${state.plan && clue.room ? html`
         <div class="card way">
