@@ -14,6 +14,7 @@ import { objectCount } from "./views.js";
 
 const app = document.getElementById("app");
 const sheet = document.getElementById("sheet");
+const viewer = document.getElementById("viewer");
 
 const FAILED = "The story server didn't answer. Check that it's running, then try again.";
 
@@ -140,11 +141,7 @@ const ACTIONS = {
   rate: n => { state.rating = Number(n); render(); },
   map: () => openSheet("Floor plan", views.mapSheet(state)),
   notes: () => openSheet("Case notes", views.notesSheet(state)),
-  zoom: (_, button) => {
-    const whole = !document.getElementById("closeup").classList.toggle("closeup");
-    document.getElementById("closeup-label").textContent = whole ? "The whole object" : "A close-up of it";
-    button.textContent = whole ? "Show close-up" : "Show the whole object";
-  },
+  expand: (url, button) => openViewer(url, button.querySelector("img")?.alt || "The whole object"),
 };
 
 /** Shows the evidence, keeping the answered guess in view. */
@@ -178,6 +175,14 @@ function openSheet(title, body) {
   sheet.showModal();
 }
 
+/** The whole photo, full screen. The url is one safeUrl already checked when the page was drawn. */
+function openViewer(url, alt) {
+  const img = viewer.querySelector("img");
+  img.src = url;
+  img.alt = alt;
+  viewer.showModal();
+}
+
 // ---------------------------------------------------------------- events (attached once)
 
 app.addEventListener("click", event => {
@@ -197,6 +202,9 @@ app.addEventListener("submit", event => {
   event.preventDefault();
   beginStory();
 });
+
+// Any tap closes the photo viewer; Escape closes it too (a dialog does that by itself).
+viewer.addEventListener("click", () => viewer.close());
 
 sheet.addEventListener("click", event => {
   // "Done", or a click on the backdrop outside the sheet

@@ -23,12 +23,20 @@ const ICONS = {
   close: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'),
   map: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>'),
   notes: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h7"/></svg>'),
+  expand: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'),
   back: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'),
 };
 
 const logo = (extra = "") => html`<span class="logo ${extra}" role="img" aria-label="Museum Rietberg"></span>`;
 const thumb = url => url ? html`<img class="thumb" src="${safeUrl(url)}" alt="" loading="lazy">` : html`<span class="thumb"></span>`;
 const action = (label, name) => html`<div class="action"><button class="btn" data-action="${name}">${label}</button></div>`;
+
+/** A museum photo. Tapping it opens the whole photo full screen. */
+const photo = (url, alt, kind) => html`
+  <button class="photo ${kind}" data-action="expand" data-arg="${safeUrl(url)}" aria-label="${alt}: show full screen">
+    <img src="${safeUrl(url)}" alt="${alt}">
+    <span class="expand-hint" aria-hidden="true">${ICONS.expand}</span>
+  </button>`;
 
 /** The question the case answers: the one thing to keep in mind. */
 const questionCard = (question, label = "The question") =>
@@ -158,10 +166,10 @@ function find(state, clue) {
       </div>
       ${o.image_url ? html`
         <div>
-          <div class="photo closeup" id="closeup"><img src="${safeUrl(o.image_url)}" alt="The object to find"></div>
+          ${photo(o.image_url, "A close-up of the object to find", "closeup")}
           <div class="photo-bar caption">
-            <span class="muted" id="closeup-label">A close-up of it</span>
-            <button class="link strong" data-action="zoom">Show the whole object</button>
+            <span class="muted">A close-up of it</span>
+            <button class="link strong" data-action="expand" data-arg="${safeUrl(o.image_url)}">Show the whole object</button>
           </div>
         </div>` : ""}
       ${state.plan && clue.room ? html`
@@ -180,7 +188,7 @@ function atObject(state, o, visit) {
   return html`
     <div class="stack page">
       <div>
-        ${o.image_url ? html`<div class="photo large"><img src="${safeUrl(o.image_url)}" alt="${o.name}"></div>` : ""}
+        ${o.image_url ? photo(o.image_url, o.name, "large") : ""}
         <h1 class="h2" tabindex="-1">${o.name}</h1>
         <div class="small muted">${meta}</div>
       </div>
