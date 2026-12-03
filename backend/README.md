@@ -50,7 +50,19 @@ The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1
 
 The story server also serves a web version of the app at http://localhost:8000. It has the same
 screens as the iPhone app (welcome, setup, the case, the end) and calls the same endpoints. The files
-are in `web/` (plain HTML, CSS and JavaScript, no build step).
+are in `web/`: plain HTML, CSS and JavaScript modules, no build step.
+
+    app.js        state and what each button does
+    views.js      the screens, as markup (every server value is escaped by the `html` template tag)
+    floorplan.js  the floor plan drawing, as SVG
+    api.js        the story server's endpoints, with a timeout
+    util.js       escaping and small helpers
+
+Tests for the parts that need no browser (escaping, links, the floor plan route), in `web/`:
+
+```bash
+node --test
+```
 
 ## How a story is written
 
