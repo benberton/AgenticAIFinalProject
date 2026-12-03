@@ -17,7 +17,7 @@ const viewer = document.getElementById("viewer");
 
 const FAILED = "The story server didn't answer. Check that it's running, then try again.";
 
-function freshState(prefs = { length: "short", age: null, interest: "" }) {
+function freshState(prefs = { mode: "tour", length: "short", age: null, interest: "" }) {
   return {
     screen: "welcome",          // welcome | setup | story | end
     step: null,                 // {kind: loading | failed | briefing | find | at, ...}
@@ -39,6 +39,7 @@ function freshState(prefs = { length: "short", age: null, interest: "" }) {
 }
 
 let state = freshState();
+const tour = () => state.prefs.mode !== "case";
 
 // ---------------------------------------------------------------- server calls
 
@@ -70,9 +71,9 @@ async function call(message, again, request, apply) {
 
 function beginStory() {
   state = freshState(state.prefs);
-  const { interest, age } = state.prefs;
-  call("Writing your case", beginStory,
-    () => api.start({ interest: interest.trim(), age: age || "", count: objectCount(state) }),
+  const { interest, age, mode } = state.prefs;
+  call(tour() ? "Planning your tour" : "Writing your case", beginStory,
+    () => api.start({ interest: interest.trim(), age: age || "", count: objectCount(state), mode }),
     r => {
       state.session = r.session;
       state.theCase = { title: r.title, question: r.question, briefing: r.briefing };
@@ -90,7 +91,7 @@ function showClue(clue) {
 function foundIt() {
   const clue = state.clue;
   const isLast = state.notes.length + 1 >= objectCount(state);
-  call("Opening the case file", foundIt,
+  call(tour() ? "Writing this stop" : "Opening the case file", foundIt,
     () => api.arrive(state.session, clue.object.id, isLast),
     visit => {
       if (clue.room) state.visited.add(clue.room);
@@ -102,13 +103,13 @@ function foundIt() {
 }
 
 function follow(objectID) {
-  call("Following the lead", () => follow(objectID),
+  call(tour() ? "Finding the way" : "Following the lead", () => follow(objectID),
     () => api.clue(state.session, objectID),
     r => showClue(r.clue));
 }
 
 function solve() {
-  call("Solving the case", solve,
+  call(tour() ? "Summing up your tour" : "Solving the case", solve,
     () => api.end(state.session),
     ending => {
       state.ending = ending;
@@ -125,7 +126,7 @@ function goHome() {
 const ACTIONS = {
   setup: () => { state.screen = "setup"; render(); },
   home: goHome,
-  leave: () => { if (confirm("Leave this case? Your evidence will be lost.")) goHome(); },
+  leave: () => { if (confirm(tour() ? "Leave this tour?" : "Leave this case? Your evidence will be lost.")) goHome(); },
   retry: () => state.retry?.(),
   suggest: word => {
     state.prefs.interest = word;
@@ -139,7 +140,7 @@ const ACTIONS = {
   skip: () => reveal(),
   rate: n => { state.rating = Number(n); render(); },
   map: () => openSheet("Floor plan", views.mapSheet(state)),
-  notes: () => openSheet("Case notes", views.notesSheet(state)),
+  notes: () => openSheet(tour() ? "Tour notes" : "Case notes", views.notesSheet(state)),
   expand: (url, button) => openViewer(url, button.querySelector("img")?.alt || "The whole object"),
 };
 
@@ -190,7 +191,12 @@ app.addEventListener("click", event => {
 });
 
 app.addEventListener("change", event => {
-  if (event.target.type === "radio") state.prefs[event.target.name] = event.target.value;
+  if (event.target.type !== "radio") return;
+  state.prefs[event.target.name] = event.target.value;
+  if (event.target.name === "mode") {             // the labels below say "tour" or "case"
+    render();
+    app.querySelector(`input[name=mode][value=${state.prefs.mode}]`).focus();
+  }
 });
 
 app.addEventListener("input", event => {

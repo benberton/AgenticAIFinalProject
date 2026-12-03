@@ -48,8 +48,15 @@ The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1
 
 ### Web app
 
-The story server serves the app at http://localhost:8000: welcome, setup, the case and the end, in
-the browser on a phone or a computer. The files are in `web/`: plain HTML, CSS and JavaScript modules, no build step.
+The story server serves the app at http://localhost:8000, in the browser on a phone or a computer.
+The visitor picks a mode:
+
+- **A personal tour** (default): a thread through their topic, one stop in China, Japan and Africa
+  each, with quotes from the museum's records and a short commentary at every stop.
+- **A detective case**: a question to solve; at each object the visitor guesses, then the evidence
+  settles it.
+
+Both use the same agent, checks and steps (`mode` in `POST /story/start`). The files are in `web/`: plain HTML, CSS and JavaScript modules, no build step.
 
     app.js        state and what each button does
     views.js      the screens, as markup (every server value is escaped by the `html` template tag)

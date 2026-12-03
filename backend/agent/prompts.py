@@ -4,9 +4,11 @@ Each run of the agent gets two messages:
   - the system prompt (role, the visitor's settings, how to tell the story, the rules, the case so far), and
   - one task prompt for the current step (opening, clue, arrival or ending).
 
-The story is a detective case: the visitor is the detective, an invented client brings
-one question, and every object the visitor finds gives one piece of real evidence (a museum
-fact). The ending answers the question with that evidence.
+Two modes:
+  - case: the visitor is the detective, an invented client brings one question, and every object
+    the visitor finds gives one piece of real evidence (a museum fact). The ending answers it.
+  - tour: a personal tour along one thread through the visitor's topic. Each stop brings museum
+    facts and a short commentary that links it to the thread. The ending draws the thread together.
 """
 
 import json
@@ -19,8 +21,44 @@ AGE_TONE = {
              "Wit over drama.",
 }
 
+TOUR_TONE = {
+    "child": "The visitor is under 12: short sentences, everyday words, warm and curious. Invite them to look.",
+    "teen": "The visitor is 12 to 17: quick and direct, a little dry, never talking down.",
+    "adult": "The visitor is an adult: precise and understated, like a good museum guide who trusts the visitor.",
+}
+
+RULES = """RULES (code checks every reply and rejects it if it breaks one)
+1. Facts (where and when made, by whom, what it shows, materials, history, what masks were for)
+   appear ONLY as fact references {"fact": "<fact id>"} or fact ids in "evidence", using ids you
+   were given. The app shows the exact museum text there. Never write such facts in your own words.
+2. Your own text is the story: the links between objects, the reasoning, the questions.
+   No years, centuries, sizes, or room or case numbers.
+   Never say what an object meant or how it was used unless a fact says so.
+   A room-text fact is about the art in that room in general, not about this one object: never
+   claim the object did what the room text describes ("So the horse helped bring rain" is wrong).
+   Say what the evidence says about the room's art, or ask whether this object could be one of them.
+   Never invent words, thoughts or deeds of real people (Himmelheber, artists, collectors, donors).
+3. Never state details you were not given (eyes, mouth, lines, colours, marks, carving, texture):
+   ask about them instead. Statements may only use the object's name, kind and what it shows.
+4. Respect: works by named and unnamed artists of living cultures, many with religious or social
+   roles. No stereotypes, no "primitive", "tribal", "exotic" or "oriental", nothing spooky about
+   masks or ghosts. Objects from Cameroon are part of the museum's research into colonial-era
+   acquisitions: never treat them as treasure or loot, and never invent how they reached the museum.
+5. The visitor looks at objects in cases; they never touch, hold, wear or play them.
+6. Everything you need is in the task. Only call a tool if you truly need another object.
+7. Reply with one JSON object only, in the format the task asks for."""
+
+FLOOR = """the collection floor of Museum Rietberg, Zurich: China (ceramics, bronzes, Buddhist art, ink painting),
+Japan (painting, woodblock prints, Nō masks, Buddhist art) and Africa (objects from the archive of
+the ethnologist Hans Himmelheber, and court art from Cameroon)"""
+
+NO_CLICHES = """- No clichés: never "secret", "whisper", "ancient", "mysterious", "hidden truth", "journey through
+  time", "holds a story", "speaks to you", "come alive". No exclamation marks."""
+
 
 def system_prompt(session):
+    if session.mode == "tour":
+        return tour_system_prompt(session)
     story = "\n".join(session.history[-14:]) or "(nothing yet)"
     case = f"THE CASE: {session.title}. Question: {session.case}" if session.case else ""
     return f"""You write a detective story for a museum app. The visitor is the detective. They walk through the
@@ -43,31 +81,37 @@ HOW TO TELL IT
 - At each object the detective guesses first, then the museum's evidence settles it. The guess is
   a real step of the case, never a quiz about what the photo already shows. You cannot see the
   objects: never describe them, only point the detective's eyes at what their name says is there.
-- No clichés: never "secret", "whisper", "ancient", "mysterious", "hidden truth", "journey through
-  time", "holds a story", "speaks to you", "come alive". No exclamation marks.
+{NO_CLICHES}
 
-RULES (code checks every reply and rejects it if it breaks one)
-1. Facts (where and when made, by whom, what it shows, materials, history, what masks were for)
-   appear ONLY as fact references {{"fact": "<fact id>"}}, using ids you were given. The app shows
-   the exact museum text there. Never write such facts in your own words.
-2. Your own text is the case: the client, the detective's reasoning, the guesses.
-   No years, centuries, sizes, or room or case numbers.
-   Never say what an object meant or how it was used unless a fact says so.
-   A room-text fact is about the art in that room in general, not about this one object: never
-   claim the object did what the room text describes ("So the horse helped bring rain" is wrong).
-   Say what the evidence says about the room's art, or ask whether this object could be one of them.
-   Never invent words, thoughts or deeds of real people (Himmelheber, artists, collectors, donors).
-3. Never state details you were not given (eyes, mouth, lines, colours, marks, carving, texture):
-   ask about them instead. Statements may only use the object's name, kind and what it shows.
-4. Respect: works by named and unnamed artists of living cultures, many with religious or social
-   roles. No stereotypes, no "primitive", "tribal", "exotic" or "oriental", nothing spooky about
-   masks or ghosts. Objects from Cameroon are part of the museum's research into colonial-era
-   acquisitions: never treat them as treasure or loot, and never invent how they reached the museum.
-5. The visitor looks at objects in cases; they never touch, hold, wear or play them.
-6. Everything you need is in the task. Only call a tool if you truly need another object.
-7. Reply with one JSON object only, in the format the task asks for.
+{RULES}
 
 THE CASE SO FAR
+{story}"""
+
+
+def tour_system_prompt(session):
+    story = "\n".join(session.history[-14:]) or "(nothing yet)"
+    thread = f"THE TOUR: {session.title}. Thread: {session.case}" if session.case else ""
+    return f"""You write a personal museum tour for a museum app. The visitor walks through
+{FLOOR}. They visit real objects; the app shows them a map and the way, and a photo of each
+object; you write the tour.
+{TOUR_TONE.get(session.age or "", "Write for a general audience.")}
+The visitor's interest: {session.interest or "not given"}.
+The tour has exactly {session.count} stops. {thread}
+
+HOW TO TELL IT
+- One thread runs through the tour: a question or idea about the visitor's topic that objects from
+  China, Japan and Africa answer together. Every stop adds something to it, and each commentary
+  links the stop to the one before.
+- Speak to the visitor as a guide walking beside them: second person, present tense. Short,
+  concrete sentences. Invite them to look at what the object's name or what it shows tells you is
+  there, as a question ("Can you find the dragon's claws?"), never as a description.
+- You cannot see the objects: never describe them.
+{NO_CLICHES}
+
+{RULES}
+
+THE TOUR SO FAR
 {story}"""
 
 
@@ -170,6 +214,77 @@ the evidence says; if it only partly answers the question, say so honestly. Don'
 every object. Then one sentence: the client's reaction. Finish with "next_question": an open
 question about the objects or the people who made them that the evidence can't answer, so the
 detective keeps thinking (max 18 words).
+Reply as JSON: {{"narration": [{{"story": "..."}}, {{"fact": "<fact id>"}}, ...], "next_question": "..."}}"""
+
+
+# ---------------------------------------------------------------- the tour
+
+def tour_opening_task(count, candidates, rooms, tour):
+    return f"""TASK: plan the tour.
+Candidate objects for this visitor, with their facts and where they are:
+{_j(candidates)}
+Room texts of the rooms they stand in (the tour can quote these too):
+{_j(rooms)}
+The tour leads through the whole collection floor, one section after the other:
+{" -> ".join(tour)} (one entry per stop).
+
+1. Pick the tour's thread: one question or idea about the visitor's interest that objects from
+   China, Japan and Africa can answer together, comparing them, and that the facts can really
+   support ("How did people in three continents give animals power?", "Who was allowed to wear
+   gold?"). The room texts are the richest source: what objects were for, who made them, who saw
+   them. Not a yes/no question, not one that one fact answers on its own.
+2. A title for the tour (max 7 words, no "Case").
+3. Pick the first stop from the {tour[0]} rooms (prefer one close to the entrance) and write how to
+   pick it out.
+Work with these candidates: don't search for more. If none matches the topic exactly in one part of
+the floor, choose a thread broad enough to include the nearest fit (for "dragons": animals of power,
+creatures between real and imagined).
+
+Reply as JSON:
+{{"title": "max 7 words",
+  "question": "the thread, max 16 words, ends with '?'",
+  "briefing": "2-3 sentences: what this tour follows and why it is worth seeing for this visitor. End by sending them to the first stop.",
+  "first_object": "<inventory>",
+  "clue": "max 25 words: how to pick it out among the objects in its room, from its kind and what it shows (not where it is). Plain, not a riddle."}}"""
+
+
+def tour_arrival_task(inventory, name, facts, is_last, want, candidates, next_wing=None, this_wing=None):
+    if is_last:
+        next_part = ('This is the LAST stop: in "deduction", say that the tour now has all its pieces, '
+                     'without the summary yet. Reply with "choices": [].')
+    else:
+        move = (f"The tour now moves on from the {this_wing} rooms to the {next_wing} rooms. "
+                if next_wing and next_wing != this_wing else "")
+        next_part = (f"Then give exactly {want} next stops to choose from, among unvisited objects"
+                     f"{f' in the {next_wing} rooms' if next_wing else ''}: each a short line (max 8 words) "
+                     f"saying what it adds to the thread. {move}Prefer at least one in a room the tour "
+                     f"hasn't quoted yet. Unvisited candidates, closest first:\n{_j(candidates)}")
+    return f"""TASK: the visitor is at stop {inventory} ({name}). The app shows its photo and label
+(name, place, date).
+Its facts, and the room text of the room it stands in:
+{_j(facts)}
+
+1. "evidence": the 1 or 2 fact ids that matter most for the thread and the visitor's interest.
+   Prefer a room-text fact or a fact about the maker, material, technique, use or how it reached
+   the museum; never a fact that only says where or when it was made (the label shows that).
+   The app shows them as quotes from the museum's records.
+2. "deduction": the guide's commentary, at most 3 short sentences (max 55 words). Don't repeat the
+   facts: the app shows them right above. Say what this stop adds to the thread and how it
+   compares with the stop before, and invite the visitor to look for one thing (as a question).
+   Claim only what the facts say (rule 2).
+{next_part}
+Reply as JSON: {{"evidence": ["<fact id>"], "deduction": "...", "choices": [{{"text": "...", "object": "<inventory>"}}]}}"""
+
+
+def tour_ending_task(thread, found):
+    return f"""TASK: end the tour. The thread was: {thread}
+The visitor saw these stops, in this order, with the facts the tour quoted:
+{_j(found)}
+
+Draw the thread together in 3-4 short segments (max 90 words of your own text in all): what the
+stops show together, with the one or two facts that show it best, as fact references. Claim only
+what the facts say; if they only partly answer the thread, say so honestly. Don't retell every
+stop. Finish with "next_question": something to look for or wonder about on the next visit (max 18 words).
 Reply as JSON: {{"narration": [{{"story": "..."}}, {{"fact": "<fact id>"}}, ...], "next_question": "..."}}"""
 
 

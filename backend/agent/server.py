@@ -14,8 +14,11 @@
 
 Each tap in the app calls one endpoint, and each endpoint runs one step:
 
-    POST /story/start   {interest, age, count}      -> the case (title, question, briefing) + first clue
-    POST /story/arrive  {session, object, is_last}  -> look question, check question, evidence, deduction, leads
+    POST /story/start   {interest, age, count, mode} -> the case or tour (title, question, briefing) + first clue
+    POST /story/arrive  {session, object, is_last}  -> a guess (cases only), evidence, deduction, leads
+
+Two modes, the same steps: "tour" (default), a personal tour along a thread through the visitor's
+topic, and "case", a detective case with a question the visitor solves.
     POST /story/clue    {session, object}           -> clue for the chosen lead
     POST /story/end     {session}                   -> the solution and a question to keep thinking about
 
@@ -55,7 +58,8 @@ def remember(s, narration):
 
 def start(body):
     count = max(1, min(int(body.get("count") or 3), 12))
-    s = Session(str(body.get("interest") or "").strip(), body.get("age"), count)
+    mode = "case" if body.get("mode") == "case" else "tour"
+    s = Session(str(body.get("interest") or "").strip(), body.get("age"), count, mode)
     SESSIONS[s.id] = s
 
     # Retrieval: in each section of the floor the case passes through, the objects on display that
@@ -73,7 +77,7 @@ def start(body):
     is_last = count == 1
     s.prefetch(("arrive", r["first"], is_last), story.write_arrival, r["first"], is_last)
 
-    return {"session": s.id, "title": s.title, "question": s.case, "briefing": r["briefing"],
+    return {"session": s.id, "mode": s.mode, "title": s.title, "question": s.case, "briefing": r["briefing"],
             "clue": story.clue_for_app(s, r["first"], r["clue_text"]), "exhibition": exhibition.PLAN,
             "agent": r["agent"]}
 

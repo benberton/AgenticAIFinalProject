@@ -17,13 +17,14 @@ BACKGROUND = ThreadPoolExecutor(max_workers=16)
 
 
 class Session:
-    def __init__(self, interest, age, count):
+    def __init__(self, interest, age, count, mode="tour"):
         self.id = uuid.uuid4().hex[:12]
+        self.mode = mode              # "tour" (a personal tour) or "case" (a detective case)
         self.interest = interest      # what the visitor typed, e.g. "parrots"
         self.age = age                # "child", "teen" or "adult"
         self.count = count            # how many objects the story has
         self.title = None
-        self.case = None              # the case question the story answers
+        self.case = None              # the case question, or the tour's thread, the story answers
         self.evidence = {}            # inventory -> fact ids collected there
 
         self.pool = {}                # inventory -> object: every object the agent has seen

@@ -15,7 +15,7 @@ async function post(path, body) {
 }
 
 /** The case and the first clue. */
-export const start = ({ interest, age, count }) => post("/story/start", { interest, age, count });
+export const start = ({ interest, age, count, mode }) => post("/story/start", { interest, age, count, mode });
 
 /** At an object: the guess, evidence, deduction and next leads. */
 export const arrive = (session, object, isLast) => post("/story/arrive", { session, object, is_last: isLast });

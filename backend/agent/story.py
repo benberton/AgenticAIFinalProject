@@ -10,6 +10,10 @@
     arrival   -> a guess the evidence settles, the evidence (museum facts), the deduction, 2 leads
     ending    -> the solution, built on the evidence, and a question to keep thinking about
 
+On a tour (session.mode "tour") the same steps write a tour: the question is the tour's thread,
+the briefing its introduction, and an arrival has no guess: the evidence comes with a short
+commentary that links the stop to the thread.
+
 They only read the session. server.py records what the visitor was actually shown.
 """
 
@@ -51,14 +55,15 @@ def write_opening(s):
     candidates = [c | {"facts": [f["text"] for f in s.facts(c["inventory"])][:6]} for c in nearby(s, [], limit=15)]
     rooms = {f"Room {r}": [f["id"] + ": " + f["text"] for f in s.room_facts(r)]
              for r in sorted({exhibition.room_of(c["inventory"]) for c in candidates})}
-    answer, log = agent.run(s, prompts.opening_task(s.count, candidates, rooms, s.tour), check, label="Opening")
+    task = (prompts.tour_opening_task if s.mode == "tour" else prompts.opening_task)(s.count, candidates, rooms, s.tour)
+    answer, log = agent.run(s, task, check, label="Opening")
 
     if answer:
         return {"title": answer["title"].strip(), "question": answer["question"].strip(),
                 "briefing": answer["briefing"].strip(), "first": answer["first_object"],
                 "clue_text": answer["clue"].strip(), "agent": agent.info(log)}
     first = next(i for i in s.order if not wing_now or exhibition.wing(exhibition.room_of(i)) == wing_now)
-    return templates.opening(s) | {"first": first, "clue_text": templates.clue(s.pool[first]),
+    return templates.opening(s, s.mode) | {"first": first, "clue_text": templates.clue(s.pool[first]),
                                    "agent": agent.info(log)}
 
 
@@ -81,6 +86,7 @@ def write_clue(s, inventory):
 
 def write_arrival(s, inventory, is_last):
     o = s.pool[inventory]
+    tour = s.mode == "tour"
     visited = s.visited if inventory in s.visited else s.visited + [inventory]
     wing_next = next_wing(s, visited)
     candidates = [i for i in s.unvisited(visited)
@@ -103,11 +109,15 @@ def write_arrival(s, inventory, is_last):
         evidence = answer.get("evidence")
         if not isinstance(evidence, list) or not 1 <= len(evidence) <= 2 or not set(evidence) <= ids:
             errors.append(f"'evidence' must be 1 or 2 fact ids from {sorted(ids)}.")
+        elif tour:
+            pass                              # no guess on a tour
         elif learnable and evidence[0] not in learnable:
             errors.append(f"The first evidence fact answers the guess, so it must be one the label doesn't "
                           f"show (not where or when it was made): one of {sorted(learnable)}.")
         guess = answer.get("guess")
-        if not isinstance(guess, dict):
+        if tour:
+            pass
+        elif not isinstance(guess, dict):
             errors.append("'guess' must be an object with 'question' and 'options'.")
         else:
             question = str(guess.get("question", "")).strip()
@@ -121,7 +131,8 @@ def write_arrival(s, inventory, is_last):
             else:
                 for option in options:
                     errors += checks.check_text(str(option), [o], what="option", max_words=8)
-        errors += checks.check_text(answer.get("deduction"), [o], what="deduction", max_words=45)
+        errors += checks.check_text(answer.get("deduction"), [o], what="deduction" if not tour else "commentary",
+                                    max_words=60 if tour else 45)
         if is_last:
             return errors
 
@@ -140,21 +151,25 @@ def write_arrival(s, inventory, is_last):
             errors += checks.check_looks(text, s.pool[c["object"]], what="lead")
         return errors
 
-    task = prompts.arrival_task(inventory, o["name"], facts, is_last, want, nearby(s, visited, wing_next)[:8],
-                                wing_next, exhibition.wing(room))
-    label = f"Arrival at {inventory} (object {len(visited)} of {s.count}{', the last' if is_last else ''})"
+    write = prompts.tour_arrival_task if tour else prompts.arrival_task
+    task = write(inventory, o["name"], facts, is_last, want, nearby(s, visited, wing_next)[:8],
+                 wing_next, exhibition.wing(room))
+    label = f"{'Stop' if tour else 'Arrival'} at {inventory} (object {len(visited)} of {s.count}{', the last' if is_last else ''})"
     answer, log = agent.run(s, task, check, label)
 
     if answer:
-        options = [str(x).strip().rstrip(".") for x in answer["guess"]["options"]]
-        order = random.sample(range(3), 3)            # the agent writes the right answer first
-        r = {"guess": {"question": answer["guess"]["question"].strip(),
-                       "options": [options[i] for i in order], "answer_index": order.index(0)},
+        guess = None
+        if not tour:
+            options = [str(x).strip().rstrip(".") for x in answer["guess"]["options"]]
+            order = random.sample(range(3), 3)        # the agent writes the right answer first
+            guess = {"question": answer["guess"]["question"].strip(),
+                     "options": [options[i] for i in order], "answer_index": order.index(0)}
+        r = {"guess": guess,
              "evidence": answer["evidence"],
              "deduction": answer["deduction"].strip(),
              "choices": [{"text": c["text"].strip(), "object": c["object"]} for c in answer.get("choices") or []]}
     else:
-        r = templates.arrival(s, o, facts, visited, candidates)
+        r = templates.arrival(s, o, facts, visited, candidates, s.mode)
     if is_last:
         r["choices"] = []
     return r | {"agent": agent.info(log)}
@@ -170,12 +185,13 @@ def write_ending(s):
 
     found = [summary(s.pool[i]) | {"evidence": [{"id": f, "text": s.fact_text(f)[0]} for f in s.evidence.get(i, [])],
                                    "other facts": s.facts(i)} for i in s.visited]
-    answer, log = agent.run(s, prompts.ending_task(s.case, found), check, label="Ending")
+    task = (prompts.tour_ending_task if s.mode == "tour" else prompts.ending_task)(s.case, found)
+    answer, log = agent.run(s, task, check, label="Ending")
 
     if answer:
         return {"narration": render(s, answer["narration"]), "next_question": answer["next_question"].strip(),
                 "agent": agent.info(log)}
-    return templates.ending(s) | {"agent": agent.info(log)}
+    return templates.ending(s, s.mode) | {"agent": agent.info(log)}
 
 
 def next_wing(s, visited):
