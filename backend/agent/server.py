@@ -33,12 +33,15 @@ by name or photo (lookup.py):
     GET /story/trace?session=...   every agent run of a session, for the log
     GET /exhibition                the simulated floor plan
     GET /                          the web app (../web/), e.g. http://localhost:8000
+    GET /image?url=...             a museum photo, passed through (the Africa archive refuses browsers)
     GET /search?q=...&k=5   GET /story-objects?interest=...&count=6   GET /health
 """
 
 import json
 import os
 import time
+import urllib.request
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -58,6 +61,12 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png"}
 SESSIONS = {}
 MAX_BODY = 8_000_000      # a photo for /object/photo, as base64
+
+# Museum photos are passed through the server: the Africa archive answers 403 to browsers.
+# Only these sites, so the server can't be used to fetch anything else.
+IMAGE_HOSTS = ("https://africa-art-archive.ch/", "https://rietberg.ch/", "https://www.rietberg.ch/")
+IMAGES = OrderedDict()    # url -> (content type, bytes), the most recent 300
+
 
 
 def remember(s, narration):
@@ -255,6 +264,8 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         if url.path == "/" or os.path.splitext(url.path)[1] in TYPES:
             return self.send_file(url.path)
+        if url.path == "/image":
+            return self.send_image(q.get("url", ""))
         try:
             if url.path == "/health":
                 body = {"ok": True, "llm": llm.configured(), "model": llm.LLM_MODEL}
@@ -284,6 +295,30 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", TYPES[os.path.splitext(name)[1]])
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_image(self, address):
+        if not address.startswith(IMAGE_HOSTS) or ".." in address:
+            return self.send(400, {"error": "not a museum image"})
+        if address not in IMAGES:
+            try:
+                with urllib.request.urlopen(address, timeout=20) as resp:
+                    kind = resp.headers.get_content_type()
+                    data = resp.read(10_000_000)
+            except Exception as e:
+                return self.send(502, {"error": f"image not available: {e}"})
+            if not kind.startswith("image/"):
+                return self.send(502, {"error": "not an image"})
+            IMAGES[address] = (kind, data)
+            if len(IMAGES) > 300:
+                IMAGES.popitem(last=False)
+        kind, data = IMAGES[address]
+        IMAGES.move_to_end(address)
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "public, max-age=86400")
         self.end_headers()
         self.wfile.write(data)
 

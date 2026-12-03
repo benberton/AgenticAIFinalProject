@@ -17,9 +17,9 @@ const viewer = document.getElementById("viewer");
 
 const FAILED = "The story server didn't answer. Check that it's running, then try again.";
 
-function freshState(prefs = { mode: "tour", length: "short", age: null, interest: "" }) {
+function freshState(prefs = { mode: "guide", length: "short", age: null, interest: "" }) {
   return {
-    screen: "welcome",          // welcome | setup | story | end
+    screen: "welcome",          // welcome | setup | story | end | guide
     step: null,                 // {kind: loading | failed | briefing | find | at, ...}
     prefs,
     session: null,
@@ -35,11 +35,119 @@ function freshState(prefs = { mode: "tour", length: "short", age: null, interest
     rating: 0,
     retry: null,
     run: 0,                     // counts server calls, so a late answer to an old one is dropped
+    guide: {
+      session: null, plan: null,
+      messages: [],             // {kind: you | guide | pending | failed | pick, ...}
+      lastAnswer: -1,           // index of the newest guide answer (its buttons stay active)
+      seen: 0, interests: [], room: null, busy: false, retry: null, nexts: {},
+    },
   };
 }
 
 let state = freshState();
 const tour = () => state.prefs.mode !== "case";
+
+// ---------------------------------------------------------------- the guide
+
+/**
+ * Sends something to the guide and shows its answer. `you` is what the visitor's bubble says.
+ * As with the story, an answer that arrives after the visitor left is dropped.
+ */
+async function toGuide(request, you, waiting = "Thinking") {
+  const g = state.guide;
+  const mine = state;
+  const again = () => toGuide(request, you, waiting);
+  if (g.messages.at(-1)?.kind === "failed") g.messages.pop();
+  if (you) g.messages.push({ kind: "you", text: you });
+  g.messages.push({ kind: "pending", text: waiting });
+  g.busy = true;
+  renderGuide();
+  let reply;
+  try {
+    reply = await request();
+  } catch (error) {
+    if (state !== mine) return;
+    console.error(error);
+    g.messages.pop();
+    if (you) g.messages.pop();
+    g.messages.push({ kind: "failed", text: "The guide didn't answer. Check that the server is running." });
+    g.retry = again;
+    g.busy = false;
+    return renderGuide();
+  }
+  if (state !== mine) return;
+  g.messages.pop();
+  g.busy = false;
+  if (reply.objects) {                          // photo matches: the visitor picks one
+    g.messages.push({ kind: "pick", read: reply.read, objects: reply.objects });
+  } else {
+    if (reply.session) { g.session = reply.session; g.plan = reply.exhibition; }
+    for (const n of reply.next) g.nexts[n.id] = n;
+    if (reply.at) { g.room = reply.at.room; state.visited.add(reply.at.room); }
+    g.seen = reply.seen;
+    g.interests = reply.interests;
+    g.messages.push({ kind: "guide", reply });
+    g.lastAnswer = g.messages.length - 1;
+  }
+  renderGuide();
+}
+
+function startGuide() {
+  const { age, interest } = state.prefs;
+  state = freshState(state.prefs);
+  state.screen = "guide";
+  toGuide(() => api.guideStart({ age: age || "", interest: interest.trim() }), null, "Getting ready");
+}
+
+function ask(text) {
+  if (!text || state.guide.busy) return;
+  toGuide(() => api.guideMessage(state.guide.session, { text }), text);
+}
+
+function atObject(id) {
+  if (sheet.open) sheet.close();
+  if (state.guide.busy) return;
+  const name = state.guide.nexts[id]?.name;
+  toGuide(() => api.guideMessage(state.guide.session, { at: id }), name ? `I'm at: ${name}` : "I'm looking at this one");
+}
+
+/** A photo from the camera, made smaller in the browser before it is sent. */
+function sendPhoto(file) {
+  if (!file || state.guide.busy) return;
+  toGuide(async () => api.photo(await shrink(file)), "Photo sent", "Looking at your photo");
+}
+
+async function shrink(file, longest = 1024) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, longest / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+async function findByName(query) {
+  openSheet("Find an object", views.findSheet(null, query));
+  if (query) {
+    const results = (await api.find(query).catch(() => ({ objects: [] }))).objects;
+    if (sheet.open) openSheet("Find an object", views.findSheet(results, query));
+  }
+  sheet.querySelector("input[name=query]")?.focus();
+}
+
+/** Draws the conversation and brings the newest message into view. Its photos load after
+ *  the scroll and push it down, so it is brought back into view as each one arrives. */
+function renderGuide() {
+  render();
+  const newest = app.querySelector(".chat > :last-child");
+  if (!newest) return;
+  const show = () => newest.scrollIntoView({ block: "start" });
+  show();
+  for (const img of newest.querySelectorAll("img")) {
+    if (!img.complete) img.addEventListener("load", show, { once: true });
+  }
+}
 
 // ---------------------------------------------------------------- server calls
 
@@ -126,7 +234,16 @@ function goHome() {
 const ACTIONS = {
   setup: () => { state.screen = "setup"; render(); },
   home: goHome,
-  leave: () => { if (confirm(tour() ? "Leave this tour?" : "Leave this case? Your evidence will be lost.")) goHome(); },
+  leave: () => {
+    const question = state.screen === "guide" ? "Leave the guide?"
+      : tour() ? "Leave this tour?" : "Leave this case? Your evidence will be lost.";
+    if (confirm(question)) goHome();
+  },
+  at: atObject,
+  way: id => openSheet("The way", views.waySheet(state, state.guide.nexts[id])),
+  "guide-map": () => openSheet("Floor plan", views.guideMapSheet(state)),
+  "guide-retry": () => state.guide.retry?.(),
+  find: () => findByName(""),
   retry: () => state.retry?.(),
   suggest: word => {
     state.prefs.interest = word;
@@ -153,7 +270,7 @@ function reveal() {
 
 // ---------------------------------------------------------------- rendering
 
-const SCREENS = { welcome: views.welcome, setup: views.setup, story: views.story, end: views.ending };
+const SCREENS = { welcome: views.welcome, setup: views.setup, story: views.story, end: views.ending, guide: views.guide };
 let shown = "";
 
 function render() {
@@ -191,6 +308,11 @@ app.addEventListener("click", event => {
 });
 
 app.addEventListener("change", event => {
+  if (event.target.matches("[data-photo]")) {
+    sendPhoto(event.target.files[0]);
+    event.target.value = "";
+    return;
+  }
   if (event.target.type !== "radio") return;
   state.prefs[event.target.name] = event.target.value;
   if (event.target.name === "mode") {             // the labels below say "tour" or "case"
@@ -205,7 +327,9 @@ app.addEventListener("input", event => {
 
 app.addEventListener("submit", event => {
   event.preventDefault();
-  beginStory();
+  if (event.target.dataset.form === "ask") return ask(event.target.elements.text.value.trim());
+  if (state.prefs.mode === "guide") startGuide();
+  else beginStory();
 });
 
 // Any tap closes the photo viewer; Escape closes it too (a dialog does that by itself).
@@ -213,7 +337,14 @@ viewer.addEventListener("click", () => viewer.close());
 
 sheet.addEventListener("click", event => {
   // "Done", or a click on the backdrop outside the sheet
-  if (event.target === sheet || event.target.closest("[data-action=close-sheet]")) sheet.close();
+  if (event.target === sheet || event.target.closest("[data-action=close-sheet]")) return sheet.close();
+  const button = event.target.closest("[data-action]");
+  if (button && !button.disabled) ACTIONS[button.dataset.action]?.(button.dataset.arg, button);
+});
+
+sheet.addEventListener("submit", event => {
+  event.preventDefault();
+  if (event.target.dataset.form === "find") findByName(event.target.elements.query.value.trim());
 });
 
 render();

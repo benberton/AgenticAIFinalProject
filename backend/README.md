@@ -9,6 +9,8 @@ backend/
   agent/               the story server and the AI agent
     server.py            HTTP endpoints: which step runs when   ← start reading here
     story.py             the four steps: opening, clue, arrival, ending
+    guide.py             the guide: one agent run per visitor message, with memory and next stops
+    lookup.py            find an object by name, or by a photo the visitor takes
     agent.py             the agent loop
     prompts.py           every prompt the agent receives
     tools.py             the tools the agent can call
@@ -51,12 +53,29 @@ The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1
 The story server serves the app at http://localhost:8000, in the browser on a phone or a computer.
 The visitor picks a mode:
 
-- **A personal tour** (default): a thread through their topic, one stop in China, Japan and Africa
+- **A guide** (default): a conversation. The visitor asks about anything on the floor, says
+  "I'm here" at an object, finds one by name, or takes a photo of it. The guide answers from the
+  museum's records only, remembers their interests and what they have seen, and suggests up to
+  two objects nearby to see next, with the way there.
+- **A personal tour**: a thread through their topic, one stop in China, Japan and Africa
   each, with quotes from the museum's records and a short commentary at every stop.
 - **A detective case**: a question to solve; at each object the visitor guesses, then the evidence
   settles it.
 
-Both use the same agent, checks and steps (`mode` in `POST /story/start`). The files are in `web/`: plain HTML, CSS and JavaScript modules, no build step.
+The tour and the case use the same steps (`mode` in `POST /story/start`); the guide has its own
+endpoints (`POST /guide/start`, `/guide/message`, `/object/find`, `/object/photo`). All three use
+the same agent loop and checks.
+
+How a guide turn works (`guide.py`): the agent gets what the visitor said, the object they are
+looking at (facts and room text), the 6 closest unseen objects that fit their interests, and its
+memory. It may read more with tools (`search_collection`, `get_object`, `find_nearby`), up to 7
+model calls. Code then checks the reply: facts only from objects it read this visit, no invented
+details, suggestions only to objects on display the visitor hasn't seen. A reply that fails goes
+back to the agent with the errors; if it keeps failing, a template answers.
+
+A photo is shrunk to 1024 px in the browser; the model describes it and the description is
+searched in the collection. Museum photos are loaded through the server (`GET /image`, only from
+the museum's image hosts), because the Africa archive refuses browsers. The files are in `web/`: plain HTML, CSS and JavaScript modules, no build step.
 
     app.js        state and what each button does
     views.js      the screens, as markup (every server value is escaped by the `html` template tag)
@@ -64,7 +83,7 @@ Both use the same agent, checks and steps (`mode` in `POST /story/start`). The f
     api.js        the story server's endpoints, with a timeout
     util.js       escaping and small helpers
 
-Tests for the parts that need no browser (escaping, links, the floor plan route), in `web/`:
+Tests for the parts that need no browser (escaping, links, photo addresses, the floor plan route), in `web/`:
 
 ```bash
 node --test

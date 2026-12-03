@@ -25,3 +25,15 @@ export const clue = (session, object) => post("/story/clue", { session, object }
 
 /** The solution, a question to keep thinking about, and what to see next. */
 export const end = session => post("/story/end", { session });
+
+/** The guide: a session, the greeting and first suggestions. */
+export const guideStart = ({ age, interest }) => post("/guide/start", { age, interest });
+
+/** Something the visitor says, or the object they are at (or both). */
+export const guideMessage = (session, { text, at }) => post("/guide/message", { session, text, at });
+
+/** Objects on display matching a name or inventory number. */
+export const find = query => post("/object/find", { query });
+
+/** A photo (as a data: URL) -> what it shows, and the objects that match it. */
+export const photo = image => post("/object/photo", { image });

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { floorPlan, path, union } from "./floorplan.js";
-import { esc, html, raw, safeUrl, tidyDate } from "./util.js";
+import { esc, html, imageUrl, raw, safeUrl, tidyDate } from "./util.js";
 
 test("html escapes values from the server", () => {
   const name = '<img src=x onerror="alert(1)">';
@@ -66,4 +66,9 @@ test("floorPlan draws the route and escapes room names", () => {
   assert.match(svg, /<polyline points="5,5 10,5 20,5 25,5"/);
   assert.match(svg, /aria-label="Floor plan. Go to room 3, Three &lt;&amp;&gt;."/);
   assert.doesNotMatch(svg, /<&>/);
+});
+
+test("imageUrl sends museum photos through the server", () => {
+  assert.equal(imageUrl("https://africa-art-archive.ch/a b.jpg"), "/image?url=https%3A%2F%2Fafrica-art-archive.ch%2Fa%20b.jpg");
+  assert.equal(imageUrl("javascript:alert(1)"), "#");
 });

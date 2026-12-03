@@ -40,6 +40,13 @@ export function safeUrl(url) {
   }
 }
 
+/** A museum photo, loaded through the story server (GET /image): the Africa archive refuses
+ *  browsers. Anything that isn't a web address becomes "#". */
+export function imageUrl(url) {
+  const safe = safeUrl(url);
+  return safe === "#" ? safe : `/image?url=${encodeURIComponent(safe)}`;
+}
+
 export const noDot = text => (text || "").replace(/\.$/, "");
 
 /** "1975 (1975–1975)" -> "1975": drop a range that only repeats the date. */
