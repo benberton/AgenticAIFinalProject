@@ -229,12 +229,20 @@ GUIDE_TONE = {
     "adult": "The visitor is an adult: precise and understated, like a good museum guide.",
 }
 
-PHOTO_TASK = """A museum visitor took this photo in Museum Rietberg, Zurich, of an object on display or
-of its label. Say what you see, so the object can be found in the museum's catalogue.
-Reply as JSON:
-{"museum_object": true or false (false if this is clearly not a museum object or label),
+def photo_task(objects):
+    """The photo look-up: what the model sees, and which of the guide's objects it is.
+    `objects` are (inventory, description) pairs."""
+    listing = "\n".join(f"- {inv}: {text}" for inv, text in objects)
+    return f"""A museum visitor took this photo in Museum Rietberg, Zurich, of an object on display or
+of its label. These are the objects the guide knows:
+{listing}
+
+Which of them is in the photo? Compare what you see (kind of object, what it shows, material,
+colours, shape) with each one. Reply as JSON:
+{{"museum_object": true or false (false if this is clearly not a museum object or label),
+ "matches": [up to 3 inventory numbers from the list, most likely first; [] if none of them fits],
  "label_text": "any text you can read on a label: title, inventory number, culture, date; else empty",
- "describe": "one sentence: the kind of object, what it shows, its material, and the culture if obvious"}"""
+ "describe": "one sentence: the kind of object, what it shows, its material, and the culture if obvious"}}"""
 
 
 def guide_system_prompt(session):

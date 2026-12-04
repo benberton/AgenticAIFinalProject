@@ -2,7 +2,9 @@
 
     find     a name or inventory number -> the best matching objects on display
     photo    a photo of an object or its label -> what the model sees, then the best matches.
-             The visitor confirms which object it is: the photo is never trusted on its own.
+             The model gets the guide's objects and picks the ones in the photo; if it picks
+             none, its description is searched by words. The visitor confirms which object it
+             is: the photo is never trusted on its own.
 
 The guide (guide.py) then tells the visitor about the object they picked and answers questions.
 
@@ -49,11 +51,24 @@ def photo(data_url):
         raise ValueError("Photo look-up needs the language model, which is not configured.")
 
     reply = llm.chat([{"role": "user", "content": [
-        {"type": "text", "text": prompts.PHOTO_TASK},
+        {"type": "text", "text": prompts.photo_task(choices())},
         {"type": "image_url", "image_url": {"url": data_url}}]}], json_mode=True)
     seen = llm.parse_json(reply.get("content")) or {}
     label = str(seen.get("label_text") or "").strip()[:300]
     describe = str(seen.get("describe") or "").strip()[:300]
     if seen.get("museum_object") is False and not label:
         return {"read": describe, "objects": []}
+    picked = [i for i in dict.fromkeys(map(str, seen.get("matches") or [])) if i in highlights.RECORDS][:3]
+    if picked:              # the model's picks first, then word matches to fill up to 4
+        more = [o for o in find(label or describe, k=4) if o["id"] not in picked]
+        return {"read": describe or label,
+                "objects": [card(highlights.object_data(i)) for i in picked] + more[:4 - len(picked)]}
     return {"read": describe or label, "objects": (find(label, k=4) or find(describe, k=4))}
+
+
+def choices():
+    """The guide's objects, each as one line the model can compare a photo with."""
+    def line(r):
+        details = [r["kind"], r["material"], r["culture"], r["place"].split(" · ")[0]]
+        return f'{r["name"]} ({", ".join(d for d in details if d)})'
+    return [(inv, line(r)) for inv, r in highlights.RECORDS.items()]
