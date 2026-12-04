@@ -216,8 +216,14 @@ def render(s, segments):
     out = []
     for segment in segments:
         if "fact" in segment:
-            text, source = s.fact_text(str(segment["fact"]))
-            out.append({"kind": "fact", "text": text, "source": source})
+            fact_id = str(segment["fact"])
+            inventory, _, index = fact_id.partition("#")
+            details = s.pool.get(inventory, {}).get("fact_details")
+            if details:
+                out.append(details[int(index) - 1])
+            else:
+                text, source = s.fact_text(fact_id)
+                out.append({"kind": "fact", "text": text, "source": source})
         else:
             out.append({"kind": "story", "text": segment["story"].strip()})
     return out

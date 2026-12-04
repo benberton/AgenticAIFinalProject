@@ -45,6 +45,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from adventure import Adventure
 import exhibition
 import guide
 import llm
@@ -78,6 +79,11 @@ def remember(s, narration):
 
 def start(body):
     count = max(1, min(int(body.get("count") or 3), 12))
+    if body.get("mode") == "adventure":
+        s = Adventure(str(body.get("interest") or "").strip()[:100], body.get("age"), min(count, 8))
+        response = s.start()
+        SESSIONS[s.id] = s
+        return response
     mode = "case" if body.get("mode") == "case" else "tour"
     s = Session(str(body.get("interest") or "").strip(), body.get("age"), count, mode)
     SESSIONS[s.id] = s
@@ -105,6 +111,8 @@ def start(body):
 def arrive(body):
     s = SESSIONS[body["session"]]
     inventory = str(body["object"])
+    if isinstance(s, Adventure):
+        return s.arrive(inventory)
     is_last = bool(body.get("is_last"))
     if inventory not in s.pool:
         s.add(museum.get_objects([inventory]))
@@ -142,6 +150,8 @@ def arrive(body):
 def clue(body):
     s = SESSIONS[body["session"]]
     inventory = str(body["object"])
+    if isinstance(s, Adventure):
+        return s.follow(inventory)
 
     r = s.take(("clue", inventory), story.write_clue, inventory)
     s.drop_ahead("clue")                       # the clue behind the choice not taken
@@ -156,6 +166,8 @@ def clue(body):
 
 def end(body):
     s = SESSIONS[body["session"]]
+    if isinstance(s, Adventure):
+        return s.finish(body.get("feature")) | {"explore": explore(s)}
     r = s.take(("end",), story.write_ending)
     remember(s, r["narration"])
     return {"question": s.case, "narration": r["narration"], "next_question": r["next_question"],
@@ -168,7 +180,7 @@ def explore(s):
     def link(inventory):
         # Rietberg's online collection, e.g. rietberg.ch/sammlungen/2018-45
         return f"https://rietberg.ch/sammlungen/{inventory.lower().replace('.', '-').replace(' ', '-')}"
-    found = [{"id": i, "name": s.pool[i]["name"], "url": link(i)} for i in s.visited]
+    found = [{"id": i, "name": s.pool[i]["name"], "url": s.pool[i].get("url") or link(i)} for i in s.visited]
     here = s.here()
     more = [i for i in s.unvisited(s.visited) if i in exhibition.WHERE][:3]
     more.sort(key=lambda i: exhibition.distance(here, exhibition.room_of(i)))   # closest first
@@ -180,6 +192,13 @@ def explore(s):
                     key=lambda r: exhibition.distance(here, r))[:4]     # the 4 closest
     unseen = [{"room": r, "name": exhibition.ROOMS[r]["name"]} for r in unseen]
     return {"found": found, "still_to_discover": still, "rooms_not_visited": unseen}
+
+
+def adventure_answer(body):
+    s = SESSIONS[body["session"]]
+    if not isinstance(s, Adventure):
+        raise ValueError("This session is not an adventure.")
+    return s.answer(str(body["object"]), body["choice"])
 
 
 # ---------------------------------------------------------------- one object: look up and ask
@@ -204,6 +223,7 @@ def guide_message(body):
 
 
 ROUTES = {"/story/start": start, "/story/arrive": arrive, "/story/clue": clue, "/story/end": end,
+          "/story/answer": adventure_answer,
           "/object/find": object_find, "/object/photo": object_photo,
           "/guide/start": guide_start, "/guide/message": guide_message}
 

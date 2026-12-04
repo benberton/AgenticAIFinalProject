@@ -6,9 +6,8 @@ import { floorPlan } from "./floorplan.js";
 import { html, imageUrl, noDot, raw, safeUrl, tidyDate } from "./util.js";
 
 export const MODES = [
-  { id: "guide", title: "A guide by your side", detail: "Ask anything, get tips where to go" },
-  { id: "tour", title: "A personal tour", detail: "Stories around your topic" },
-  { id: "case", title: "A detective case", detail: "Guess, then check the evidence" },
+  { id: "guide", title: "Personal Guide", detail: "Ask questions and find objects that interest you" },
+  { id: "adventure", title: "Adventure", detail: "Follow a story, test clues and choose what happens next" },
 ];
 export const LENGTHS = [
   { id: "short", title: "About 30 minutes", count: 3 },
@@ -16,38 +15,29 @@ export const LENGTHS = [
   { id: "long", title: "Two hours or more", count: 8 },
 ];
 export const AGES = [
-  { id: "child", title: "Under 12", detail: "Gentle and playful" },
-  { id: "teen", title: "12 to 17", detail: "Adventurous, with puzzles" },
-  { id: "adult", title: "Adult", detail: "Richer detail and history" },
+  { id: "child", title: "Curious Kids", detail: "Around 6–11 · Spot details and discover surprises" },
+  { id: "teen", title: "Teen Investigators", detail: "Around 12–17 · Connect clues and test your ideas" },
+  { id: "adult", title: "Adult Explorers", detail: "Around 18+ · Dig into history and context" },
 ];
-const SUGGESTIONS = ["Animals", "Masks", "Dragons", "Music", "Gold", "Spoons"];
+const SUGGESTIONS = ["Animals", "Masks", "Dragons", "Music", "Making things", "Travel"];
 
 export const objectCount = state => LENGTHS.find(l => l.id === state.prefs.length).count;
 
-/** The words that differ between a tour and a case. */
 const WORDS = {
   guide: {
     about: "What are you interested in? (optional)", open: "Start the guide",
   },
-  tour: {
-    about: "What are you interested in?", open: "Start the tour", leave: "Leave tour", notes: "Tour notes",
-    found: "stops seen", fresh: "Your tour", thread: "The thread", begin: "Go to the first stop",
-    how: ["Follow the map to each stop", "Read what the museum's records say", "Pick your next stop"],
-    after: n => `After ${n} stops, the tour sums up what you saw`,
-    find: (n, t) => `Stop ${n} of ${t}`, here: "I'm here", evidence: "From the museum's records",
-    next: "Pick your next stop", last: "Finish the tour", done: "Tour complete", answer: "What the tour showed",
-    collected: "Your stops", open_end: "For next time", rate: "How did you like this tour?", again: "Start again",
-    empty: "Nothing yet. Your stops will collect here.",
-  },
-  case: {
-    about: "What should the case be about?", open: "Open the case", leave: "Leave case", notes: "Case notes",
-    found: "objects found", fresh: "New case", thread: "The question", begin: "Start the search",
-    how: ["Follow the clue and the map to an object", "Look closely and collect the evidence", "Pick your next lead"],
-    after: n => `After ${n} objects, you solve the case`,
-    find: (n, t) => `Find object ${n} of ${t}`, here: "I found it", evidence: "Evidence",
-    next: "Pick your next lead", last: "Solve the case", done: "Case closed", answer: "The answer",
-    collected: "Your evidence", open_end: "Still open", rate: "How did you like this case?", again: "New case",
-    empty: "No evidence yet. Find the first object to start your case notes.",
+  adventure: {
+    about: "What should your adventure follow? (optional)", open: "Start the adventure",
+    leave: "Leave adventure", notes: "Field notes", found: "clues collected", fresh: "Your mission",
+    thread: "The question", begin: "Follow the first clue",
+    how: ["Follow the map to an object", "Look closely and decide what the evidence shows", "Choose which lead to follow next"],
+    after: n => `After ${n} clues you can see how your mission ends`,
+    find: (n, t) => `Find object ${n} of ${t}`, here: "I found it", evidence: "What the clue tells you",
+    next: "Where will you investigate next?", done: "Mission complete",
+    answer: "How it turned out", collected: "Your field notes", open_end: "One more thing to wonder about",
+    rate: "How did you like this adventure?", again: "New visit",
+    empty: "Your clues will appear here as you collect them.",
   },
 };
 export const words = state => WORDS[state.prefs.mode] || WORDS.guide;
@@ -89,9 +79,9 @@ export function welcome() {
     <div class="credit">Photo: Andreas Praefcke, CC BY 3.0</div>
     <div class="col intro">
       <h1 class="title" tabindex="-1">Explore the Smaragd floor your way</h1>
-      <p class="muted">A guide in your pocket: point your camera at an object or ask about it, and get tips on where to go next. Or take a personal tour, or solve a detective case. Every fact comes from the museum's own records.</p>
+      <p class="muted">Ask a personal guide about twenty remarkable objects, or follow an adventure and investigate the clues yourself.</p>
       <button class="btn" data-action="setup">Start</button>
-      <p class="caption muted">The guide, tours and cases are written by AI. The facts are quoted from Museum Rietberg's records.</p>
+      <p class="caption muted">The adventure is fictional. Object details are drawn from Museum Rietberg’s collection and linked sources.</p>
     </div>`;
 }
 
@@ -227,15 +217,15 @@ function atObject(state, o, visit) {
         <h1 class="h2" tabindex="-1">${o.name}</h1>
         <div class="small muted">${meta}</div>
       </div>
-      ${visit.guess ? guess(state, visit.guess) : ""}
+      ${visit.chapter ? html`<p class="body-serif">${visit.chapter}</p>` : ""}
+      ${visit.guess ? guess(state, visit.guess, visit.scene) : ""}
       ${state.unlocked ? evidence(state, visit) : ""}
-    </div>
-    ${state.unlocked && !visit.choices.length ? action(words(state).last, "solve") : ""}`;
+    </div>`;
 }
 
 /** The client's question at this object. The visitor guesses first; any answer reveals the
  *  evidence, and the right answer is marked. */
-function guess(state, g) {
+function guess(state, g, scene) {
   const done = state.unlocked;
   const options = g.options.map((option, i) => {
     if (!done) return html`<button class="btn-line" data-action="guess" data-arg="${i}">${option}</button>`;
@@ -248,15 +238,16 @@ function guess(state, g) {
       </div>`;
   });
   let after = "";
-  if (!done) after = html`<div class="skip"><button class="link" data-action="skip">Skip to the evidence</button></div>`;
+  if (!done) after = html`<div class="skip"><button class="link" data-action="skip">Show me the clue</button></div>`;
   else if (state.guessed != null) {
-    after = html`<p class="verdict" role="status">${state.guessed === g.answer_index ? "Right. Here is the evidence" : "Not quite. Here is what the records say"}</p>`;
+    after = html`<p class="verdict" role="status">${state.guessed === g.answer_index ? "Your choice matches the evidence." : "See what the evidence changes."}</p>`;
   }
   return html`
     <section id="guess">
-      <div class="small muted strong">${done ? "Your guess" : "Make a guess"}</div>
+      <div class="small muted strong">${scene || "Study the clue"}</div>
       <p class="h3">${g.question}</p>
       <div class="list">${options}</div>
+      ${!done && g.hint ? html`<details class="small muted"><summary>Look for a hint</summary><p>${g.hint}</p></details>` : ""}
       ${after}
     </section>`;
 }
@@ -266,7 +257,7 @@ function evidence(state, visit) {
   return html`
     <section class="stack">
       ${visit.evidence.map(e => html`
-        <div class="evidence"><div class="label">${w.evidence}</div><p>${e.text}</p><div class="caption muted">${e.source}</div></div>`)}
+        <div class="evidence"><div class="label">${w.evidence}</div><p>${e.text}</p>${factSource(e)}</div>`)}
       <p class="body-serif">${visit.deduction}</p>
     </section>
     ${visit.choices.length ? html`
@@ -276,6 +267,16 @@ function evidence(state, visit) {
           <button class="lead" data-action="follow" data-arg="${c.object}">
             ${thumb(c.image_url)}
             <span><span class="strong">${noDot(c.text)}</span><br><span class="caption muted">${c.where}</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </button>`)}</div>
+      </section>` : ""}
+    ${visit.finale?.length ? html`
+      <section>
+        <h2 class="headline">Which clue should open your final version?</h2>
+        <div class="list">${visit.finale.map(o => html`
+          <button class="lead" data-action="solve" data-arg="${o.id}">
+            ${thumb(o.image_url)}
+            <span class="strong">${o.name}</span>
             <span class="chev" aria-hidden="true">›</span>
           </button>`)}</div>
       </section>` : ""}`;
@@ -296,7 +297,8 @@ export function ending(state) {
       <section>
         <h2 class="headline">${w.answer}</h2>
         <p class="body-serif">${narration}</p>
-        <p class="caption muted">Text in rust quotes the museum's records.</p>
+        ${e.featured ? html`<div class="evidence"><div class="label">Your featured clue</div>
+          <p>${e.featured.text}</p>${factSource(e.featured)}</div>` : ""}
       </section>
       <section>
         <h2 class="headline">${w.collected}</h2>
@@ -394,8 +396,8 @@ export function guide(state) {
       ${g.messages.map((m, i) => message(m, i, g))}
     </div>
     <form class="col composer" data-form="ask">
-      <label class="icon-btn camera" aria-label="Take a photo of an object or its label">
-        ${ICONS.camera}<input type="file" accept="image/*" capture="environment" data-photo hidden>
+      <label class="icon-btn camera" aria-label="Take a photo of an object or its label" title="${g.photoAvailable ? "Find by photo" : "Photo lookup requires a configured model"}">
+        ${ICONS.camera}<input type="file" accept="image/*" capture="environment" data-photo hidden ${g.photoAvailable ? "" : raw("disabled")}>
       </label>
       <input class="input" name="text" placeholder="Ask about an object…" autocomplete="off" maxlength="400" ${g.busy ? raw("disabled") : ""}>
       <button class="icon-btn send" type="submit" aria-label="Send" ${g.busy ? raw("disabled") : ""}>${ICONS.send}</button>
@@ -427,6 +429,12 @@ function message(m, i, g) {
   }
 }
 
+function factSource(fact) {
+  return html`<div class="caption muted">${fact.url
+    ? html`<a href="${safeUrl(fact.url)}" target="_blank" rel="noopener noreferrer">${fact.source}</a>`
+    : fact.source}</div>`;
+}
+
 function guideAnswer(r, latest) {
   const at = r.at;
   return html`
@@ -438,8 +446,10 @@ function guideAnswer(r, latest) {
           <div class="caption muted">${[at.place, tidyDate(at.date), `Room ${at.room} · ${at.room_name}`].filter(Boolean).join(" · ")}</div>
         </div>` : ""}
       <div class="stack answer">${r.answer.map(s => s.kind === "fact"
-        ? html`<div class="evidence"><div class="label">From the museum's records</div><p>${s.text}</p><div class="caption muted">${s.source}</div></div>`
+        ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div><p>${s.text}</p>${factSource(s)}</div>`
         : html`<p class="body-serif">${s.text}</p>`)}</div>
+      ${latest && r.questions?.length ? html`
+        <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}</div>` : ""}
       ${r.next.length ? html`
         <div class="nexts">
           <h3 class="subhead">Where to go next</h3>
@@ -489,6 +499,6 @@ export function findSheet(results, query = "") {
         <button type="button" class="lead" data-action="at" data-arg="${o.id}">
           ${thumb(o.image_url)}
           <span><span class="strong">${o.name}</span><br><span class="caption muted">Room ${o.room} · ${o.room_name}</span></span>
-        </button>`)}</div>` : html`<p class="muted">Nothing on display matches that.</p>`) : ""}
+        </button>`)}</div>` : html`<p class="muted">No featured object matches that.</p>`) : ""}
     </form>`;
 }

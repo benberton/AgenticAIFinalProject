@@ -6,6 +6,7 @@ sent back to the model as a "tool" message.
 """
 
 import exhibition
+import highlights
 import museum
 
 TOOLS = [
@@ -48,14 +49,17 @@ def summary(o):
 
 def run_tool(session, name, args):
     if name == "search_collection":
-        # Search by meaning in the vector database (RAG).
-        found = museum.story_objects(str(args.get("query", "")), int(args.get("k") or 5), only=exhibition.objects())
+        query, k = str(args.get("query", "")), max(1, min(int(args.get("k") or 5), 8))
+        found = (highlights.search(query, k, require_match=True) if session.mode == "guide"
+                 else museum.story_objects(query, k, only=exhibition.objects()))
         session.add(found)
         return [summary(o) | {"visited": o["id"] in session.visited} for o in found]
     if name == "get_object":
         # Exact lookup by inventory number, returning the numbered facts.
         inv = str(args.get("inventory", ""))
-        if inv not in session.pool:
+        if session.mode == "guide" and inv in highlights.RECORDS:
+            session.add([highlights.object_data(inv)])
+        elif session.mode != "guide" and inv not in session.pool:
             session.add(museum.get_objects([inv]))
         if inv not in session.pool:
             return {"error": f"No object with inventory {inv}"}
@@ -73,6 +77,13 @@ def run_tool(session, name, args):
 def nearby(session, topic, k=5):
     """Unseen objects on display that match a topic, closest to the visitor first."""
     here = session.here()
+    if session.mode == "guide":
+        unseen = [i for i in highlights.RECORDS if i not in session.visited]
+        unseen.sort(key=lambda i: (-highlights.relevance(i, topic),
+                                   exhibition.distance(here, exhibition.room_of(i))))
+        found = [highlights.object_data(i) for i in unseen[:k]]
+        session.add(found)
+        return [summary(o) | {"where": exhibition.where_label(here, o["id"])} for o in found]
     found = museum.story_objects(topic, k + len(session.visited) + 4, only=exhibition.objects())
     session.add(found)
     fresh = [o for o in found if o["id"] not in session.visited and o["id"] != session.at][:k]

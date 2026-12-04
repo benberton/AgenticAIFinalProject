@@ -1,0 +1,1145 @@
+{
+  "MYT 1998": {
+    "name": "Bowl with two painted fish",
+    "place": "China · exact province uncertain",
+    "date": "5th millennium BCE · Yangshao culture, Banpo phase",
+    "material": "Earthenware with black painting",
+    "kind": "vessel",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/1918/_collectionEntryImage/MYT-1998_1918.jpg",
+    "url": "https://rietberg.ch/sammlungen/myt-1998",
+    "aliases": [
+      "Schale mit doppeltem Fisch-Dekor",
+      "Bowl with double fish decor"
+    ],
+    "tags": [
+      "animals",
+      "fish",
+      "clay",
+      "patterns",
+      "making"
+    ],
+    "facts": {
+      "look": {
+        "text": "Two fish are painted on the bowl. Follow each one from its head to its tail."
+      },
+      "context": {
+        "text": "The museum dates this to the Banpo phase of the Yangshao culture. It lists Shaanxi, Henan and Gansu as possible places of manufacture."
+      },
+      "detail": {
+        "text": "The black design is painted onto earthenware. The catalogue gives the bowl’s diameter as 22 centimetres, about the width of a small dinner plate."
+      }
+    },
+    "clue": "Find a bowl with a pair of swimming shapes in black.",
+    "token": "painted fish",
+    "puzzles": {
+      "child": [
+        "Someone drew a swimming pair on the clue. Which pair belongs here?",
+        [
+          "Two fish",
+          "Two frogs",
+          "Two birds"
+        ],
+        "look"
+      ],
+      "older": [
+        "The label printer demanded a province. What could you responsibly enter?",
+        [
+          "China; exact province uncertain",
+          "Definitely Shaanxi",
+          "Definitely Gansu"
+        ],
+        "context"
+      ]
+    }
+  },
+  "H 58": {
+    "name": "Jade turtle pendant",
+    "place": "China",
+    "date": "Shang dynasty · roughly 17th–11th century BCE",
+    "material": "Jade",
+    "kind": "jewellery",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/14482/_collectionEntryImage/659605/H-58_14482.jpg",
+    "url": "https://rietberg.ch/sammlungen/h-58",
+    "aliases": [
+      "Anhänger in gestalt einer Schildkröte",
+      "Pendant in the shape of a turtle"
+    ],
+    "tags": [
+      "animals",
+      "turtle",
+      "stone",
+      "jewellery",
+      "making"
+    ],
+    "facts": {
+      "look": {
+        "text": "Look for the compact body and shell outline of a turtle. The whole pendant is only 3.5 centimetres long."
+      },
+      "context": {
+        "text": "In Bronze Age China, jade objects could be used in ceremonies, burials and at court. Those uses give context, while this catalogue identifies this object specifically as a pendant.",
+        "source": "The Met · Shang and Zhou bronzes",
+        "url": "https://www.metmuseum.org/es/essays/shang-and-zhou-dynasties-the-bronze-age-of-china"
+      },
+      "detail": {
+        "text": "The maker shaped a small piece of stone into a recognizable animal. Think about which features you would keep if you had only 3.5 centimetres to work with."
+      }
+    },
+    "clue": "Look for a turtle small enough to fit across two fingers.",
+    "token": "pocket-sized turtle",
+    "puzzles": {
+      "child": [
+        "Which animal should you sketch on the pocket-sized card?",
+        [
+          "A turtle",
+          "A fish",
+          "A camel"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which label keeps the broader history and this object’s identity straight?",
+        [
+          "A jade pendant from a culture that also used jade in ceremonies",
+          "A proven royal burial gift",
+          "A bronze tool shaped like a turtle"
+        ],
+        "context"
+      ]
+    }
+  },
+  "2010.33": {
+    "name": "Bronze ritual wine vessel",
+    "place": "China",
+    "date": "Late Shang to early Western Zhou · c. 1300–977 BCE",
+    "material": "Bronze",
+    "kind": "vessel",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/32696/_collectionEntryImage/2010.33_32696.jpg",
+    "url": "https://rietberg.ch/sammlungen/2010-33",
+    "aliases": [
+      "Rituelles Weingefäss mit Deckel vom Typ zhi",
+      "Ritual wine vessel with lid of the zhi type"
+    ],
+    "tags": [
+      "ritual",
+      "metal",
+      "making",
+      "food",
+      "history"
+    ],
+    "facts": {
+      "look": {
+        "text": "Look at the lid and body as separate shapes. Even a small lid changes how you can use a container."
+      },
+      "context": {
+        "text": "The museum identifies this as a bronze zhi, a type of ritual wine vessel. In Shang and early Zhou rituals, vessels containing food or wine could be set out as offerings.",
+        "source": "The Met · Ritual altar set",
+        "url": "https://www.metmuseum.org/art/collection/search/76974"
+      },
+      "detail": {
+        "text": "At 18.5 centimetres high, this vessel is shorter than a standard sheet of paper. Its role in a ritual did not depend on being large."
+      }
+    },
+    "clue": "Find the lidded bronze vessel made to hold wine.",
+    "token": "lidded wine vessel",
+    "puzzles": {
+      "child": [
+        "Which part of the vessel would you lift to look inside?",
+        [
+          "The lid",
+          "The base",
+          "The rim and whole body together"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which scene fits the evidence for this type of vessel?",
+        [
+          "Wine set out as an offering",
+          "Ink stored beside a painter’s brush",
+          "Grain measured at a market"
+        ],
+        "context"
+      ]
+    }
+  },
+  "MYT 1138a-d": {
+    "name": "Four liubo players",
+    "place": "Northern China",
+    "date": "Western Han dynasty · 3rd–2nd century BCE",
+    "material": "Earthenware",
+    "kind": "figure",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/998/_collectionEntryImage/760320/MYT-1138a-d_998.jpg",
+    "url": "https://rietberg.ch/sammlungen/myt-1138a-d",
+    "aliases": [
+      "Vier liubo-Spieler",
+      "Four liubo players"
+    ],
+    "tags": [
+      "games",
+      "people",
+      "history",
+      "making"
+    ],
+    "facts": {
+      "look": {
+        "text": "The museum groups four clay figures as liubo players. Pick a pose and imagine what happened just before the maker froze it in clay."
+      },
+      "context": {
+        "text": "Liubo was played in Han China. A game used a marked board and pieces, so figures of players can be compared with surviving equipment.",
+        "source": "The Met · Liubo game player",
+        "url": "https://www.metmuseum.org/art/collection/search/72299"
+      },
+      "detail": {
+        "text": "The four figures in this museum group tell you how many figures survive together. They cannot by themselves tell you how many people played one game."
+      }
+    },
+    "clue": "Find four clay figures that have been catalogued as board-game players.",
+    "token": "half-finished board game",
+    "puzzles": {
+      "child": [
+        "What are these four clay figures known for doing?",
+        [
+          "Playing a board game",
+          "Ringing bells",
+          "Watching a mountain"
+        ],
+        "look"
+      ],
+      "older": [
+        "What would help you reconstruct how a move was made?",
+        [
+          "Compare the figures with boards, pieces and written evidence",
+          "Assume every figure in the group played at once",
+          "Count the figures and treat the count as a rule"
+        ],
+        "detail"
+      ]
+    }
+  },
+  "MYT 129": {
+    "name": "Mythical beast water dropper",
+    "place": "Northern China",
+    "date": "3rd century CE · Eastern Han or Three Kingdoms",
+    "material": "Earthenware with amber glaze",
+    "kind": "figure",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/1390/_collectionEntryImage/760465/MYT-129_1390.jpg",
+    "url": "https://rietberg.ch/sammlungen/myt-129",
+    "aliases": [
+      "Wassertropfer in Gestalt eines Fabelwesens",
+      "Water dropper in the shape of a mythical creature"
+    ],
+    "tags": [
+      "animals",
+      "dragons",
+      "water",
+      "making",
+      "writing",
+      "clay"
+    ],
+    "facts": {
+      "look": {
+        "text": "This amber-glazed clay creature is a water dropper. Imagine holding it steady to let out a little water at a time."
+      },
+      "context": {
+        "text": "The catalogue dates the dropper to the third century, around the end of the Eastern Han or the Three Kingdoms period. Its animal form and practical purpose share the same small object."
+      },
+      "detail": {
+        "text": "The whole beast is 12 centimetres long. The amber colour describes its glaze, the coating fired onto the clay."
+      }
+    },
+    "clue": "Find the little amber-glazed creature that dispenses water.",
+    "token": "water-dropping beast",
+    "puzzles": {
+      "child": [
+        "What would you put into the little beast to use it as intended?",
+        [
+          "Water",
+          "Glass beads",
+          "Dry pebbles"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which detail describes the finish on the clay?",
+        [
+          "Amber glaze",
+          "Jade shell",
+          "Amber carved as a solid block"
+        ],
+        "detail"
+      ]
+    }
+  },
+  "MYT 1176": {
+    "name": "Two resting camels",
+    "place": "China · possibly Shaanxi or Henan",
+    "date": "Tang dynasty · 7th century CE",
+    "material": "Earthenware with amber-coloured glaze",
+    "kind": "figure",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/3834/_collectionEntryImage/761504/MYT-1176_3834.jpg",
+    "url": "https://rietberg.ch/sammlungen/myt-1176",
+    "aliases": [
+      "Zwei liegende Kamele",
+      "Two recumbent camels"
+    ],
+    "tags": [
+      "animals",
+      "camels",
+      "travel",
+      "clay",
+      "making",
+      "trade"
+    ],
+    "facts": {
+      "look": {
+        "text": "Both camels are resting rather than standing. Imagine where their legs would go if you drew them getting up."
+      },
+      "context": {
+        "text": "Two-humped camels appear in Tang funerary art. Comparable figures were placed in wealthy tombs in northern China, where the animals evoke travel and transport.",
+        "source": "Ashmolean Museum · Tang camel tomb figure",
+        "url": "https://www.ashmolean.org/camel-tang-dynasty"
+      },
+      "detail": {
+        "text": "A living camel stores fat in its humps and can use it for energy when food is scarce. Trace the backs of the clay camels and see how the potter gave the humps a recognizable shape.",
+        "source": "San Diego Zoo Wildlife Alliance · Camels",
+        "url": "https://animals.sandiegozoo.org/animals/camel"
+      }
+    },
+    "clue": "Find two clay travellers taking a break on folded legs.",
+    "token": "resting camels",
+    "puzzles": {
+      "child": [
+        "Which pose matches the two travellers?",
+        [
+          "Both resting low to the ground",
+          "Both galloping",
+          "One standing up on its hind legs"
+        ],
+        "look"
+      ],
+      "older": [
+        "What can you say about their historical context?",
+        [
+          "Other Tang camel figures have been found in tombs",
+          "Their exact burial is known from their size",
+          "The pair proves that their owner kept camels"
+        ],
+        "context"
+      ]
+    }
+  },
+  "MYT 1194": {
+    "name": "Rider playing a flute",
+    "place": "China · possibly Shaanxi or Henan",
+    "date": "Tang dynasty · 8th century CE",
+    "material": "Earthenware with multicoloured glaze",
+    "kind": "figure",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/4605/_collectionEntryImage/761868/MYT-1194_4605.jpg",
+    "url": "https://rietberg.ch/sammlungen/myt-1194",
+    "aliases": [
+      "Flöte spielender Reiter",
+      "Rider playing flute"
+    ],
+    "tags": [
+      "music",
+      "performance",
+      "travel",
+      "animals",
+      "clay"
+    ],
+    "facts": {
+      "look": {
+        "text": "The rider is playing a flute. Look near the player’s mouth for the detail that turns a riding figure into a musician."
+      },
+      "context": {
+        "text": "The rider belongs to the Tang dynasty. Horses and riders also appear among Tang tomb figures, while this catalogue title singles out what the rider is doing.",
+        "source": "Ashmolean Museum · Tang camel tomb figure",
+        "url": "https://www.ashmolean.org/camel-tang-dynasty"
+      },
+      "detail": {
+        "text": "The flute is silent in fired clay. The maker made an action recognizable through a relationship between the face, hands and instrument."
+      }
+    },
+    "clue": "Find a rider who is making music on the move.",
+    "token": "travelling flute player",
+    "puzzles": {
+      "child": [
+        "Which instrument should we add to this scene?",
+        [
+          "Flute",
+          "Double bell",
+          "Drum"
+        ],
+        "look"
+      ],
+      "older": [
+        "What is your best evidence that the maker meant to show sound?",
+        [
+          "The way the rider holds an instrument to play it",
+          "The colour of the glaze alone",
+          "A surviving recording of the rider"
+        ],
+        "detail"
+      ]
+    }
+  },
+  "MYT 1424": {
+    "name": "Sounding alms bowl with lion masks",
+    "place": "Hebei, China",
+    "date": "Northern Song dynasty · 10th–11th century CE",
+    "material": "Xing stoneware with transparent glaze",
+    "kind": "vessel",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/4863/_collectionEntryImage/761952/MYT-1424_4863.jpg",
+    "url": "https://rietberg.ch/sammlungen/myt-1424",
+    "aliases": [
+      "Klingende Almosenschale mit Löwenmasken",
+      "Sounding alms bowl with lion masks"
+    ],
+    "tags": [
+      "music",
+      "sound",
+      "animals",
+      "lions",
+      "masks",
+      "clay",
+      "ritual"
+    ],
+    "facts": {
+      "look": {
+        "text": "Look for the lion faces on the bowl. The faces are part of a vessel, so look at how they fit its shape."
+      },
+      "context": {
+        "text": "This is Xing ware, a ceramic tradition associated with northern China. The museum gives Hebei as its place of origin and calls it a sounding alms bowl."
+      },
+      "detail": {
+        "text": "The glaze is transparent, so the ceramic surface can show through it. That is a different way of finishing a bowl from painting two fish in black."
+      }
+    },
+    "clue": "Find the pale ceramic bowl whose catalogue title mentions both sound and lions.",
+    "token": "bowl with lion faces",
+    "puzzles": {
+      "child": [
+        "Which animal’s face should go in your drawing?",
+        [
+          "Lion faces",
+          "Elephant faces",
+          "Monkey faces"
+        ],
+        "look"
+      ],
+      "older": [
+        "What can you put on a material label with confidence?",
+        [
+          "Stoneware with a transparent glaze",
+          "Solid silver with an opaque white coating",
+          "A wooden instrument covered in beads"
+        ],
+        "detail"
+      ]
+    }
+  },
+  "U 144": {
+    "name": "Incense burner with a sleeping elephant",
+    "place": "China",
+    "date": "Late Ming dynasty · first half of the 17th century CE",
+    "material": "Cloisonné enamel",
+    "kind": "vessel",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/11001/_collectionEntryImage/U-144_AF_11001.jpg",
+    "url": "https://rietberg.ch/sammlungen/u-144",
+    "aliases": [
+      "Räuchergefäss mit einem schlafenden Elefanten auf dem Deckel",
+      "Incense burner with a sleeping elephant on the lid"
+    ],
+    "tags": [
+      "animals",
+      "elephant",
+      "metal",
+      "making",
+      "patterns",
+      "ritual"
+    ],
+    "facts": {
+      "look": {
+        "text": "A sleeping elephant sits on the lid of this incense burner. Find the animal first, then trace where the lid meets the vessel."
+      },
+      "context": {
+        "text": "The burner was made in late Ming China. Its cloisonné decoration uses small compartments formed by thin metal strips or wires, filled with coloured enamel.",
+        "source": "The Met · Chinese cloisonné",
+        "url": "https://www.metmuseum.org/pt/essays/chinese-cloisonne"
+      },
+      "detail": {
+        "text": "Think of the colours as powdered glass held in tiny fenced areas before firing. Look for the lines separating patches of colour.",
+        "source": "The Met · Chinese cloisonné",
+        "url": "https://www.metmuseum.org/pt/essays/chinese-cloisonne"
+      }
+    },
+    "clue": "Find an elephant that has fallen asleep on the lid of a vessel.",
+    "token": "sleeping elephant",
+    "puzzles": {
+      "child": [
+        "Where is the little elephant taking its nap?",
+        [
+          "On the lid",
+          "Under the vessel",
+          "Painted inside the bowl"
+        ],
+        "look"
+      ],
+      "older": [
+        "How could the maker keep adjacent enamel colours apart?",
+        [
+          "Use thin metal dividers",
+          "Stir the colours together before filling",
+          "Carve the whole pattern from one piece of jade"
+        ],
+        "context"
+      ]
+    }
+  },
+  "2022.201.1": {
+    "name": "One Hundred Views of Mount Fuji",
+    "place": "Japan",
+    "date": "Edo period · 1834",
+    "material": "Ink on paper · woodblock printing",
+    "kind": "print",
+    "culture": "",
+    "maker": "Katsushika Hokusai (1760–1849)",
+    "image_url": "https://rietberg.ch/collection/Items/106628/_collectionEntryImage/E257.1_003_106628.jpg",
+    "url": "https://rietberg.ch/sammlungen/2022-201-1",
+    "aliases": [
+      "Hundert Ansichten des Berges Fuji",
+      "One Hundred Views of Mount Fuji"
+    ],
+    "tags": [
+      "travel",
+      "mountains",
+      "printing",
+      "making",
+      "patterns",
+      "landscape"
+    ],
+    "facts": {
+      "look": {
+        "text": "Hokusai gave one mountain many views. Look at how much space the mountain takes up on the page you can see."
+      },
+      "context": {
+        "text": "Hokusai’s One Hundred Views of Mount Fuji was published in several woodblock-printed volumes. Museum Rietberg dates this part to 1834.",
+        "source": "Art Institute of Chicago · Hokusai’s woodblock-printed books",
+        "url": "https://publications.artic.edu/roman/sites/publications.artic.edu.roman/files/file_assets/Annual%20Report_Acquisitions_2007-2008_31.pdf#page=15"
+      },
+      "detail": {
+        "text": "Printing from a carved block lets the same design be put on more than one sheet. Turning pages lets a reader discover successive views instead of seeing them all at once.",
+        "source": "Art Institute of Chicago · Hokusai’s woodblock-printed books",
+        "url": "https://publications.artic.edu/roman/sites/publications.artic.edu.roman/files/file_assets/Annual%20Report_Acquisitions_2007-2008_31.pdf#page=15"
+      }
+    },
+    "clue": "Search for the printed book in which a mountain keeps reappearing.",
+    "token": "mountain seen again",
+    "puzzles": {
+      "child": [
+        "What keeps coming back as the pages change?",
+        [
+          "Mount Fuji",
+          "The same royal stool",
+          "A sleeping elephant"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which format lets readers compare changing viewpoints of one subject?",
+        [
+          "A series of woodblock-printed pages",
+          "One carved figure viewed straight on",
+          "One label with the height of the mountain"
+        ],
+        "context"
+      ]
+    }
+  },
+  "RJP 18": {
+    "name": "Eleven-headed Kannon",
+    "place": "Japan",
+    "date": "Heian period · 11th–12th century CE",
+    "material": "Wood",
+    "kind": "figure",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/32256/_collectionEntryImage/RJP-18_32256.jpg",
+    "url": "https://rietberg.ch/sammlungen/rjp-18",
+    "aliases": [
+      "Jūichimen Kannon, elfköpfiger Bodhisattva Kannon",
+      "Jūichimen Kannon, Eleven-Headed Bodhisattva Kannon"
+    ],
+    "tags": [
+      "sculpture",
+      "wood",
+      "ritual",
+      "belief",
+      "making"
+    ],
+    "facts": {
+      "look": {
+        "text": "Look above the main face for smaller heads. Start at the big face, then let your eyes climb."
+      },
+      "context": {
+        "text": "Kannon is a bodhisattva associated with compassion. The eleven-headed form is important in Esoteric Buddhism. Rietberg dates this figure to the late Heian period.",
+        "source": "The Met · Eleven-headed Kannon",
+        "url": "https://www.metmuseum.org/art/collection/search/44893"
+      },
+      "detail": {
+        "text": "With its base, the figure is roughly 1.35 metres tall. Details high above the main face reward a visitor who takes time to look up."
+      }
+    },
+    "clue": "Find a wooden figure with more faces above its main face.",
+    "token": "many faces of compassion",
+    "puzzles": {
+      "child": [
+        "Where would you look for the little faces?",
+        [
+          "Above the main face",
+          "Under the base",
+          "Inside the hands"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which interpretation follows the documented identity of the figure?",
+        [
+          "A form of Kannon associated with compassion",
+          "A portrait of eleven court officials",
+          "A theatre mask for one performer"
+        ],
+        "context"
+      ]
+    }
+  },
+  "2009.1235": {
+    "name": "Rooster with Shovel",
+    "place": "Japan",
+    "date": "Edo period · 18th century CE",
+    "material": "Ink on paper · hanging scroll",
+    "kind": "painting",
+    "culture": "",
+    "maker": "Itō Jakuchū (1716–1800)",
+    "image_url": "https://rietberg.ch/collection/Items/39657/_collectionEntryImage/785366/2009.1235_39657.jpg",
+    "url": "https://rietberg.ch/sammlungen/2009-1235",
+    "aliases": [
+      "Hahn mit Schaufel",
+      "Rooster with Shovel"
+    ],
+    "tags": [
+      "animals",
+      "birds",
+      "painting",
+      "patterns",
+      "making"
+    ],
+    "facts": {
+      "look": {
+        "text": "The two named subjects are a rooster and a shovel. Look at how an animal and a familiar tool share the page."
+      },
+      "context": {
+        "text": "Itō Jakuchū painted this in Japan’s Edo period. This work is ink on paper and is mounted for hanging."
+      },
+      "detail": {
+        "text": "The sheet carrying the painted image is about 109 centimetres tall. With its mounting, the hanging work is about 192 centimetres tall."
+      }
+    },
+    "clue": "Find a bird that has wandered into a picture with a human tool.",
+    "token": "rooster and shovel",
+    "puzzles": {
+      "child": [
+        "Which tool is in the picture with the rooster?",
+        [
+          "A shovel",
+          "A flute",
+          "A paint roller"
+        ],
+        "look"
+      ],
+      "older": [
+        "A technician measures the mounted scroll. Why is it taller than the picture?",
+        [
+          "The mounting extends beyond the painted sheet",
+          "The rooster was painted on several hidden pages",
+          "The ink expanded after the work was measured"
+        ],
+        "detail"
+      ]
+    }
+  },
+  "2016.46": {
+    "name": "Dance portrait of Bandō Tamasaburō",
+    "place": "Japan",
+    "date": "2014",
+    "material": "Ink and colours on paper",
+    "kind": "painting",
+    "culture": "",
+    "maker": "Ichimaru Setsuko",
+    "image_url": "https://rietberg.ch/collection/Items/27800/_collectionEntryImage/2016.46_27800.jpg",
+    "url": "https://rietberg.ch/sammlungen/2016-46",
+    "aliases": [
+      "Tanz-Porträt des Kabuki-Schauspielers Bandô Tamasaburô",
+      "Dance portrait of the Kabuki actor Bandô Tamasaburô"
+    ],
+    "tags": [
+      "theatre",
+      "performance",
+      "dance",
+      "people",
+      "painting"
+    ],
+    "facts": {
+      "look": {
+        "text": "This is a dance portrait. Pick one line or shape that tells you how the performer might move next."
+      },
+      "context": {
+        "text": "Ichimaru Setsuko painted the kabuki actor Bandō Tamasaburō in 2014. The museum also calls the work Nihonga, a term for a Japanese painting tradition."
+      },
+      "detail": {
+        "text": "The work is about two metres tall. Step back to take in the pose, then look closer for how a line on paper suggests movement."
+      }
+    },
+    "clue": "Look for a painted performer nearly as tall as a doorway.",
+    "token": "dancer in mid-motion",
+    "puzzles": {
+      "child": [
+        "What is the person doing in this portrait?",
+        [
+          "Dancing",
+          "Playing a board game",
+          "Pouring water into a pot"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which label keeps the performance and the artwork distinct?",
+        [
+          "A 2014 painting of a kabuki actor",
+          "A 2014 photograph of a Nō mask",
+          "An Edo-period costume worn by the painter"
+        ],
+        "context"
+      ]
+    }
+  },
+  "RJP 4018.1": {
+    "name": "Kurohige, dragon-king Nō mask",
+    "place": "Japan",
+    "date": "Late 16th–early 17th century CE · Momoyama or early Edo",
+    "material": "Hinoki (Japanese cypress)",
+    "kind": "mask",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/35008/_collectionEntryImage/RJP-4018_35008.jpg",
+    "url": "https://rietberg.ch/sammlungen/rjp-4018-1",
+    "aliases": [
+      "Kurohige, Nō-Maske eines Drachenkönigs",
+      "Kurohige, Nō mask of a dragon king"
+    ],
+    "tags": [
+      "dragons",
+      "masks",
+      "theatre",
+      "performance",
+      "wood",
+      "making",
+      "animals"
+    ],
+    "facts": {
+      "look": {
+        "text": "This carved face represents a dragon king. Look from the mouth to the brows and decide where the strongest expression comes from."
+      },
+      "context": {
+        "text": "Masks in Japanese Nō theatre can identify a character and change expression through movement. A slight tilt shifts shadows on a face whose features are carved in wood.",
+        "source": "Japan Cultural Expo · Noh and Kyogen",
+        "url": "https://japanculturalexpo.ntj.jac.go.jp/en/article/howto/202507_1/"
+      },
+      "detail": {
+        "text": "This mask is carved from hinoki, Japanese cypress. The museum weighed it at about 250 grams, roughly a quarter of a kilogram."
+      }
+    },
+    "clue": "Find the cypress mask of a ruler who is also a dragon.",
+    "token": "dragon king’s face",
+    "puzzles": {
+      "child": [
+        "Who does this mask help an actor become?",
+        [
+          "A dragon king",
+          "A rooster",
+          "A fisherman with a shovel"
+        ],
+        "look"
+      ],
+      "older": [
+        "How can a performer change the expression of a fixed wooden face?",
+        [
+          "Tilt it and let the light shift",
+          "Move its carved eyebrows by hand",
+          "Change the material while wearing it"
+        ],
+        "context"
+      ]
+    }
+  },
+  "RJP 4015.1": {
+    "name": "Waraijō, laughing old man Nō mask",
+    "place": "Japan",
+    "date": "Edo period · 18th–19th century CE",
+    "material": "Hinoki (Japanese cypress)",
+    "kind": "mask",
+    "culture": "",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/37473/_collectionEntryImage/RJP-4015a_37473.jpg",
+    "url": "https://rietberg.ch/sammlungen/rjp-4015-1",
+    "aliases": [
+      "Waraijō, Nō-Maske eines lachenden alten Mannes",
+      "Waraijō, Nō mask of a laughing old man"
+    ],
+    "tags": [
+      "masks",
+      "theatre",
+      "performance",
+      "wood",
+      "people",
+      "making"
+    ],
+    "facts": {
+      "look": {
+        "text": "This mask represents a laughing old man. Try making his expression with your own face and notice what changes around your cheeks."
+      },
+      "context": {
+        "text": "Nō performers can use small head movements to alter how a carved mask reads. Try looking from slightly above and below while keeping a safe distance.",
+        "source": "Japan Cultural Expo · Noh and Kyogen",
+        "url": "https://japanculturalexpo.ntj.jac.go.jp/en/article/howto/202507_1/"
+      },
+      "detail": {
+        "text": "The mask is made of Japanese cypress and weighs about 191 grams. Its expression is held in a light, rigid piece of carved wood."
+      }
+    },
+    "clue": "Find a wooden face whose laugh can be seen without being heard.",
+    "token": "silent laugh",
+    "puzzles": {
+      "child": [
+        "Which character is the carver showing?",
+        [
+          "A laughing old man",
+          "A dragon king",
+          "A rider playing a flute"
+        ],
+        "look"
+      ],
+      "older": [
+        "What could you vary to test how the mask’s expression changes?",
+        [
+          "Your viewing angle",
+          "The wood the mask is made from",
+          "The century on its label"
+        ],
+        "context"
+      ]
+    }
+  },
+  "RAF 725": {
+    "name": "Beaded elephant mask of the Kuosi society",
+    "place": "Cameroon",
+    "date": "Early 20th century CE",
+    "material": "Cotton and glass beads",
+    "kind": "mask",
+    "culture": "Bamileke",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/35119/_collectionEntryImage/RAF-725_1_35119.jpg",
+    "url": "https://rietberg.ch/sammlungen/raf-725",
+    "aliases": [
+      "Elefantenmaske der Kuosi-Gesellschaft, tukum",
+      "Elephant mask of the Kuosi society, tukum"
+    ],
+    "tags": [
+      "animals",
+      "elephant",
+      "masks",
+      "performance",
+      "beads",
+      "making",
+      "patterns"
+    ],
+    "facts": {
+      "look": {
+        "text": "This elephant face is built from cloth and beads. Look for parts that could move with a wearer, then follow one repeated bead pattern."
+      },
+      "context": {
+        "text": "The museum attributes this tukum mask to Bamileke makers and identifies it with the Kuosi society. Comparable Bamileke elephant masks use beads on textile.",
+        "source": "The Met · Bamileke elephant mask",
+        "url": "https://www.metmuseum.org/art/collection/search/314264"
+      },
+      "detail": {
+        "text": "Living elephants can fan their ears to shed body heat. On the mask, look at how the maker turns those wide ears into a shape an audience could recognize in motion.",
+        "source": "San Diego Zoo Wildlife Alliance · Elephants",
+        "url": "https://animals.sandiegozoo.org/animals/elephant"
+      }
+    },
+    "clue": "Find the elephant made from beaded cloth instead of a solid block.",
+    "token": "beaded elephant",
+    "puzzles": {
+      "child": [
+        "What makes the little dots in the elephant’s pattern?",
+        [
+          "Glass beads",
+          "Brush marks on paper",
+          "Cuts in jade"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which construction best explains why a long section can sway as someone moves?",
+        [
+          "Beads are carried by flexible cloth",
+          "The whole mask was cast in bronze",
+          "Each part is a single piece of stone"
+        ],
+        "context"
+      ]
+    }
+  },
+  "RAF 781": {
+    "name": "Palm wine vessel with four frogs",
+    "place": "Bamessing, Cameroon Grassfields",
+    "date": "19th or early 20th century CE",
+    "material": "Terracotta",
+    "kind": "vessel",
+    "culture": "Bamileke",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/36934/_collectionEntryImage/653602/RAF-781_36934.jpg",
+    "url": "https://rietberg.ch/sammlungen/raf-781",
+    "aliases": [
+      "Palmweingefäss mit vier Fröschen",
+      "Palm wine vessel with four frogs"
+    ],
+    "tags": [
+      "animals",
+      "frogs",
+      "food",
+      "clay",
+      "making",
+      "trade"
+    ],
+    "facts": {
+      "look": {
+        "text": "Four frogs share this clay vessel. Try finding one and tracing the vessel’s shape with your eyes until you reach a second."
+      },
+      "context": {
+        "text": "The museum identifies this as a terracotta vessel for palm wine and lists Bamessing in the Cameroon Grassfields as its place of manufacture."
+      },
+      "detail": {
+        "text": "The museum’s ownership history has gaps between named owners. A catalogue can tell you what an object held and still leave parts of its journey unanswered."
+      }
+    },
+    "clue": "Find the palm wine vessel that has company from four frogs.",
+    "token": "four frogs on a bowl",
+    "puzzles": {
+      "child": [
+        "How many frogs should the illustrated clue show?",
+        [
+          "Four",
+          "Two",
+          "Six"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which line could go on a label without filling gaps in the evidence?",
+        [
+          "A palm wine vessel from Bamessing with gaps in its ownership history",
+          "A vessel that has belonged to every owner on an unbroken list",
+          "A vessel first made in Zurich"
+        ],
+        "detail"
+      ]
+    }
+  },
+  "2015.79": {
+    "name": "Double bell with clapper",
+    "place": "Cameroon · exact region uncertain",
+    "date": "20th century CE",
+    "material": "Metal, wood and plant fibres",
+    "kind": "musical instrument",
+    "culture": "Bamum",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/17907/_collectionEntryImage/652242/2015.79_17907.jpg",
+    "url": "https://rietberg.ch/sammlungen/2015-79",
+    "aliases": [
+      "Doppelglocke mit Schlägel",
+      "Double bell with clapper"
+    ],
+    "tags": [
+      "music",
+      "sound",
+      "metal",
+      "making",
+      "court",
+      "performance"
+    ],
+    "facts": {
+      "look": {
+        "text": "Two bells sit together. Imagine how you could tell their sounds apart if you heard them with your eyes closed."
+      },
+      "context": {
+        "text": "The museum attributes the bell to Bamum makers. Its credit line records a gift from Sultan Ibrahim Mbombo Njoya."
+      },
+      "detail": {
+        "text": "The title names a clapper, the piece that strikes a bell to make it ring. The catalogue also lists wood and plant fibres, so there is more here than the ringing metal."
+      }
+    },
+    "clue": "Find the instrument with two bells sharing one object.",
+    "token": "double bell",
+    "puzzles": {
+      "child": [
+        "What does a clapper do?",
+        [
+          "Strikes the bell to make it ring",
+          "Paints the bell",
+          "Holds liquid inside the bell"
+        ],
+        "detail"
+      ],
+      "older": [
+        "What does the gift credit tell you about the object?",
+        [
+          "Who gave it to the museum",
+          "Who made it",
+          "The pitch of both bells"
+        ],
+        "context"
+      ]
+    }
+  },
+  "2021.392": {
+    "name": "Mask with a monkey face",
+    "place": "Oku, Cameroon Grassfields",
+    "date": "First half of the 20th century CE",
+    "material": "Carved wood and pigment",
+    "kind": "mask",
+    "culture": "Nso, Tikar",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/75484/_collectionEntryImage/2021.392_75484.jpg",
+    "url": "https://rietberg.ch/sammlungen/2021-392",
+    "aliases": [
+      "Maske mit Affengesicht",
+      "Mask with monkey face"
+    ],
+    "tags": [
+      "animals",
+      "monkeys",
+      "masks",
+      "wood",
+      "making",
+      "history"
+    ],
+    "facts": {
+      "look": {
+        "text": "Look at the shape of the monkey’s mouth. Which part of the face most helps you recognize the animal?"
+      },
+      "context": {
+        "text": "Museum Rietberg records Oku as the mask’s place of manufacture and lists Nso and Tikar among its catalogue attributions."
+      },
+      "detail": {
+        "text": "The museum gives a separate measurement for a broken tooth. Even a detached piece can tell you something about a surviving object."
+      }
+    },
+    "clue": "Find the painted wooden monkey face with a tooth catalogued separately.",
+    "token": "monkey’s tooth",
+    "puzzles": {
+      "child": [
+        "Which little part has its own measurement in the catalogue?",
+        [
+          "A tooth",
+          "A glass bead",
+          "A metal bell"
+        ],
+        "detail"
+      ],
+      "older": [
+        "What do the tooth’s separate measurements add to the record?",
+        [
+          "Evidence about a detached part of the object",
+          "Proof of who carved the mask",
+          "The exact date the tooth broke"
+        ],
+        "detail"
+      ]
+    }
+  },
+  "RAF 780": {
+    "name": "Round seat with dignitaries",
+    "place": "Cameroon",
+    "date": "19th or early 20th century CE",
+    "material": "Wood",
+    "kind": "furniture",
+    "culture": "Bamum",
+    "maker": "unknown maker",
+    "image_url": "https://rietberg.ch/collection/Items/35489/_collectionEntryImage/RAF-780_01_35489.jpg",
+    "url": "https://rietberg.ch/sammlungen/raf-780",
+    "aliases": [
+      "Runder Sitz mit Würdenträgern",
+      "Round seat with dignitaries"
+    ],
+    "tags": [
+      "court",
+      "people",
+      "wood",
+      "sculpture",
+      "making"
+    ],
+    "facts": {
+      "look": {
+        "text": "Figures of dignitaries appear on a round seat. Follow the edge with your eyes and see where the figures fit into the furniture."
+      },
+      "context": {
+        "text": "The museum attributes the seat to Bamum makers. Here the design brings figures associated with status into a piece of furniture."
+      },
+      "detail": {
+        "text": "The seat is only 36.5 centimetres high. Scale and status are two different clues: a small seat can still carry an elaborate message."
+      }
+    },
+    "clue": "Find the seat that brings a group of important people into its design.",
+    "token": "seat with dignitaries",
+    "puzzles": {
+      "child": [
+        "What piece of furniture are the figures part of?",
+        [
+          "A round seat",
+          "A cupboard",
+          "A bed"
+        ],
+        "look"
+      ],
+      "older": [
+        "Which feature most directly suggests social rank?",
+        [
+          "The choice to depict dignitaries",
+          "Its height alone",
+          "The fact that it is made of wood"
+        ],
+        "context"
+      ]
+    }
+  }
+}

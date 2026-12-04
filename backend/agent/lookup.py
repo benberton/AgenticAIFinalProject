@@ -13,8 +13,8 @@ import base64
 import re
 
 import exhibition
+import highlights
 import llm
-import museum
 import prompts
 
 MAX_PHOTO_BYTES = 4_000_000
@@ -33,9 +33,10 @@ def find(query, k=5):
     query = str(query or "").strip()[:200]
     if not query:
         return []
-    exact = museum.get_objects([query])            # an inventory number, e.g. "RJP 4018.1"
-    found = exact or museum.story_objects(query, k, only=exhibition.objects())
-    return [card(o) for o in found if exhibition.room_of(o["id"])][:k]
+    named = highlights.named_object(query)
+    if named and highlights.exact_match(query, named):
+        return [card(highlights.object_data(named))]
+    return [card(o) for o in highlights.search(query, k, require_match=True)]
 
 
 def photo(data_url):
@@ -55,4 +56,4 @@ def photo(data_url):
     describe = str(seen.get("describe") or "").strip()[:300]
     if seen.get("museum_object") is False and not label:
         return {"read": describe, "objects": []}
-    return {"read": describe or label, "objects": find(" ".join(x for x in (label, describe) if x), k=4)}
+    return {"read": describe or label, "objects": (find(label, k=4) or find(describe, k=4))}

@@ -17,7 +17,7 @@ const viewer = document.getElementById("viewer");
 
 const FAILED = "The story server didn't answer. Check that it's running, then try again.";
 
-function freshState(prefs = { mode: "guide", length: "short", age: null, interest: "" }) {
+function freshState(prefs = { mode: "guide", length: "short", age: "adult", interest: "" }) {
   return {
     screen: "welcome",          // welcome | setup | story | end | guide
     step: null,                 // {kind: loading | failed | briefing | find | at, ...}
@@ -36,7 +36,7 @@ function freshState(prefs = { mode: "guide", length: "short", age: null, interes
     retry: null,
     run: 0,                     // counts server calls, so a late answer to an old one is dropped
     guide: {
-      session: null, plan: null,
+      session: null, plan: null, photoAvailable: false,
       messages: [],             // {kind: you | guide | pending | failed | pick, ...}
       lastAnswer: -1,           // index of the newest guide answer (its buttons stay active)
       seen: 0, interests: [], room: null, busy: false, retry: null, nexts: {},
@@ -45,7 +45,6 @@ function freshState(prefs = { mode: "guide", length: "short", age: null, interes
 }
 
 let state = freshState();
-const tour = () => state.prefs.mode !== "case";
 
 // ---------------------------------------------------------------- the guide
 
@@ -81,7 +80,11 @@ async function toGuide(request, you, waiting = "Thinking") {
   if (reply.objects) {                          // photo matches: the visitor picks one
     g.messages.push({ kind: "pick", read: reply.read, objects: reply.objects });
   } else {
-    if (reply.session) { g.session = reply.session; g.plan = reply.exhibition; }
+    if (reply.session) {
+      g.session = reply.session;
+      g.plan = reply.exhibition;
+      g.photoAvailable = reply.photo_available;
+    }
     for (const n of reply.next) g.nexts[n.id] = n;
     if (reply.at) { g.room = reply.at.room; state.visited.add(reply.at.room); }
     g.seen = reply.seen;
@@ -100,20 +103,20 @@ function startGuide() {
 }
 
 function ask(text) {
-  if (!text || state.guide.busy) return;
+  if (!text || !state.guide.session || state.guide.busy) return;
   toGuide(() => api.guideMessage(state.guide.session, { text }), text);
 }
 
 function atObject(id) {
   if (sheet.open) sheet.close();
-  if (state.guide.busy) return;
+  if (!state.guide.session || state.guide.busy) return;
   const name = state.guide.nexts[id]?.name;
   toGuide(() => api.guideMessage(state.guide.session, { at: id }), name ? `I'm at: ${name}` : "I'm looking at this one");
 }
 
 /** A photo from the camera, made smaller in the browser before it is sent. */
 function sendPhoto(file) {
-  if (!file || state.guide.busy) return;
+  if (!file || !state.guide.photoAvailable || state.guide.busy) return;
   toGuide(async () => api.photo(await shrink(file)), "Photo sent", "Looking at your photo");
 }
 
@@ -180,7 +183,7 @@ async function call(message, again, request, apply) {
 function beginStory() {
   state = freshState(state.prefs);
   const { interest, age, mode } = state.prefs;
-  call(tour() ? "Planning your tour" : "Writing your case", beginStory,
+  call("Preparing your mission", beginStory,
     () => api.start({ interest: interest.trim(), age: age || "", count: objectCount(state), mode }),
     r => {
       state.session = r.session;
@@ -199,26 +202,25 @@ function showClue(clue) {
 function foundIt() {
   const clue = state.clue;
   const isLast = state.notes.length + 1 >= objectCount(state);
-  call(tour() ? "Writing this stop" : "Opening the case file", foundIt,
+  call("Opening the clue", foundIt,
     () => api.arrive(state.session, clue.object.id, isLast),
     visit => {
       if (clue.room) state.visited.add(clue.room);
-      state.notes.push({ object: clue.object, evidence: visit.evidence });
       state.guessed = null;
-      state.unlocked = !visit.guess;          // no guess: the evidence shows at once
+      state.unlocked = false;
       state.step = { kind: "at", object: clue.object, visit };
     });
 }
 
 function follow(objectID) {
-  call(tour() ? "Finding the way" : "Following the lead", () => follow(objectID),
+  call("Following the lead", () => follow(objectID),
     () => api.clue(state.session, objectID),
     r => showClue(r.clue));
 }
 
-function solve() {
-  call(tour() ? "Summing up your tour" : "Solving the case", solve,
-    () => api.end(state.session),
+function solve(feature) {
+  call("Putting your clues together", () => solve(feature),
+    () => api.end(state.session, feature),
     ending => {
       state.ending = ending;
       state.screen = "end";
@@ -235,11 +237,11 @@ const ACTIONS = {
   setup: () => { state.screen = "setup"; render(); },
   home: goHome,
   leave: () => {
-    const question = state.screen === "guide" ? "Leave the guide?"
-      : tour() ? "Leave this tour?" : "Leave this case? Your evidence will be lost.";
+    const question = state.screen === "guide" ? "Leave the guide?" : "Leave the adventure? Your clues will be lost.";
     if (confirm(question)) goHome();
   },
   at: atObject,
+  "ask-prompt": ask,
   way: id => openSheet("The way", views.waySheet(state, state.guide.nexts[id])),
   "guide-map": () => openSheet("Floor plan", views.guideMapSheet(state)),
   "guide-retry": () => state.guide.retry?.(),
@@ -253,19 +255,27 @@ const ACTIONS = {
   found: foundIt,
   follow,
   solve,
-  guess: index => { state.guessed = Number(index); reveal(); },
-  skip: () => reveal(),
+  guess: index => reveal(state.step, Number(index)),
+  skip: () => reveal(state.step, null),
   rate: n => { state.rating = Number(n); render(); },
   map: () => openSheet("Floor plan", views.mapSheet(state)),
-  notes: () => openSheet(tour() ? "Tour notes" : "Case notes", views.notesSheet(state)),
+  notes: () => openSheet("Field notes", views.notesSheet(state)),
   expand: (url, button) => openViewer(url, button.querySelector("img")?.alt || "The whole object"),
 };
 
-/** Shows the evidence, keeping the answered guess in view. */
-function reveal() {
-  state.unlocked = true;
-  render();
-  document.getElementById("guess")?.scrollIntoView({ behavior: "smooth", block: "start" });
+function reveal(step, choice) {
+  call("Checking the evidence", () => reveal(step, choice),
+    () => api.answer(state.session, step.object.id, choice),
+    result => {
+      state.guessed = choice;
+      state.unlocked = true;
+      state.notes.push({ object: step.object, evidence: result.evidence });
+      state.step = { ...step, visit: {
+        ...step.visit,
+        ...result,
+        guess: { ...step.visit.guess, answer_index: result.answer_index },
+      } };
+    });
 }
 
 // ---------------------------------------------------------------- rendering
@@ -315,7 +325,7 @@ app.addEventListener("change", event => {
   }
   if (event.target.type !== "radio") return;
   state.prefs[event.target.name] = event.target.value;
-  if (event.target.name === "mode") {             // the labels below say "tour" or "case"
+  if (event.target.name === "mode") {
     render();
     app.querySelector(`input[name=mode][value=${state.prefs.mode}]`).focus();
   }

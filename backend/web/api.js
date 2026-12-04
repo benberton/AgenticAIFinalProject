@@ -17,14 +17,17 @@ async function post(path, body) {
 /** The case and the first clue. */
 export const start = ({ interest, age, count, mode }) => post("/story/start", { interest, age, count, mode });
 
-/** At an object: the guess, evidence, deduction and next leads. */
+/** At an object: the scene and the question to investigate. */
 export const arrive = (session, object, isLast) => post("/story/arrive", { session, object, is_last: isLast });
+
+/** Lock in a choice (or ask to see the clue) and reveal the evidence and next leads. */
+export const answer = (session, object, choice) => post("/story/answer", { session, object, choice });
 
 /** The clue for the lead the visitor picked. */
 export const clue = (session, object) => post("/story/clue", { session, object });
 
 /** The solution, a question to keep thinking about, and what to see next. */
-export const end = session => post("/story/end", { session });
+export const end = (session, feature) => post("/story/end", { session, feature });
 
 /** The guide: a session, the greeting and first suggestions. */
 export const guideStart = ({ age, interest }) => post("/guide/start", { age, interest });

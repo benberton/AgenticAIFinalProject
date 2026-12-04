@@ -9,7 +9,9 @@ backend/
   agent/               the story server and the AI agent
     server.py            HTTP endpoints: which step runs when   ← start reading here
     story.py             the four steps: opening, clue, arrival, ending
-    guide.py             the guide: one agent run per visitor message, with memory and next stops
+    guide.py             sourced introductions, follow-up questions and optional model answers
+    adventure.py         fictional missions, clue choices and endings
+    highlights.py        the curated collection used by both visit modes
     lookup.py            find an object by name, or by a photo the visitor takes
     agent.py             the agent loop
     prompts.py           every prompt the agent receives
@@ -23,6 +25,7 @@ backend/
     ingest.py            loads the museum data into the database
     search.py            command-line search
     init.sql             database table
+    data/highlights.json  twenty featured objects with sourced facts and puzzles
     data/                the downloaded Museum Rietberg datasets
   tools/
     transcript.py        plays one story and writes agent_transcript.md (every prompt and reply)
@@ -40,7 +43,7 @@ With Docker Desktop open, in this folder:
 docker compose up -d
 ```
 
-The first time only, load the museum data:
+To use the full-catalogue search or the older story endpoints, load the museum data once. The two web app modes read their featured objects directly from `rag/data/highlights.json`.
 
 ```bash
 docker compose run --rm ingest
@@ -51,31 +54,14 @@ The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1
 ### Web app
 
 The story server serves the app at http://localhost:8000, in the browser on a phone or a computer.
-The visitor picks a mode:
+The visitor picks **Personal Guide** or **Adventure**, a reading level, and optionally an interest.
 
-- **A guide** (default): a conversation. The visitor asks about anything on the floor, says
-  "I'm here" at an object, finds one by name, or takes a photo of it. The guide answers from the
-  museum's records only, remembers their interests and what they have seen, and suggests up to
-  two objects nearby to see next, with the way there.
-- **A personal tour**: a thread through their topic, one stop in China, Japan and Africa
-  each, with quotes from the museum's records and a short commentary at every stop.
-- **A detective case**: a question to solve; at each object the visitor guesses, then the evidence
-  settles it.
+- **Personal Guide** suggests featured objects and offers observation prompts, materials and dates, historical context, and follow-up questions. Visitors can search the featured collection by name or inventory number. With a model configured, they can also search by photo or ask free-form questions that the guide answers from its collection tools.
+- **Adventure** uses a fictional mission with a different framing for each reading level and a route shaped by the visitor’s interests. At each object the visitor tests a clue and sees the evidence behind it, then chooses the next lead. The visitor selects a clue to feature in the ending.
 
-The tour and the case use the same steps (`mode` in `POST /story/start`); the guide has its own
-endpoints (`POST /guide/start`, `/guide/message`, `/object/find`, `/object/photo`). All three use
-the same agent loop and checks.
+Both modes use the same twenty object records with links to Museum Rietberg and contextual sources. The floor and object placements are a simulated route. Guide facts and the adventure work without a model key.
 
-How a guide turn works (`guide.py`): the agent gets what the visitor said, the object they are
-looking at (facts and room text), the 6 closest unseen objects that fit their interests, and its
-memory. It may read more with tools (`search_collection`, `get_object`, `find_nearby`), up to 7
-model calls. Code then checks the reply: facts only from objects it read this visit, no invented
-details, suggestions only to objects on display the visitor hasn't seen. A reply that fails goes
-back to the agent with the errors; if it keeps failing, a template answers.
-
-A photo is shrunk to 1024 px in the browser; the model describes it and the description is
-searched in the collection. Museum photos are loaded through the server (`GET /image`, only from
-the museum's image hosts), because the Africa archive refuses browsers. The files are in `web/`: plain HTML, CSS and JavaScript modules, no build step.
+The app uses plain HTML, CSS and JavaScript modules in `web/`, with no build step.
 
     app.js        state and what each button does
     views.js      the screens, as markup (every server value is escaped by the `html` template tag)
@@ -89,9 +75,9 @@ Tests for the parts that need no browser (escaping, links, photo addresses, the 
 node --test
 ```
 
-## How a story is written
+## Legacy story endpoints
 
-The story is a **detective case**. The visitor is the detective; an invented client (never a real
+The original story API is still available for the transcript and benchmark tools. A **detective case** is one of its modes. The visitor is the detective; an invented client (never a real
 person) asks one question, e.g. "Who was allowed to see masks like these?". Every object the visitor
 finds gives one or two pieces of **evidence**: museum facts, quoted exactly. The ending answers the
 question with that evidence.

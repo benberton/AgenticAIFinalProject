@@ -80,6 +80,8 @@ class Session:
 
     def here(self, visited=None):
         """The room the visitor is in: where they found their last object, or the entrance."""
+        if self.mode == "guide" and self.at is not None and visited is None:
+            return exhibition.room_of(self.at)
         visited = self.visited if visited is None else visited
         return exhibition.room_of(visited[-1]) if visited else exhibition.ENTRANCE
 
