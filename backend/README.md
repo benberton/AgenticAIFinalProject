@@ -127,7 +127,10 @@ To see exactly what the agent did, run `python3 tools/transcript.py` and open
 
 ## Model
 
-Set in `.env` (`LITELLM_MODEL`). The ETH proxy allows **30 requests a minute** per key; the server
+Set in `.env` (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`; the older `LITELLM_*` names still work).
+Any OpenAI-style API works; `.env.example` has the settings for the ETH proxy (Gemini) and for
+Nebius Token Factory (Qwen3.5-122B-A10B, with hidden reasoning switched off through
+`LLM_EXTRA_BODY`). The ETH proxy allows **30 requests a minute** per key; the server
 stays under it. In the case design (Dec 2026), **gemini-3.7-flash** (used) opened a case in about
 16 s and answered other steps in 2-8 s. deepseek-v4-flash wrote cases of similar quality but often
 took 60-90 s to open one; gemini-3.5-flash-lite took 3 s but picked dull questions.

@@ -48,7 +48,7 @@ services:
       db: { condition: service_healthy }
       ollama: { condition: service_started }
     env_file:
-      - path: .env            # LITELLM_API_KEY, LITELLM_BASE_URL, LITELLM_MODEL (not in git)
+      - path: .env            # LLM_API_KEY, LLM_BASE_URL, LLM_MODEL (not in git; see .env.example)
         required: false
     ports:
       - "127.0.0.1:8000:8000"
