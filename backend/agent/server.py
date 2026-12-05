@@ -20,7 +20,7 @@ Each tap in the app calls one endpoint, and each endpoint runs one step:
 Two modes, the same steps: "tour" (default), a personal tour along a thread through the visitor's
 topic, and "case", a detective case with a question the visitor solves.
     POST /story/clue    {session, object}           -> clue for the chosen lead
-    POST /story/end     {session}                   -> the solution and a question to keep thinking about
+    POST /story/end     {session, word?}            -> the adventure's word check or legacy story ending
 
 The guide (guide.py): an agent that walks the visit with the visitor, and finding an object
 by name or photo (lookup.py):
@@ -167,7 +167,8 @@ def clue(body):
 def end(body):
     s = SESSIONS[body["session"]]
     if isinstance(s, Adventure):
-        return s.finish(body.get("feature")) | {"explore": explore(s)}
+        result = s.finish(body.get("word"))
+        return result | {"explore": explore(s)} if result["solved"] else result
     r = s.take(("end",), story.write_ending)
     remember(s, r["narration"])
     return {"question": s.case, "narration": r["narration"], "next_question": r["next_question"],
@@ -194,11 +195,23 @@ def explore(s):
     return {"found": found, "still_to_discover": still, "rooms_not_visited": unseen}
 
 
-def adventure_answer(body):
+def adventure_session(body):
     s = SESSIONS[body["session"]]
     if not isinstance(s, Adventure):
         raise ValueError("This session is not an adventure.")
-    return s.answer(str(body["object"]), body["choice"])
+    return s
+
+
+def adventure_answer(body):
+    return adventure_session(body).answer(str(body["object"]), body["choice"])
+
+
+def adventure_hint(body):
+    return adventure_session(body).hint(str(body["object"]))
+
+
+def adventure_collect(body):
+    return adventure_session(body).collect_letters(str(body["object"]))
 
 
 # ---------------------------------------------------------------- one object: look up and ask
@@ -222,10 +235,17 @@ def guide_message(body):
     return guide.message(s, body.get("text"), body.get("at"))
 
 
+def guide_follow_up(body):
+    s = SESSIONS[body["session"]]
+    if s.mode != "guide":
+        raise KeyError(body["session"])
+    return guide.follow_up(s, body.get("object"), body.get("question"))
+
+
 ROUTES = {"/story/start": start, "/story/arrive": arrive, "/story/clue": clue, "/story/end": end,
-          "/story/answer": adventure_answer,
+          "/story/answer": adventure_answer, "/story/hint": adventure_hint, "/story/collect": adventure_collect,
           "/object/find": object_find, "/object/photo": object_photo,
-          "/guide/start": guide_start, "/guide/message": guide_message}
+          "/guide/start": guide_start, "/guide/message": guide_message, "/guide/follow-up": guide_follow_up}
 
 
 # ---------------------------------------------------------------- the log

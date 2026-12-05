@@ -273,6 +273,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .msg .answer { margin-top: 12px; }
 .msg .answer:first-child { margin-top: 0; }
 .msg .answer > * + * { margin-top: 12px; }
+.guide-follow-ups { min-width: 0; }
+.guide-follow-ups .chip { max-width: 100%; text-align: left; }
+.guide-follow-ups .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#guide-follow-up:not(:empty) { margin-top: 10px; scroll-margin-block: 72px; }
 .at .h3 { margin-top: 12px; }
 .nexts { margin-top: 20px; }
 .next > * + * { margin-top: 12px; }

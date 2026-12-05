@@ -7,80 +7,156 @@ import highlights
 from session import Session
 from story import clue_for_app, lead_for_app
 
-# Each visitor chooses which evidence to pursue. The mission sets the framing and
-# what the same object evidence will be used for.
 MISSIONS = {
-    "animals": (
-        {"animals", "dragons", "fish", "turtle", "camels", "elephant", "frogs", "monkeys", "birds", "lions"},
-        "The Runaway Bestiary", "How can a maker suggest an animal in just a few details?",
-        "draw a page of animal portraits from the details you can defend",
-        "Try drawing one animal with only three lines. Which line would you refuse to lose?",
-        "animal shapes, poses and the materials that give them away",
-    ),
-    "performance": (
-        {"masks", "theatre", "music", "dance", "sound", "performance", "flute"},
-        "The Show Before the Doors Open", "How can still objects suggest sound, movement or a character?",
-        "plan a scene an audience could understand without an explanation",
-        "How could you stage your scene so a visitor understands it with their eyes closed?",
-        "sounds, gestures and faces that can tell a story",
-    ),
-    "making": (
-        {"making", "clay", "stone", "wood", "patterns", "printing", "metal", "beads", "jewellery", "gold", "craft"},
-        "The Workshop Without Instructions", "What traces tell us how a maker made a choice?",
-        "write instructions someone could follow in an imaginary workshop",
-        "Which part of your instructions would be hardest to put into words?",
-        "materials, shapes and traces of how things were made",
-    ),
-    "travel": (
-        {"travel", "trade", "mountains", "landscape", "history", "court", "food", "ritual", "games"},
-        "The Map With Missing Stops", "What can an object tell us about the world around it?",
-        "build a trail that distinguishes what we can trace from what we can only imagine",
-        "What document or image would you look for if one of your trail labels was missing?",
-        "places, occasions and gaps in the objects’ stories",
-    ),
+    "animals": {
+        "topics": "animals dragons fish turtle camels elephant frogs monkeys birds lions",
+        "title": "The Night the Animals Escaped",
+        "objective": "Collect the letters and spell the word that brings the animals back into their book.",
+        "briefing": {
+            "child": "A fox no bigger than your hand tugs your sleeve. ‘I’m Pip. Can you help me find my friends?’ "
+                     "He shows you a storybook full of empty pictures. There’s a pond with no frogs and a branch "
+                     "with nobody sitting on it. Then you notice tiny wet footprints heading into the gallery.\n\n"
+                     "Pip says the book has a word for calling the animals home. When they escaped, its letters "
+                     "scattered among the objects they passed. Solve a clue at each stop and a letter will light up. "
+                     "Pip will keep the book open while you work out what to say.",
+            "teen": "Noor opens a book on the stairs and something with claws scrambles over their thumb. "
+                    "By the time you look up, all that’s left on the page is a pond and a row of empty branches. "
+                    "An ink-black pawprint leads around the corner. Another is drying fast.\n\n"
+                    "A note in the margin says the book can call its creatures back, if someone speaks the right word. "
+                    "The letters scattered when the creatures bolted. Solve the clues along the trail to uncover them. "
+                    "Noor holds the book open while you follow the tracks.",
+            "adult": "At twilight a book on the stairs begins to shed its illustrations. A fish flicks out of a pool "
+                     "of ink and slips over the edge of the page. All it leaves is a ripple. Across the landing, "
+                     "a fox watches you from a doorway, then vanishes between two cases.\n\n"
+                     "A note on the inside cover explains how to call the creatures home. The word has broken apart, "
+                     "and its letters surface when you identify details along the animals’ route. Find the letters, "
+                     "then speak the word over the open book before the last tracks dry.",
+        },
+        "first": "Something rustles just out of sight. Look closely at the object before you take another step.",
+        "last": "Pawprints stop beside the last object. One more clue and you can call the animals home.",
+        "codes": {
+            3: ("DEN", "What do you call the snug place a fox goes to sleep?",
+                "You whisper the word and a little burrow opens on the page. Pip ducks inside. The other animals hurry after him."),
+            5: ("TRAIL", "What word means a path you can follow by looking for tracks?",
+                "At your word, a trail of tiny pawprints winds back into the book. The animals follow it home."),
+            8: ("FOOTSTEP", "What do you call the sound made by one foot touching the ground?",
+                "You say the word. One soft footstep sounds from inside the book, then a stampede of little feet races back onto the page."),
+        },
+    },
+    "performance": {
+        "topics": "masks theatre music dance sound performance flute",
+        "title": "The Silent Parade",
+        "objective": "Collect the letters and spell the word that starts the lantern parade.",
+        "briefing": {
+            "child": "A little moon moth lands on your shoulder. Through an iron gate you can see dancers holding "
+                     "paper lanterns shaped like stars. They’re waiting to carry the lights across the river. "
+                     "At the front, a drummer raises her sticks. Everyone is listening for the bell.\n\n"
+                     "The moth flutters up to show you a crack in it. ‘It won’t ring,’ she says. ‘But the gate listens "
+                     "for a magic word too. I hid its letters around the gallery in case we ever needed them.’ "
+                     "She gives you the first clue. Solve one at each object to earn a letter, then say the word at the gate. "
+                     "When it opens, the moth will fly beside the very first lantern.",
+            "teen": "Just before midnight, the first dancer lifts a lantern made of folded paper. Behind her, "
+                    "a line of lights stretches back into the street. Across the river, the windows go dark so people "
+                    "can see the parade. Then the bell’s rope comes down and the bell makes a sound like a dropped spoon. "
+                    "The gate stays shut.\n\n"
+                    "The parade leader shows you a second way to open it. The old gate also listens for a spoken cue, "
+                    "and its letters were tucked away along the gallery route in case the bell failed. Solve the clue at "
+                    "each object and a letter will appear. Bring the whole word back to the gate and the dancers can move.",
+            "adult": "Across the river, neighbours turn out their house lights so they can see the lantern procession "
+                     "cross the bridge. The bearers have taken their places. At the gate, the bell rope drops, but all "
+                     "you hear is a dry clack from the cracked rim. The familiar signal never comes.\n\n"
+                     "The keeper remembers an older way to open the gate. Before there was a bell, the procession "
+                     "began with a spoken word. The letters were saved in a trail of object clues for just such a night. "
+                     "Recover them, work out the word, and give the waiting procession a signal it can follow.",
+        },
+        "first": "The lanterns are ready and the gate is still closed. Solve this object’s clue to recover the first part of the signal.",
+        "last": "The first dancer is watching the gate. Solve the last clue so you can give her a signal she’ll recognise.",
+        "codes": {
+            3: ("TAP", "What do you call a quick, light knock?",
+                "You say the word. Three taps ring against the iron, and the gate swings open. The front row takes one step, then the whole parade follows."),
+            5: ("DRUMS", "Which instruments do you strike with sticks or your hands to play a rhythm?",
+                "The gate swings open at your word. The drummer brings down her sticks, and the dancers take their first step together."),
+            8: ("DRUMBEAT", "Join the name of an instrument you can hit with the word for a steady pulse.",
+                "The word lands like the first drumbeat and the gate swings open. Lanterns sway in time as the parade heads for the bridge."),
+        },
+    },
+    "making": {
+        "topics": "making clay stone wood patterns printing metal beads jewellery gold craft",
+        "title": "The Lantern with No Flame",
+        "objective": "Collect the letters and spell the word that relights the lantern so the boats can find the landing.",
+        "briefing": {
+            "child": "A tiny dragon on the stairs is blowing hard into a lantern. All that comes out is a puff "
+                     "of smoke. ‘My light went out,’ he says. ‘Boats use it to find the landing. In this fog they can’t see it, "
+                     "and they’ve been calling to ask where to steer.’ You listen and hear a voice far off over the water.\n\n"
+                     "The dragon shows you a row of empty spaces carved into the lantern’s handle. That’s where the letters "
+                     "of its lighting word go. When the flame went out, the letters hid in clues about how things were made. "
+                     "Find them in the gallery, then say the word so the dragon can lift his lantern for the boats.",
+            "teen": "The storm has passed, but the lantern across from the ferry landing is dark. Two boats keep calling "
+                    "to each other in the fog. A soaked dragon hands you the lantern and points to a row of tiny "
+                    "indentations in its handle. He strikes a match. The wick doesn’t even smoke.\n\n"
+                    "The lantern lights at a word, he explains, and the letters fled when the flame went out. They’ve hidden "
+                    "among the objects. Solve the clues to find them and sort out the word before the boats mistake "
+                    "each other’s voices for the landing.",
+            "adult": "You can hear oars in the fog, but the landing lantern is cold. A boatman calls from beyond the "
+                     "bank and asks if he’s reached the landing. His voice comes from the wrong direction. Beside you, "
+                     "the lantern’s keeper runs her finger along several empty spaces in its handle.\n\n"
+                     "The lamp was built to be lit by a word, so it could never run out of oil. When the flame failed, "
+                     "its letters scattered into the collection. Look for answers in how the objects were shaped, joined, "
+                     "or decorated. Each clue gives you a letter. Speak the word to get the light back on the river.",
+        },
+        "first": "The lantern is cold. Look closely at the first object and see what the maker left for you to notice.",
+        "last": "The last piece of the spell is close. Find it before the boats lose sight of the landing.",
+        "codes": {
+            3: ("LIT", "Fill in the gap: ‘The lantern was dark, and now it’s ___.’",
+                "You say the word and the wick catches. On the far bank, a traveller raises a hand and the first boat sets out."),
+            5: ("SHINE", "What does a light do when it sends out a bright, steady glow?",
+                "The lantern shines through the fog. A boat that was drifting turns toward the landing."),
+            8: ("RADIANCE", "What eight-letter word means bright, glowing light?",
+                "As you say the word, bright light pours across the river. The boats make for the landing, one after another."),
+        },
+    },
+    "travel": {
+        "topics": "travel trade mountains landscape history court food ritual games",
+        "title": "The Map That Lost the Way",
+        "objective": "Collect the letters and spell the word that draws the ferry route back onto the map.",
+        "briefing": {
+            "child": "A paper boat bumps against your shoe. There’s a little sailor inside, holding a map upside down. "
+                     "You turn it the right way up for her, but the page is blank. ‘I threw open the window to see the moon, "
+                     "and the wind took the whole route!’ she says. ‘Now we can’t find the ferry to get home.’\n\n"
+                     "She shows you a note on the back. It says a word can draw the route again, but the gust scattered "
+                     "its letters among the objects in the gallery. Solve the clues and put the letters in order. "
+                     "Once the line shows up, you’ll both know where to catch the ferry.",
+            "teen": "The last ferry leaves at moonrise from a landing you’ve never been to. You unfold the station’s map "
+                    "and the route slides off the paper like a loose thread. It whips down the corridor and disappears. "
+                    "The ferryman has already called that he won’t wait long.\n\n"
+                    "On the back of the map is a note for stranded passengers. A missing route can be redrawn with the "
+                    "right word, and its letters appear when you solve clues along the route. Work through the objects, "
+                    "then say the word over the blank page before you miss the last boat.",
+            "adult": "A ferry ticket folds itself into a little chart in your hand. It shows a path to the landing and a "
+                     "line across the water. As you reach for the door, both lines fade. From somewhere below the hill comes "
+                     "a horn, the signal that the last ferry has started boarding. You can hear it, but can’t see the landing.\n\n"
+                     "Instructions printed on the reverse say the chart responds to a word. The letters surface when "
+                     "you solve clues along the old route. Recover them and speak the word over the chart. "
+                     "It will show you where to board and where the ferry can take you.",
+        },
+        "first": "The first stretch of the map is blank. Study the object before you mark where to go.",
+        "last": "You can hear water lapping at the ferry landing. Find the last clue to bring the route into view.",
+        "codes": {
+            3: ("MAP", "What do you call a drawing that shows where places are and how to get there?",
+                "At your word the blank map fills in. You reach the landing just as the ferry lowers its ramp."),
+            5: ("SHORE", "What do you call the land right at the water’s edge?",
+                "The shore appears on the map, then the pier and the path to it. You make it aboard with seconds to spare."),
+            8: ("CROSSING", "What eight-letter word means a journey from one side of a river to the other?",
+                "The word draws a line right across the river. The ferry captain salutes you and follows the restored route."),
+        },
+    },
 }
-STORY_BEATS = {
-    "animals": (
-        "The draft gives every animal the same outline. Find a detail that makes this one unmistakable.",
-        "The next page has room for just one close-up. Decide what evidence it needs.",
-        "One page is still blank. Find a final detail that changes how you’d draw the animals together.",
-        "The animal page now starts with a detail the reader can hunt for in the picture.",
-    ),
-    "performance": (
-        "The rehearsal has beautiful props and no opening cue. Look for something that could tell the audience when to pay attention.",
-        "The audience in the back row can’t make out the action. Find another way to suggest what’s happening.",
-        "The final cue has to land without an explanation. Choose one more piece of evidence for the stage.",
-        "The scene starts with a cue drawn from an object you investigated. The audience has something to watch or listen for.",
-    ),
-    "making": (
-        "The first page of the instructions just says ‘make it like this.’ Find a detail a maker could actually work from.",
-        "The workshop now has a prototype. Check which observation or claim is worth keeping in the instructions.",
-        "Someone else is about to try your instructions. Add one last clue they can check for themselves.",
-        "A new maker can start with a real detail from the collection and see exactly what to look for.",
-    ),
-    "travel": (
-        "The map starts with a confident label and almost no evidence. See which parts of the label can stay.",
-        "The trail has reached a fork. Decide what this object can tell you and which claims still need checking.",
-        "There’s room for one more signpost. Find a claim a visitor could follow back to its source.",
-        "The first signpost links directly to your evidence. A reader can follow the trail and check it for themselves.",
-    ),
-}
-PROFILES = {
-    "child": (
-        "Ari is making a fold-out book for a friend who can’t visit. The pages are blank. Help Ari",
-        "Pick a detail for Ari’s book.",
-        "Ari folds the pages together and tries them on a friend.",
-    ),
-    "teen": (
-        "Your friend Noor has promised a pop-up show and the doors open soon. The draft is a mess. Help Noor",
-        "Which clue should make the cut?",
-        "Noor runs the final rehearsal with the clues you chose.",
-    ),
-    "adult": (
-        "An editor called Sam has a gallery handout due today. The draft makes claims its editor can’t back up. Help Sam",
-        "Which claim could you defend in print?",
-        "Sam puts the evidence in order and sends the revised handout to the printer.",
-    ),
+
+MIDPOINT = {
+    "animals": "The book’s pages flutter when you bring a letter near. Find the next piece of the call.",
+    "performance": "One performer has spotted your letters and waved the others closer. The next object holds another part of the cue.",
+    "making": "A spark jumps inside the lantern when you bring a letter near. Find the next part of the spell.",
+    "travel": "Your letters leave a faint mark on the map. The route will only stay when you have the whole word.",
 }
 
 
@@ -88,18 +164,24 @@ class Adventure(Session):
     def __init__(self, interest, age, count):
         super().__init__(interest, highlights.age_group(age), count, "adventure")
         terms = highlights.words(interest)
-        # Prefer the more specific theme when a word fits multiple themes.
-        scores = {name: len(terms & highlights.words(" ".join(mission[0])))
-                  for name, mission in MISSIONS.items()}
-        theme = max(scores, key=scores.get) if any(scores.values()) else "making"
-        self.mission = MISSIONS[theme]
-        self.beats = STORY_BEATS[theme]
-        self.title, self.case = self.mission[1:3]
-        self.profile = PROFILES[self.age]
+        scores = {name: len(terms & highlights.words(mission["topics"])) for name, mission in MISSIONS.items()}
+        self.theme = max(scores, key=scores.get) if any(scores.values()) else "making"
+        self.mission = MISSIONS[self.theme]
+        self.title = self.mission["title"]
+        self.case = self.mission["objective"]
+        length = next(length for length in (3, 5, 8) if count <= length)
+        self.word, self.word_clue, self.payoff = self.mission["codes"][length]
+        letters = list(self.word)
+        Random(self.id).shuffle(letters)
+        if "".join(letters) == self.word:
+            letters = letters[1:] + letters[:1]
+        self.letters_at_stop = [letters[i::count] for i in range(count)]
         self.add(highlights.search(interest, len(highlights.RECORDS)))
         self.allowed = []
         self.target = None
+        self.hint_seen = False
         self.answers = {}
+        self.rewards = {}
         self.ending = None
 
     def choices(self):
@@ -112,94 +194,122 @@ class Adventure(Session):
         ))[:2]
 
     def start(self):
-        _, _, _, goal, _, hunt = self.mission
         self.target = self.choices()[0]
-        interest = f" Your interest in {self.interest} is your first lead." if self.interest else ""
         return {"session": self.id, "mode": self.mode, "title": self.title, "question": self.case,
-                "briefing": f"{self.profile[0]} {goal}. Look for {hunt}.{interest}",
+                "briefing": self.mission["briefing"][self.age],
                 "clue": self.clue(self.target), "exhibition": highlights.plan()}
 
     def clue(self, inventory):
-        clue = clue_for_app(self, inventory, highlights.RECORDS[inventory]["clue"])
-        # Send the card, without the research or puzzle solution, to the visitor.
-        clue["object"] = {k: clue["object"][k] for k in ("id", "name", "image_url", "place", "date")}
+        clue = clue_for_app(self, inventory, highlights.RECORDS[inventory]["trail_clue"])
+        # The artwork is an observation aid. The name and date can give a
+        # puzzle away, so save the object label for after the answer.
+        clue["object"] = {k: clue["object"][k] for k in ("id", "image_url")}
         return clue
 
     def follow(self, inventory):
         with self.lock:
             if self.ending or (inventory not in self.allowed and
-                                  (inventory != self.target or inventory in self.answers)):
+                               (inventory != self.target or inventory in self.answers)):
                 raise ValueError("Choose one of the offered leads.")
+            if inventory != self.target:
+                self.at = None
+                self.hint_seen = False
             self.target = inventory
             self.allowed = []
             return {"clue": self.clue(inventory)}
 
     def puzzle(self, inventory):
-        record = highlights.RECORDS[inventory]
-        question, options, field = record["puzzles"]["child" if self.age == "child" else "older"]
+        puzzle = highlights.RECORDS[inventory]["puzzles"]["child" if self.age == "child" else "older"]
         order = [0, 1, 2]
         Random(self.id + inventory).shuffle(order)
-        return {"question": question, "options": [options[i] for i in order],
-                "hint": record["facts"]["look"]["text"] if self.age != "adult" else None}, order.index(0), field
+        guess = {k: puzzle[k] for k in ("prompt", "question")}
+        guess["options"] = [puzzle["options"][i] for i in order]
+        return guess, order.index(0), puzzle
 
     def arrive(self, inventory):
         with self.lock:
             if inventory != self.target or inventory in self.answers or self.ending:
                 raise ValueError("Follow a lead to this object first.")
+            self.at = inventory
             guess, _, _ = self.puzzle(inventory)
-            beat = 0 if not self.visited else 2 if len(self.visited) + 1 == self.count else 1
-            return {"guess": guess, "scene": self.profile[1], "chapter": self.beats[beat], "choices": []}
+            if len(self.visited) + 1 == self.count:
+                chapter = self.mission["last"]
+            elif not self.visited:
+                chapter = self.mission["first"]
+            else:
+                chapter = MIDPOINT[self.theme]
+            return {"guess": guess, "chapter": chapter, "choices": []}
+
+    def hint(self, inventory):
+        with self.lock:
+            self.check_puzzle(inventory)
+            if inventory in self.answers:
+                raise ValueError("This clue is already collected.")
+            _, _, puzzle = self.puzzle(inventory)
+            self.hint_seen = True
+            return {"hint": puzzle["hint"]}
+
+    def check_puzzle(self, inventory):
+        if self.ending or inventory != self.target or inventory != self.at:
+            raise ValueError("Find this object before trying the puzzle.")
 
     def answer(self, inventory, choice):
         with self.lock:
             if inventory in self.answers:
                 return self.answers[inventory]
-            if self.ending or inventory != self.target:
-                raise ValueError("Follow a lead to this object first.")
+            self.check_puzzle(inventory)
             if choice is not None and (type(choice) is not int or not 0 <= choice <= 2):
-                raise ValueError("Choose an answer or look at the clue.")
-            _, correct, field = self.puzzle(inventory)
-            record = highlights.RECORDS[inventory]
-            self.visited.append(inventory)
-            is_last = len(self.visited) == self.count
-            self.allowed = [] if is_last else self.choices()
-            # Save the accepted response. Retrying a request cannot collect a stop twice.
+                raise ValueError("Choose an answer or ask for a hint.")
+            _, correct, puzzle = self.puzzle(inventory)
+            if choice is None and not self.hint_seen:
+                raise ValueError("Read the hint before revealing the answer.")
+            if choice is not None and choice != correct:
+                self.hint_seen = True
+                return {"hint": puzzle["hint"], "try_again": True}
+
+            field = puzzle["fact"]
+            extra = "detail" if field == "context" or (self.age == "child" and field == "look") else "context"
+            fields = ("origin", field, extra)
+            interests = highlights.words(self.interest)
             result = {"answer_index": correct,
-                      "evidence": [highlights.fact(inventory, field)],
-                      "deduction": self.reaction(record["token"], choice, correct),
-                      "choices": [lead_for_app(self, {"object": i, "text": highlights.RECORDS[i]["clue"]})
-                                  for i in self.allowed],
-                      "finale": [{"id": i, "name": self.pool[i]["name"],
-                                  "image_url": self.pool[i]["image_url"]} for i in self.visited] if is_last else [],
-                      "solved": choice == correct}
+                      "object": {k: self.pool[inventory][k] for k in ("id", "name", "image_url", "place", "date")},
+                      "facts": [highlights.fact_for_visitor(inventory, f, self.age, set() if f == field else interests)
+                                for f in fields],
+                      "letter_count": len(self.letters_at_stop[len(self.visited)])}
             self.answers[inventory] = result
             return result
 
-    def reaction(self, token, choice, correct):
-        if choice is None:
-            opening = "You check the source before deciding."
-        elif choice == correct:
-            opening = "Your clue checks out."
-        else:
-            opening = "The evidence gives you a reason to revise your choice."
-        line = {"child": f"Draw the {token} on Ari’s next page.",
-                "teen": f"Put the {token} into Noor’s rehearsal notes.",
-                "adult": f"Use the {token} as a concrete example in Sam’s handout."}[self.age]
-        return f"{opening} {line}"
+    def collect_letters(self, inventory):
+        with self.lock:
+            if inventory in self.rewards:
+                return self.rewards[inventory]
+            self.check_puzzle(inventory)
+            if inventory not in self.answers:
+                raise ValueError("Answer the object’s question before revealing the letter.")
 
-    def finish(self, feature):
+            letters = self.letters_at_stop[len(self.visited)]
+            self.visited.append(inventory)
+            is_last = len(self.visited) == self.count
+            self.allowed = [] if is_last else self.choices()
+            reward = {"letters": letters, "choices": [self.lead(i) for i in self.allowed],
+                      "final_word_clue": self.word_clue if is_last else None}
+            self.rewards[inventory] = reward
+            return reward
+
+    def lead(self, inventory):
+        choice = lead_for_app(self, {"object": inventory, "text": highlights.RECORDS[inventory]["trail_clue"]})
+        return {k: choice[k] for k in ("object", "text", "image_url", "where")}
+
+    def finish(self, word):
         with self.lock:
             if self.ending:
                 return self.ending
             if len(self.visited) != self.count:
                 raise ValueError("Collect a clue from each stop first.")
-            if feature not in self.answers:
-                raise ValueError("Choose a clue from your field notes.")
-            solved = sum(answer["solved"] for answer in self.answers.values())
-            closing = ("Every first choice held up against the evidence." if solved == self.count else
-                       "The revised clues stay in the final version, marked with the evidence that changed them.")
-            name = self.pool[feature]["name"]
-            self.ending = {"question": self.case, "narration": [
-                {"kind": "story", "text": f"{self.profile[2]} You chose {name} to open. {self.beats[3]} {closing}"},
-            ], "featured": self.answers[feature]["evidence"][0], "next_question": self.mission[4]}
+            if not isinstance(word, str) or len(word.strip()) != len(self.word):
+                raise ValueError("Use all your letters to make a word.")
+            if word.strip().upper() != self.word:
+                return {"solved": False, "hint": f"Try starting with {self.word[0]}."}
+            self.ending = {"solved": True, "word": self.word, "question": self.case,
+                           "narration": [{"kind": "story", "text": self.payoff}]}
             return self.ending

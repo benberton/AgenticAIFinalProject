@@ -30,7 +30,7 @@ function freshState(prefs = { mode: "guide", length: "short", age: "adult", inte
     notes: [],                  // [{object, evidence}] for each object found
     visited: new Set(),         // rooms the visitor found an object in
     guessed: null,              // the option the visitor picked at this object
-    unlocked: false,            // evidence shown (after a guess, or skipped)
+    unlocked: false,            // the puzzle is solved or the visitor revealed the answer
     ending: null,
     rating: 0,
     retry: null,
@@ -40,11 +40,13 @@ function freshState(prefs = { mode: "guide", length: "short", age: "adult", inte
       messages: [],             // {kind: you | guide | pending | failed | pick, ...}
       lastAnswer: -1,           // index of the newest guide answer (its buttons stay active)
       seen: 0, interests: [], room: null, busy: false, retry: null, nexts: {},
+      focus: null, followUp: null,
     },
   };
 }
 
 let state = freshState();
+let settings = null;
 
 // ---------------------------------------------------------------- the guide
 
@@ -87,6 +89,8 @@ async function toGuide(request, you, waiting = "Thinking") {
     }
     for (const n of reply.next) g.nexts[n.id] = n;
     if (reply.at) { g.room = reply.at.room; state.visited.add(reply.at.room); }
+    if (g.focus !== reply.focus) g.followUp = null;
+    g.focus = reply.focus;
     g.seen = reply.seen;
     g.interests = reply.interests;
     g.messages.push({ kind: "guide", reply });
@@ -105,6 +109,32 @@ function startGuide() {
 function ask(text) {
   if (!text || !state.guide.session || state.guide.busy) return;
   toGuide(() => api.guideMessage(state.guide.session, { text }), text);
+}
+
+async function askFollowUp(question) {
+  const g = state.guide;
+  if (!g.session || !g.focus || g.busy) return;
+  const followUp = { question, pending: true };
+  g.followUp = followUp;
+  updateFollowUp(g);
+  try {
+    const reply = await api.guideFollowUp(g.session, g.focus, question);
+    followUp.answer = reply.answer;
+  } catch {
+    followUp.error = true;
+  }
+  followUp.pending = false;
+  if (state.guide === g && g.followUp === followUp) updateFollowUp(g, true);
+}
+
+function updateFollowUp(g, scroll = false) {
+  const panel = app.querySelector("#guide-follow-up");
+  if (!panel) return;
+  panel.innerHTML = views.guideFollowUp(g.followUp);
+  for (const button of app.querySelectorAll('[data-action="guide-follow-up"]')) {
+    button.setAttribute("aria-pressed", String(button.dataset.arg === g.followUp.question));
+  }
+  if (scroll) panel.scrollIntoView({ block: "nearest" });
 }
 
 function atObject(id) {
@@ -139,17 +169,12 @@ async function findByName(query) {
   sheet.querySelector("input[name=query]")?.focus();
 }
 
-/** Draws the conversation and brings the newest message into view. Its photos load after
- *  the scroll and push it down, so it is brought back into view as each one arrives. */
+/** Draws a full chat turn. The object card stays mounted during the quick questions. */
 function renderGuide() {
+  if (settings) return;
   render();
   const newest = app.querySelector(".chat > :last-child");
-  if (!newest) return;
-  const show = () => newest.scrollIntoView({ block: "start" });
-  show();
-  for (const img of newest.querySelectorAll("img")) {
-    if (!img.complete) img.addEventListener("load", show, { once: true });
-  }
+  newest?.scrollIntoView({ block: state.guide.busy ? "nearest" : "start" });
 }
 
 // ---------------------------------------------------------------- server calls
@@ -175,7 +200,7 @@ async function call(message, again, request, apply) {
     console.error(error);
     state.step = { kind: "failed", message: FAILED };
   }
-  render();
+  if (!settings) render();
 }
 
 // ---------------------------------------------------------------- actions
@@ -218,59 +243,92 @@ function follow(objectID) {
     r => showClue(r.clue));
 }
 
-function solve(feature) {
-  call("Putting your clues together", () => solve(feature),
-    () => api.end(state.session, feature),
-    ending => {
-      state.ending = ending;
-      state.screen = "end";
-    });
+function startWordPuzzle() {
+  const letters = state.notes.flatMap(note => note.letters);
+  state.step = { kind: "word", letters, selected: [], clue: state.step.visit.final_word_clue };
+  render();
 }
 
-function goHome() {
-  state = freshState();
+function solve(step) {
+  const word = step.selected.map(index => step.letters[index]).join("");
+  call("Trying your word", () => solve(step), () => api.end(state.session, word), result => {
+    if (result.solved) {
+      state.ending = result;
+      state.screen = "end";
+    } else {
+      state.step = { ...step, feedback: result.hint };
+    }
+  });
+}
+
+function openSettings() {
+  settings = { ...state.prefs };
+  render();
+}
+
+function closeSettings() {
+  settings = null;
   render();
 }
 
 /** What each data-action button does. `arg` is its data-arg. */
 const ACTIONS = {
-  setup: () => { state.screen = "setup"; render(); },
-  home: goHome,
-  leave: () => {
-    const question = state.screen === "guide" ? "Leave the guide?" : "Leave the adventure? Your clues will be lost.";
-    if (confirm(question)) goHome();
+  setup: openSettings,
+  "close-settings": closeSettings,
+  "new-visit": () => {
+    state = freshState(state.prefs);
+    openSettings();
   },
   at: atObject,
-  "ask-prompt": ask,
+  "guide-follow-up": askFollowUp,
   way: id => openSheet("The way", views.waySheet(state, state.guide.nexts[id])),
   "guide-map": () => openSheet("Floor plan", views.guideMapSheet(state)),
   "guide-retry": () => state.guide.retry?.(),
   find: () => findByName(""),
   retry: () => state.retry?.(),
   suggest: word => {
-    state.prefs.interest = word;
+    settings.interest = word;
     document.getElementById("interest").value = word;
   },
   search: () => { showClue(state.firstClue); render(); },
   found: foundIt,
   follow,
-  solve,
+  "final-word": startWordPuzzle,
+  "word-letter": index => {
+    state.step.selected.push(Number(index));
+    render();
+    app.querySelector('[data-action="word-letter"]:not(:disabled), [data-action="solve-word"]:not(:disabled)')?.focus();
+  },
+  "word-undo": () => { state.step.selected.pop(); render(); },
+  "word-clear": () => { state.step.selected = []; render(); },
+  "solve-word": () => solve(state.step),
   guess: index => reveal(state.step, Number(index)),
-  skip: () => reveal(state.step, null),
+  hint: () => showHint(state.step),
+  answer: () => reveal(state.step, null),
+  "collect-letters": () => collectLetters(state.step),
   rate: n => { state.rating = Number(n); render(); },
   map: () => openSheet("Floor plan", views.mapSheet(state)),
   notes: () => openSheet("Field notes", views.notesSheet(state)),
   expand: (url, button) => openViewer(url, button.querySelector("img")?.alt || "The whole object"),
 };
 
+function showHint(step) {
+  call("Finding a hint", () => showHint(step),
+    () => api.hint(state.session, step.object.id),
+    result => { state.step = { ...step, ...result }; });
+}
+
 function reveal(step, choice) {
   call("Checking the evidence", () => reveal(step, choice),
     () => api.answer(state.session, step.object.id, choice),
     result => {
+      if (result.try_again) {
+        state.step = { ...step, hint: result.hint, wrong: [...(step.wrong || []), choice] };
+        return;
+      }
       state.guessed = choice;
       state.unlocked = true;
-      state.notes.push({ object: step.object, evidence: result.evidence });
-      state.step = { ...step, visit: {
+      state.step = { ...step, object: result.object, visit: {
         ...step.visit,
         ...result,
         guess: { ...step.visit.guess, answer_index: result.answer_index },
@@ -278,17 +336,27 @@ function reveal(step, choice) {
     });
 }
 
+function collectLetters(step) {
+  call("Revealing your letters", () => collectLetters(step),
+    () => api.collectLetters(state.session, step.object.id),
+    reward => {
+      state.notes.push({ object: step.object, facts: step.visit.facts, letters: reward.letters });
+      state.step = { ...step, visit: { ...step.visit, ...reward } };
+    });
+}
+
 // ---------------------------------------------------------------- rendering
 
-const SCREENS = { welcome: views.welcome, setup: views.setup, story: views.story, end: views.ending, guide: views.guide };
+const SCREENS = { welcome: views.welcome, story: views.story, end: views.ending, guide: views.guide };
 let shown = "";
 
 function render() {
-  app.innerHTML = SCREENS[state.screen](state);
+  const screen = settings ? "setup" : state.screen;
+  app.innerHTML = settings ? views.setup(settings, state.screen !== "welcome") : SCREENS[screen](state);
   // A new screen or step starts at the top, with focus on its heading for screen readers.
   // Re-rendering the same step (a guess, a star) keeps the place.
   const step = state.step;
-  const key = `${state.screen}/${step?.kind}/${step?.clue?.object.id ?? step?.object?.id ?? ""}`;
+  const key = settings ? screen : `${screen}/${step?.kind}/${step?.clue?.object.id ?? step?.object?.id ?? ""}`;
   if (key !== shown) {
     window.scrollTo(0, 0);
     if (shown) app.querySelector("h1")?.focus({ preventScroll: true });
@@ -323,22 +391,22 @@ app.addEventListener("change", event => {
     event.target.value = "";
     return;
   }
-  if (event.target.type !== "radio") return;
-  state.prefs[event.target.name] = event.target.value;
-  if (event.target.name === "mode") {
-    render();
-    app.querySelector(`input[name=mode][value=${state.prefs.mode}]`).focus();
-  }
+  if (settings && event.target.type === "radio") settings[event.target.name] = event.target.value;
 });
 
 app.addEventListener("input", event => {
-  if (event.target.id === "interest") state.prefs.interest = event.target.value;
+  if (settings && event.target.id === "interest") settings.interest = event.target.value;
 });
 
 app.addEventListener("submit", event => {
   event.preventDefault();
   if (event.target.dataset.form === "ask") return ask(event.target.elements.text.value.trim());
-  if (state.prefs.mode === "guide") startGuide();
+  if (!settings || event.target.dataset.form !== "setup") return;
+  const prefs = settings;
+  settings = null;
+  if (state.screen !== "welcome" && Object.keys(prefs).every(key => prefs[key] === state.prefs[key])) return render();
+  state = freshState(prefs);
+  if (prefs.mode === "guide") startGuide();
   else beginStory();
 });
 

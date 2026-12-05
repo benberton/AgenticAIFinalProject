@@ -24,26 +24,21 @@ const SUGGESTIONS = ["Animals", "Masks", "Dragons", "Music", "Making things", "T
 export const objectCount = state => LENGTHS.find(l => l.id === state.prefs.length).count;
 
 const WORDS = {
-  guide: {
-    about: "What are you interested in? (optional)", open: "Start the guide",
-  },
   adventure: {
-    about: "What should your adventure follow? (optional)", open: "Start the adventure",
-    leave: "Leave adventure", notes: "Field notes", found: "clues collected", fresh: "Your mission",
-    thread: "The question", begin: "Follow the first clue",
-    how: ["Follow the map to an object", "Look closely and decide what the evidence shows", "Choose which lead to follow next"],
-    after: n => `After ${n} clues you can see how your mission ends`,
-    find: (n, t) => `Find object ${n} of ${t}`, here: "I found it", evidence: "What the clue tells you",
+    notes: "Field notes", found: "clues collected", fresh: "Your mission",
+    thread: "Your goal", begin: "Follow the first clue",
+    how: ["Follow the map to an object", "Solve its clue to collect letters", "Use all your letters to spell the word that completes your mission"],
+    after: n => `You’ll collect letters at ${n} stops. They may arrive out of order.`,
+    find: (n, t) => `Find object ${n} of ${t}`, here: "I found it",
     next: "Where will you investigate next?", done: "Mission complete",
-    answer: "How it turned out", collected: "Your field notes", open_end: "One more thing to wonder about",
+    answer: "How it turned out", collected: "Your field notes",
     rate: "How did you like this adventure?", again: "New visit",
     empty: "Your clues will appear here as you collect them.",
   },
 };
-export const words = state => WORDS[state.prefs.mode] || WORDS.guide;
+export const words = state => WORDS[state.prefs.mode];
 
 const ICONS = {
-  close: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'),
   map: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>'),
   notes: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h7"/></svg>'),
   expand: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'),
@@ -56,6 +51,7 @@ const ICONS = {
 const logo = (extra = "") => html`<span class="logo ${extra}" role="img" aria-label="Museum Rietberg"></span>`;
 const thumb = url => url ? html`<img class="thumb" src="${imageUrl(url)}" alt="" loading="lazy">` : html`<span class="thumb"></span>`;
 const action = (label, name) => html`<div class="action"><button class="btn" data-action="${name}">${label}</button></div>`;
+const settingsButton = () => html`<button class="link back" data-action="setup">${ICONS.back} Settings</button>`;
 
 /** A museum photo. Tapping it opens the whole photo full screen. */
 const photo = (url, alt, kind = "") => html`
@@ -85,9 +81,7 @@ export function welcome() {
     </div>`;
 }
 
-export function setup(state) {
-  const p = state.prefs;
-  const w = words(state);
+export function setup(p, visiting) {
   const group = (legend, name, items, detail) => html`
     <fieldset>
       <legend class="headline">${legend}</legend>
@@ -102,20 +96,21 @@ export function setup(state) {
   return html`
     <div class="col">
       <div class="topbar">
-        <button class="link back" data-action="home">${ICONS.back} Back</button>
+        <button class="link back" data-action="close-settings">${ICONS.back} ${visiting ? "Back to visit" : "Back"}</button>
         ${logo("small")}
       </div>
       <form class="stack setup" data-form="setup">
         <h1 class="title" tabindex="-1">Your visit</h1>
         ${group("How do you want to explore?", "mode", MODES, o => o.detail)}
-        ${p.mode === "guide" ? "" : group("How much time do you have?", "length", LENGTHS, o => `${o.count} objects`)}
+        ${group("How much time do you have?", "length", LENGTHS, o => `${o.count} planned stops`)}
         ${group("Who is visiting?", "age", AGES, o => o.detail)}
         <div>
-          <label class="headline" for="interest">${w.about}</label>
+          <label class="headline" for="interest">What are you interested in? (optional)</label>
           <input id="interest" name="interest" class="input" placeholder="e.g. animals, masks, music" value="${p.interest}" autocomplete="off">
           <div class="chips">${SUGGESTIONS.map(w => html`<button type="button" class="chip" data-action="suggest" data-arg="${w}">${w}</button>`)}</div>
         </div>
-        <div class="action"><button class="btn" type="submit">${w.open}</button></div>
+        ${visiting ? html`<p class="small muted">Changing your settings starts a new visit.</p>` : ""}
+        <div class="action"><button class="btn" type="submit">${visiting ? "Apply settings" : "Start visit"}</button></div>
       </form>
     </div>`;
 }
@@ -132,7 +127,7 @@ export function story(state) {
   return html`
     <header class="storyhead">
       <div class="col row">
-        <div class="side"><button class="icon-btn" data-action="leave" aria-label="${w.leave}">${ICONS.close}</button></div>
+        <div class="side">${settingsButton()}</div>
         <div class="mid">
           <div class="casetitle">${state.theCase?.title || w.fresh}</div>
           <div class="caption muted count">${found} of ${total} ${w.found}</div>
@@ -158,6 +153,8 @@ function step(state) {
       return briefing(state);
     case "find":
       return find(state, s.clue);
+    case "word":
+      return wordPuzzle(s);
     default:
       return atObject(state, s.object, s.visit);
   }
@@ -169,8 +166,10 @@ function briefing(state) {
   return html`
     <div class="stack page">
       <div><div class="small muted">${w.fresh}</div><h1 class="title" tabindex="-1">${c.title}</h1></div>
+      <div class="stack">
+        ${c.briefing.split("\n\n").map(paragraph => html`<p class="body-serif">${paragraph}</p>`)}
+      </div>
       ${questionCard(c.question, w.thread)}
-      <p class="body-serif">${c.briefing}</p>
       <div>
         <h2 class="headline">How it works</h2>
         <ol class="steps">
@@ -209,56 +208,62 @@ function find(state, clue) {
 }
 
 function atObject(state, o, visit) {
-  const meta = [o.place, tidyDate(o.date)].filter(Boolean).join(" · ");
+  const meta = tidyDate(o.date);
   return html`
     <div class="stack page">
       <div>
-        ${o.image_url ? photo(o.image_url, o.name, "large") : ""}
-        <h1 class="h2" tabindex="-1">${o.name}</h1>
-        <div class="small muted">${meta}</div>
+        ${o.image_url ? photo(o.image_url, o.name || "Object at this stop", "large") : ""}
+        <h1 class="h2" tabindex="-1">${o.name || "Look closely"}</h1>
+        ${meta ? html`<div class="small muted">${meta}</div>` : ""}
       </div>
       ${visit.chapter ? html`<p class="body-serif">${visit.chapter}</p>` : ""}
-      ${visit.guess ? guess(state, visit.guess, visit.scene) : ""}
-      ${state.unlocked ? evidence(state, visit) : ""}
+      ${visit.guess ? guess(state, visit.guess) : ""}
+      ${state.unlocked ? solvedStop(state, visit) : ""}
     </div>`;
 }
 
-/** The client's question at this object. The visitor guesses first; any answer reveals the
- *  evidence, and the right answer is marked. */
-function guess(state, g, scene) {
+function guess(state, g) {
   const done = state.unlocked;
+  const { hint, wrong = [] } = state.step;
   const options = g.options.map((option, i) => {
-    if (!done) return html`<button class="btn-line" data-action="guess" data-arg="${i}">${option}</button>`;
+    if (!done && !wrong.includes(i)) return html`<button class="btn-line" data-action="guess" data-arg="${i}">${option}</button>`;
     const right = i === g.answer_index;
-    const chosen = i === state.guessed;
+    const chosen = wrong.includes(i);
     return html`
       <div class="opt-done ${right ? "right" : chosen ? "wrong" : ""}">
         <span class="mark" aria-hidden="true">${right ? "✓" : chosen ? "✕" : ""}</span>
-        <span>${option}</span>${right ? html`<span class="sr-only">, the right answer</span>` : chosen ? html`<span class="sr-only">, your guess</span>` : ""}
+        <span>${option}</span>${right ? html`<span class="sr-only">, the right answer</span>` : chosen ? html`<span class="sr-only">, incorrect</span>` : ""}
       </div>`;
   });
-  let after = "";
-  if (!done) after = html`<div class="skip"><button class="link" data-action="skip">Show me the clue</button></div>`;
-  else if (state.guessed != null) {
-    after = html`<p class="verdict" role="status">${state.guessed === g.answer_index ? "Your choice matches the evidence." : "See what the evidence changes."}</p>`;
-  }
   return html`
     <section id="guess">
-      <div class="small muted strong">${scene || "Study the clue"}</div>
+      ${!done ? html`<p class="small muted">${g.prompt}</p>` : ""}
       <p class="h3">${g.question}</p>
+      ${!done && hint ? html`<p role="status" class="verdict">${wrong.length ? "Try again. " : ""}<b>Hint</b> ${hint}</p>` : ""}
       <div class="list">${options}</div>
-      ${!done && g.hint ? html`<details class="small muted"><summary>Look for a hint</summary><p>${g.hint}</p></details>` : ""}
-      ${after}
+      ${done
+        ? html`<p class="verdict" role="status">${state.guessed == null ? "Here’s what to look for." : "You found the clue."}</p>`
+        : html`<div class="skip">${hint
+          ? html`<button class="link" data-action="answer">Reveal the answer</button>`
+          : html`<button class="link" data-action="hint">Get a hint</button>`}</div>`}
     </section>`;
 }
 
-function evidence(state, visit) {
+function solvedStop(state, visit) {
   const w = words(state);
+  const letterLabel = visit.letter_count === 1 ? "letter" : "letters";
+  const sources = new Map(visit.facts.map(fact => [fact.url || fact.source, fact]));
   return html`
     <section class="stack">
-      ${visit.evidence.map(e => html`
-        <div class="evidence"><div class="label">${w.evidence}</div><p>${e.text}</p>${factSource(e)}</div>`)}
-      <p class="body-serif">${visit.deduction}</p>
+      <h2 class="headline">About this object</h2>
+      <div class="evidence">
+        ${visit.facts.map(fact => html`<p>${fact.text}</p>`)}
+        ${Array.from(sources.values(), factSource)}
+      </div>
+      ${visit.letters ? html`<div class="quote" role="status">
+        <div class="label">Your secret ${letterLabel}</div>
+        <p class="question">${visit.letters.join(" · ")}</p>
+      </div>` : action(`Reveal my ${letterLabel}`, "collect-letters")}
     </section>
     ${visit.choices.length ? html`
       <section>
@@ -270,16 +275,34 @@ function evidence(state, visit) {
             <span class="chev" aria-hidden="true">›</span>
           </button>`)}</div>
       </section>` : ""}
-    ${visit.finale?.length ? html`
-      <section>
-        <h2 class="headline">Which clue should open your final version?</h2>
-        <div class="list">${visit.finale.map(o => html`
-          <button class="lead" data-action="solve" data-arg="${o.id}">
-            ${thumb(o.image_url)}
-            <span class="strong">${o.name}</span>
-            <span class="chev" aria-hidden="true">›</span>
-          </button>`)}</div>
-      </section>` : ""}`;
+    ${visit.final_word_clue ? action("Solve the final word", "final-word") : ""}`;
+}
+
+function wordPuzzle(puzzle) {
+  const { letters, selected, clue, feedback } = puzzle;
+  const word = selected.map(index => letters[index]).join("");
+  const disabled = condition => condition ? raw("disabled") : "";
+  return html`
+    <section class="stack page">
+      <h1 class="title" tabindex="-1">Spell the final word</h1>
+      ${questionCard(clue, "Final clue")}
+      <p class="small muted">Tap your ${letters.length} letters in the order you want to use them.</p>
+      <div class="chips" role="group" aria-label="Collected letters">
+        ${letters.map((letter, i) => html`
+          <button type="button" class="btn-line" data-action="word-letter" data-arg="${i}"
+            ${disabled(selected.includes(i))}>${letter}</button>`)}
+      </div>
+      <div class="quote" aria-live="polite">
+        <div class="label">Your word</div>
+        <p class="question">${word || "Pick your first letter"}</p>
+      </div>
+      ${feedback ? html`<p class="verdict" role="status">That word didn’t work. ${feedback}</p>` : ""}
+      <div class="row-buttons">
+        <button type="button" class="btn-line" data-action="word-undo" ${disabled(!selected.length)}>Undo</button>
+        <button type="button" class="btn-line" data-action="word-clear" ${disabled(!selected.length)}>Clear</button>
+        <button type="button" class="btn" data-action="solve-word" ${disabled(selected.length !== letters.length)}>Try word</button>
+      </div>
+    </section>`;
 }
 
 // ---------------------------------------------------------------- the end
@@ -292,19 +315,17 @@ export function ending(state) {
     html`${i ? " " : ""}${s.kind === "fact" ? html`<span class="fact">${s.text}</span>` : s.text}`);
   return html`
     <div class="col stack page">
+      <div>${settingsButton()}</div>
       <div><div class="small muted">${w.done}</div><h1 class="title" tabindex="-1">${state.theCase.title}</h1></div>
-      ${questionCard(state.theCase.question, w.thread)}
       <section>
         <h2 class="headline">${w.answer}</h2>
+        <p class="small muted">You solved the word <strong>${e.word}</strong>.</p>
         <p class="body-serif">${narration}</p>
-        ${e.featured ? html`<div class="evidence"><div class="label">Your featured clue</div>
-          <p>${e.featured.text}</p>${factSource(e.featured)}</div>` : ""}
       </section>
       <section>
         <h2 class="headline">${w.collected}</h2>
         ${notesList(state)}
       </section>
-      ${e.next_question ? questionCard(e.next_question, w.open_end) : ""}
       <section>
         <h2 class="headline">Keep exploring</h2>
         ${x.still_to_discover.length ? html`
@@ -323,7 +344,7 @@ export function ending(state) {
         <div class="stars">${[1, 2, 3, 4, 5].map(n => html`
           <button class="${n <= state.rating ? "on" : ""}" data-action="rate" data-arg="${n}" aria-label="${n} star${n > 1 ? "s" : ""}" aria-pressed="${n <= state.rating}">${n <= state.rating ? "★" : "☆"}</button>`)}</div>
       </section>
-      ${action(w.again, "home")}
+      ${action(w.again, "new-visit")}
     </div>`;
 }
 
@@ -331,7 +352,8 @@ export function notesList(state) {
   return state.notes.map((n, i) => html`
     <div class="note">
       <div class="item">${thumb(n.object.image_url)}<div><div class="caption muted">Object ${i + 1}</div><div class="serif strong">${n.object.name}</div></div></div>
-      ${n.evidence.map(e => html`<p class="note-ev">${e.text}</p>`)}
+      ${n.facts.map(fact => html`<p class="note-ev">${fact.text}</p>`)}
+      <p class="note-ev">${n.letters.length === 1 ? "Letter" : "Letters"} <strong>${n.letters.join(" · ")}</strong></p>
     </div>`);
 }
 
@@ -380,10 +402,11 @@ export function guide(state) {
   return html`
     <header class="storyhead">
       <div class="col row">
-        <div class="side"><button class="icon-btn" data-action="leave" aria-label="Leave the guide">${ICONS.close}</button></div>
+        <div class="side">${settingsButton()}</div>
         <div class="mid">
           <div class="casetitle">Your guide</div>
-          <div class="caption muted count">${g.seen} seen${g.interests.length ? ` · ${g.interests.slice(0, 3).join(", ")}` : ""}</div>
+          <div class="caption muted count">${g.seen < objectCount(state)
+            ? `${g.seen} of ${objectCount(state)} planned stops` : `${g.seen} stops seen`}${g.interests.length ? ` · ${g.interests.slice(0, 3).join(", ")}` : ""}</div>
         </div>
         <div class="side end">
           <button class="icon-btn" data-action="guide-map" aria-label="Floor plan" ${g.plan ? "" : raw("disabled")}>${ICONS.map}</button>
@@ -425,7 +448,7 @@ function message(m, i, g) {
           <p class="caption muted">The photo is sent once to the AI to recognise the object, and isn't stored.</p>
         </div>`;
     default:
-      return guideAnswer(m.reply, i === g.lastAnswer);
+      return guideAnswer(m.reply, i === g.lastAnswer, g);
   }
 }
 
@@ -435,7 +458,15 @@ function factSource(fact) {
     : fact.source}</div>`;
 }
 
-function guideAnswer(r, latest) {
+export function guideFollowUp(followUp) {
+  if (!followUp) return "";
+  if (followUp.pending) return html`<p class="small muted">Getting your answer…</p>`;
+  if (followUp.error) return html`<p class="small">The answer didn’t load. Tap the question to try again.</p>`;
+  return html`${followUp.answer.map(fact => html`
+    <div class="evidence"><p>${fact.text}</p>${factSource(fact)}</div>`)}`;
+}
+
+function guideAnswer(r, latest, guideState) {
   const at = r.at;
   return html`
     <div class="msg guide" ${latest ? raw('id="latest"') : ""}>
@@ -449,7 +480,12 @@ function guideAnswer(r, latest) {
         ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div><p>${s.text}</p>${factSource(s)}</div>`
         : html`<p class="body-serif">${s.text}</p>`)}</div>
       ${latest && r.questions?.length ? html`
-        <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}</div>` : ""}
+        <div class="guide-follow-ups">
+          <div class="chips" role="group" aria-label="Ask about this object">${r.questions.map(q => html`
+            <button type="button" class="chip" data-action="guide-follow-up" data-arg="${q.id}"
+              aria-pressed="${q.id === guideState.followUp?.question}" ${guideState.busy ? raw("disabled") : ""}>${q.label}</button>`)}</div>
+          <div id="guide-follow-up" aria-live="polite" aria-atomic="true">${guideFollowUp(guideState.followUp)}</div>
+        </div>` : ""}
       ${r.next.length ? html`
         <div class="nexts">
           <h3 class="subhead">Where to go next</h3>

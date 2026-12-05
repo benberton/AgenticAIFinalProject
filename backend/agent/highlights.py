@@ -45,6 +45,25 @@ def fact(inventory, field):
     return {"kind": "fact", "source": source, "url": url, "label": FACT_LABELS[field]} | specific
 
 
+def fact_for_visitor(inventory, field, age, interests):
+    """Keep the source and use the catalogue’s age or interest wording when available."""
+    guide = RECORDS[inventory]["guide"]
+    if field == "origin":
+        return fact(inventory, "catalogue") | {"text": guide["origin"], "label": "Where it’s from"}
+
+    source_fact = fact(inventory, field)
+    versions = guide.get(field, {})
+    variants = versions.get("alternatives", [])
+    if variants:
+        def relevance(variant):
+            return len(interests & words(" ".join(variant["topics"])))
+
+        best = max(variants, key=relevance)
+        if relevance(best):
+            versions = best
+    return source_fact | {"text": versions.get(age, source_fact["text"])}
+
+
 def object_data(inventory):
     record = RECORDS[inventory]
     obj = {key: record[key] for key in ("name", "place", "date", "kind", "culture", "image_url", "aliases")}

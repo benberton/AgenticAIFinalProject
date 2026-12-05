@@ -20,20 +20,28 @@ export const start = ({ interest, age, count, mode }) => post("/story/start", { 
 /** At an object: the scene and the question to investigate. */
 export const arrive = (session, object, isLast) => post("/story/arrive", { session, object, is_last: isLast });
 
-/** Lock in a choice (or ask to see the clue) and reveal the evidence and next leads. */
+/** A closer look before committing to an answer. */
+export const hint = (session, object) => post("/story/hint", { session, object });
+
+/** Check a guess, or reveal the answer after a hint. */
 export const answer = (session, object, choice) => post("/story/answer", { session, object, choice });
+
+/** Reveal the stop’s letter reward and open the next leads. */
+export const collectLetters = (session, object) => post("/story/collect", { session, object });
 
 /** The clue for the lead the visitor picked. */
 export const clue = (session, object) => post("/story/clue", { session, object });
 
-/** The solution, a question to keep thinking about, and what to see next. */
-export const end = (session, feature) => post("/story/end", { session, feature });
+/** Check the final word and open the ending when it is right. */
+export const end = (session, word) => post("/story/end", { session, word });
 
 /** The guide: a session, the greeting and first suggestions. */
 export const guideStart = ({ age, interest }) => post("/guide/start", { age, interest });
 
 /** Something the visitor says, or the object they are at (or both). */
 export const guideMessage = (session, { text, at }) => post("/guide/message", { session, text, at });
+
+export const guideFollowUp = (session, object, question) => post("/guide/follow-up", { session, object, question });
 
 /** Objects on display matching a name or inventory number. */
 export const find = query => post("/object/find", { query });

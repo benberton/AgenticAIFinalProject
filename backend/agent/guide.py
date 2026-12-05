@@ -76,6 +76,11 @@ def message(s, text, at, opening=False):
 
     if answer:
         segments = render(s, answer["answer"])
+        fields = tuple(highlights.FACT_LABELS)
+        for index, segment in enumerate(answer["answer"]):
+            inventory, _, number = str(segment.get("fact", "")).partition("#")
+            if inventory in highlights.RECORDS:
+                segments[index] = guide_fact(s, inventory, fields[int(number) - 1])
         s.interests = [str(i).strip() for i in answer.get("interests") or s.interests][:5]
         nexts = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("next") or []]
     else:
@@ -86,7 +91,7 @@ def message(s, text, at, opening=False):
                   *(f"[suggested {n['object']}: {s.pool[n['object']]['name']}]" for n in nexts)]
     return {"answer": segments, "at": card(s, s.pool[s.at]) if at else None,
             "next": [next_card(s, n, here) for n in nexts], "interests": s.interests,
-            "questions": follow_ups(s.age) if s.focus else [],
+            "focus": s.focus, "questions": follow_ups(s.age) if s.focus else [],
             "seen": len(s.visited)} | ({"agent": agent.info(log)} if log else {})
 
 
@@ -134,7 +139,7 @@ def check_reply(s, answer, need_fact, visitor_said=""):
 
 
 QUESTIONS = {
-    "child": {"What can I spot?": "look", "Where is it from?": "catalogue", "Tell me a fun detail": "detail"},
+    "child": {"What can I spot?": "look", "Where is it from?": "origin", "Tell me a fun detail": "detail"},
     "teen": {"What should I notice?": "look", "What's the backstory?": "context", "Surprise me": "detail"},
     "adult": {"What's the historical context?": "context", "Where and when was it made?": "catalogue",
               "What detail is easy to miss?": "detail"},
@@ -142,7 +147,15 @@ QUESTIONS = {
 
 
 def follow_ups(age):
-    return list(QUESTIONS[age])
+    return [{"id": field, "label": label} for label, field in QUESTIONS[age].items()]
+
+
+def follow_up(s, inventory, field):
+    if not isinstance(field, str) or field not in QUESTIONS[s.age].values():
+        raise ValueError("Choose one of the guide’s questions.")
+    if inventory != s.focus or inventory not in highlights.RECORDS:
+        raise ValueError("Choose an object before asking a follow-up.")
+    return {"answer": [guide_fact(s, inventory, field)]}
 
 
 def question_field(text):
@@ -167,7 +180,7 @@ def curated_answer(s, text, current, candidates, opening):
                 s.focus = matches[0]["id"]
                 current = matches[0]
         if current:
-            segments = object_answer(s.age, current, text)
+            segments = object_answer(s, current, text)
         else:
             segments = [{"kind": "story", "text": "Try asking about a named object, or choose one of these stops."}]
     nexts = [{"object": c["inventory"], "why": highlights.RECORDS[c["inventory"]]["clue"]}
@@ -175,11 +188,21 @@ def curated_answer(s, text, current, candidates, opening):
     return segments, nexts
 
 
-def object_answer(age, current, text):
+def visitor_topics(s):
+    return highlights.words(" ".join(s.interests))
+
+
+def guide_fact(s, inventory, field):
+    return highlights.fact_for_visitor(inventory, field, s.age, visitor_topics(s))
+
+
+def object_answer(s, current, text):
     field = question_field(text)
     if text and not field:
         low = text.casefold()
-        if any(word in low for word in ("where", "when", "material", "made of", "who made", "how old")):
+        if "where" in low and "when" not in low:
+            field = "origin"
+        elif any(word in low for word in ("when", "material", "made of", "who made", "how old")):
             field = "catalogue"
         elif any(word in low for word in ("spot", "look", "see", "show")):
             field = "look"
@@ -188,9 +211,19 @@ def object_answer(age, current, text):
         elif any(word in low for word in ("why", "histor", "used", "use ", "mean", "context", "what is")):
             field = "context"
     defaults = {"child": ("look", "detail"), "teen": ("look", "context"), "adult": ("context", "detail")}
-    fields = (field,) if field else defaults[age]
-    intro = [{"kind": "story", "text": current["name"]}] if text else []
-    return intro + [highlights.fact(current["id"], name) for name in fields]
+    inventory = current["id"]
+    fields = defaults[s.age]
+    if field:
+        fields = (field,)
+    elif not text:
+        metadata = highlights.RECORDS[inventory]["guide"]
+        interest = visitor_topics(s)
+        lead = fields[0]
+        follow = max((name for name in ("detail", "context", "look") if name != lead),
+                     key=lambda name: (len(interest & highlights.words(" ".join(metadata[name]["topics"]))),
+                                       name == fields[1]))
+        fields = (lead, follow)
+    return [guide_fact(s, inventory, name) for name in fields]
 
 
 def card(s, o):
