@@ -24,7 +24,8 @@ code checks everything it writes before the visitor sees it.
    | `search_collection` | searches the collection by meaning |
    | `find_nearby` | unseen objects near the visitor for a topic |
    | `background_search` | reads a Wikipedia page, at most 2 searches per answer |
-4. **Code checks the answer** and sends any errors back to the model to fix:
+4. **Code checks the answer** and sends any errors back to the model to fix (a reply with a bracket
+   left open is repaired by code instead; one that still isn't JSON gets one strict-JSON retry):
    - museum facts only as ids of facts it was given; the app shows the exact database text there,
      so the model can't misquote the museum;
    - its own sentences have no years or sizes, name only rooms of objects it was given, and no clichés;
