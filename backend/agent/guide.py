@@ -73,6 +73,14 @@ def message(s, text, at, opening=False):
     candidates = (by_age(s, AGE.search(text).group(1), 8) if AGE.search(text)
                   else nearby(s, asked or f"{topic} {like} {text}".strip(), 8 if wants else 6))
 
+    seeing = sees(text) if text and not field and not named and not wants else ""
+    if seeing:                                      # "I see a turtle bowl": which one? They pick, then arrive
+        choices = which_one(seeing)
+        if choices:
+            s.history += [f"[visitor] {text}", "[guide] Which one is it?"]
+            return {"ask": "Which one are you looking at?", "read": seeing,
+                    "objects": [card(o) for o in choices]}
+
     answer = None
     if text and not field and llm.configured():     # the visitor's own question
         answer = ask_agent(s, text, current, candidates)
@@ -220,6 +228,26 @@ ASKING_WORDS = set("recommend recommendation suggest suggestion see look visit f
 
 # Words that point away from the object in view ("where are the others?", "anything similar?")
 ELSEWHERE = re.compile(r"\b(other|others|more|similar|else|where|which|any|oldest|newest|earliest|latest)\b", re.I)
+
+
+# The visitor says what they're in front of: "I see a turtle bowl", "I'm at the horse"
+SEES = re.compile(r"\b(?:i (?:can |now )?see|and see|seeing|looking at|in front of|standing (?:at|by|next to)"
+                  r"|i'?m at|i am at|i found|there'?s)\s+(?:an?|the|this|some|one)?\s*([^.?!,]{3,60})", re.I)
+MAX_CHOICES = 4
+
+
+def sees(text):
+    m = SEES.search(text or "")
+    return m.group(1).strip() if m else ""
+
+
+def which_one(description):
+    """The objects on display that fit what the visitor sees, best first: those sharing most
+    words with it, then closest in meaning."""
+    found = collection.find(description, 40)
+    said = collection.words(description)
+    named = lambda o: len(said & collection.words(" ".join([o["name"], *o["aliases"]])))
+    return sorted(found, key=lambda o: (-named(o), -collection.fit(o, description)))[:MAX_CHOICES]
 
 
 def asks_what_to_see(text):

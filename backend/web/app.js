@@ -78,7 +78,7 @@ async function toGuide(request, you, waiting = "Thinking") {
   g.messages.pop();
   g.busy = false;
   if (reply.objects) {                          // photo matches: the visitor picks one
-    g.messages.push({ kind: "pick", read: reply.read, objects: reply.objects });
+    g.messages.push({ kind: "pick", read: reply.read, objects: reply.objects, ask: reply.ask });
   } else {
     if (reply.session) {
       g.session = reply.session;

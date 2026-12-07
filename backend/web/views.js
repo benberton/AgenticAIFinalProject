@@ -418,8 +418,8 @@ function message(m, i, g) {
     case "pick":
       return html`
         <div class="msg guide">
-          ${m.read ? html`<p class="small muted">I see: ${m.read}</p>` : ""}
-          <p>${m.objects.length ? "Which one is it?" : "I couldn't match that to an object on display. Try again, or find it by name."}</p>
+          ${m.read && !m.ask ? html`<p class="small muted">I see: ${m.read}</p>` : ""}
+          <p>${m.ask || (m.objects.length ? "Which one is it?" : "I couldn't match that to an object on display. Try again, or find it by name.")}</p>
           <div class="picks">${m.objects.map(o => html`
             <button class="pick" data-action="at" data-arg="${o.id}" ${i < g.messages.length - 1 ? raw("disabled") : ""}>
               ${o.image_url ? html`<img src="${imageUrl(o.image_url)}" alt="" loading="lazy">` : html`<span class="img"></span>`}
@@ -427,7 +427,7 @@ function message(m, i, g) {
               <span class="caption muted">Room ${o.room}</span>
             </button>`)}</div>
           <p class="small">Not there? Take a photo of the label: its inventory number finds the exact object.</p>
-          <p class="caption muted">The photo is sent once to the AI to recognise the object, and isn't stored.</p>
+          ${m.ask ? "" : html`<p class="caption muted">The photo is sent once to the AI to recognise the object, and isn't stored.</p>`}
         </div>`;
     default:
       // Its questions and next stops only while it is the last thing said: not while a new question loads
