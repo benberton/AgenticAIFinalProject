@@ -20,7 +20,7 @@ backend/
     checks.py            code checks on the agent's answers
     session.py           one visitor's story, and the steps written ahead
     templates.py         story parts written by code (fallbacks)
-    llm.py               connection to the model (ETH LiteLLM proxy), rate limit
+    llm.py               connection to the model (Nebius Token Factory), rate limit
   rag/                 the museum database (retrieval)
     museum.py            search by meaning, lookup by inventory number, English facts
     ingest.py            loads the museum data into the database
@@ -129,12 +129,27 @@ To see exactly what the agent did, run `python3 tools/transcript.py` and open
 ## Model
 
 Set in `.env` (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`; the older `LITELLM_*` names still work).
-Any OpenAI-style API works; `.env.example` has the settings for the ETH proxy (Gemini) and for
-Nebius Token Factory (Qwen3.8-27B: tools, JSON and photos; hidden reasoning switched off through
-`LLM_EXTRA_BODY`). The ETH proxy allows **30 requests a minute** per key; the server
-stays under it. In the case design (Dec 2026), **gemini-3.7-flash** (used) opened a case in about
-16 s and answered other steps in 2-8 s. deepseek-v4-flash wrote cases of similar quality but often
-took 60-90 s to open one; gemini-3.5-flash-lite took 3 s but picked dull questions.
+Any OpenAI-style API works; `.env.example` has the settings for Nebius Token Factory
+(Qwen3.8-27B: tools, JSON and photos; hidden reasoning switched off through `LLM_EXTRA_BODY`).
+`LLM_REQUESTS_PER_MINUTE` keeps the server under the provider's rate limit.
+
+## Guide text for the objects
+
+The database holds only the 189 objects on the exhibition floor (`rag/data/exhibition.json`).
+Each has guide text in its row: three short notes (look, context, detail), tags, other names and
+a visual hint (`rag/guide_text.py`). The text is also appended to the row's searchable `content`
+and embedded, so the search finds objects by it.
+
+- **Curated:** the 20 objects in `rag/data/highlights.json`, written by hand, are also the
+  priority list (`priority` 1-20): the objects the museum wants visitors to see.
+- **Synthetic:** the other 169 were written once by a model from the museum record, the
+  object's online page, the room text and the photo. This is demo content: plausible, not
+  checked fact by fact (`guide_status = 'synthetic'`).
+
+```bash
+docker compose exec server python ../tools/build_facts.py --curated   # copy the curated 20 in
+docker compose exec server python ../tools/build_facts.py             # write the missing ones
+```
 
 ## Searching the database
 

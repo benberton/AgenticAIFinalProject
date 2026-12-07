@@ -1,5 +1,5 @@
-"""Talking to the language model through any OpenAI-style API: the ETH LiteLLM proxy, or
-Nebius Token Factory (open models such as Qwen). Which one is set in .env (see .env.example)."""
+"""Talking to the language model through any OpenAI-style API, e.g. Nebius Token Factory
+(open models such as Qwen). Set in .env (see .env.example)."""
 
 import json
 import os

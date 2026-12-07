@@ -14,8 +14,8 @@ default     synthetic guide text: the model gets the museum record, the object's
 
 Each object's searchable `content` gets the guide text appended and is embedded again
 (bge-m3 through Ollama), so the RAG search finds it. See rag/guide_text.py.
-Uses the BUILD_LLM_* settings in .env (the ETH Student Project House proxy), falling back to
-the app's LLM_* settings.
+Uses the app's model settings (LLM_* in .env). The synthetic text now in the database was
+written once, on 2026-12-07, with gemini-3.7-flash.
 """
 
 import argparse
@@ -34,25 +34,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "rag", "data")
 
-
-def use_build_model():
-    """Point llm.py at the BUILD_LLM_* settings before it is imported."""
-    settings = {}
-    path = os.path.join(ROOT, ".env")
-    if os.path.exists(path):
-        for line in open(path, encoding="utf-8"):
-            m = re.match(r"\s*(BUILD_LLM_[A-Z_]+)\s*=\s*(.*)", line)
-            if m:
-                settings[m.group(1)] = m.group(2).strip()
-    settings |= {k: v for k, v in os.environ.items() if k.startswith("BUILD_LLM_")}
-    if settings.get("BUILD_LLM_API_KEY"):
-        for name in ("API_KEY", "BASE_URL", "MODEL"):
-            os.environ[f"LLM_{name}"] = settings.get(f"BUILD_LLM_{name}", "")
-        os.environ["LLM_EXTRA_BODY"] = settings.get("BUILD_LLM_EXTRA_BODY", "{}")
-        os.environ["LLM_REQUESTS_PER_MINUTE"] = settings.get("BUILD_LLM_REQUESTS_PER_MINUTE", "28")
-
-
-use_build_model()
 sys.path[:0] = [os.path.join(ROOT, "agent"), os.path.join(ROOT, "rag")]
 import psycopg  # noqa: E402
 
