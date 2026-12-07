@@ -139,13 +139,16 @@ async function findByName(query) {
   sheet.querySelector("input[name=query]")?.focus();
 }
 
-/** Draws the conversation and brings the newest message into view. Its photos load after
- *  the scroll and push it down, so it is brought back into view as each one arrives. */
+/** Draws the conversation and brings the newest message into view, from the visitor's question
+ *  if it answers one, so the answer reads from its start. Its photos load after the scroll and
+ *  push it down, so it is brought back into view as each one arrives. */
 function renderGuide() {
   render();
   const newest = app.querySelector(".chat > :last-child");
   if (!newest) return;
-  const show = () => newest.scrollIntoView({ block: "start" });
+  const asked = newest.previousElementSibling;
+  const top = asked?.classList.contains("you") ? asked : newest;
+  const show = () => top.scrollIntoView({ block: "start" });
   show();
   for (const img of newest.querySelectorAll("img")) {
     if (!img.complete) img.addEventListener("load", show, { once: true });

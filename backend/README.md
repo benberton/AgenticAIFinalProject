@@ -60,7 +60,7 @@ The visitor picks **Personal Guide** or **Adventure**, a reading level, and opti
 - **Personal Guide** covers all 189 objects on display and reads them only from the museum database: catalogue data plus guide text (see "Guide text for the objects" below). At an object, its stored texts answer instantly; the visitor's own questions go to the model. Visitors can find any object by name or inventory number, search by photo, or ask free-form questions.
 - **Adventure** uses a fictional mission with a different framing for each reading level and a route shaped by the visitor’s interests. At each object the visitor tests a clue and sees the evidence behind it, then chooses the next lead. The visitor selects a clue to feature in the ending. It uses the twenty featured objects only, since it needs their clues and puzzles.
 
-The guide needs the museum data and guide text in the database (`docker compose run --rm ingest`, then `tools/build_facts.py`). Texts written by a model are labelled "AI summary" in the app. The floor and object placements are a simulated route. The guide's stored texts and the adventure work without a model key.
+The guide needs the museum data and guide text in the database (`docker compose run --rm ingest`, then `tools/build_facts.py`). Texts written by a model are simulated guide content: the app cites them as Museum Rietberg, and `guide_status` marks them synthetic in the database. The floor and object placements are a simulated route. The guide's stored texts and the adventure work without a model key.
 
 The app uses plain HTML, CSS and JavaScript modules in `web/`, with no build step.
 

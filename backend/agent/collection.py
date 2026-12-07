@@ -60,13 +60,12 @@ def record(row, facts, tags, aliases, hint, status, priority):
     o = museum.english(row)
     inv = o["id"]
     url = museum.page_url(inv)
-    written = status == "curated"
-    source = f"Museum Rietberg · {inv}" if written else f"AI summary of Museum Rietberg’s record · {inv}"
+    source = f"Museum Rietberg · {inv}"         # curated and synthetic text alike: guide_status keeps them apart
 
     def entry(field, text, given=None):
         given = given or {}
         return {"kind": "fact", "label": LABELS[field], "text": text,
-                "source": given.get("source") or (f"Museum Rietberg · {inv}" if field == "catalogue" else source),
+                "source": given.get("source") or source,
                 "url": given.get("url") or url}
 
     guide = {f: entry(f, facts[f]["text"], facts[f]) for f in FIELDS if (facts or {}).get(f, {}).get("text")}
