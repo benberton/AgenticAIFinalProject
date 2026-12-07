@@ -470,7 +470,7 @@ function factCard(sections, source, url, background = false) {
     <div class="factcard ${background ? "background" : ""}">
       <div class="facthead">${mark}<span>${who ? html`${who} · ${rest}` : source}</span></div>
       ${who === "Wikipedia" ? html`<div class="caution">${ICONS.caution}
-        <span>Not from the museum. Wikipedia is written by volunteers and can be wrong.</span></div>` : ""}
+        <span>Not checked by the museum, may contain errors</span></div>` : ""}
       ${sections.map(sec => html`
         <div class="factsec">
           <div class="factlabel">${sec.label}</div>
