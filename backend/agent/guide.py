@@ -6,7 +6,9 @@ questions go to an agent run, whose goal is a good visit around the visitor's in
 
   - reads what it needs with tools (search the collection, read an object's facts and room
     text, find unseen objects near the visitor),
-  - answers from the museum's records only, as story text and fact references,
+  - answers from the museum's records, as story text and fact references; when a question goes
+    beyond them (history, religion, techniques), from Wikipedia, in a separate background box
+    that cites the page (wikipedia.py),
   - updates what it remembers about the visitor's interests,
   - suggests up to 2 objects to see next, close by, with a reason,
   - or, when the visitor asks what to see ("anything with dragons?"), recommends up to 4 objects,
@@ -76,13 +78,18 @@ def message(s, text, at, opening=False):
         answer = ask_agent(s, text, current, candidates)
     if answer:
         picks = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("picks") or []]
+        if wants and not picks:                     # asked what to see: the closest fits, if the model's failed checks
+            picks = [{"object": c["inventory"], "why": collection.clue(s.pool[c["inventory"]])}
+                     for c in candidates[:MAX_PICKS]]
         carded = {p["object"] for p in picks}       # objects shown as cards: no facts about them above
         segments = render(s, [x for x in answer["answer"]
                               if str(x.get("fact", "")).partition("#")[0] not in carded])
         if picks:                                   # the cards name the objects: the intro is one sentence
             segments = [x | {"text": first_sentence(x["text"])} if x["kind"] == "story" else x
                         for x in segments][:2]
-        s.interests = [str(i).strip() for i in answer.get("interests") or s.interests][:5]
+        segments = [x for x in segments if x["kind"] != "fact" or x["text"] not in s.facts_shown]
+        interests = answer.get("interests") if isinstance(answer.get("interests"), list) else s.interests
+        s.interests = [" ".join(str(i).split()[:4]) for i in interests if str(i).strip()][:5]
         nexts = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("next") or []]
     elif wants:                                     # no model: the closest fits, from the database
         segments = [{"kind": "story", "text": f"Here are objects on this floor for “{asked}”."
@@ -98,6 +105,7 @@ def message(s, text, at, opening=False):
     if picks:                                       # the recommendations are where to go next
         nexts = []
 
+    s.facts_shown |= {x["text"] for x in segments if x["kind"] == "fact"}
     s.history += [*([f"[visitor] {text}"] if text else []),
                   "[guide] " + " ".join(x["text"] for x in segments),
                   *(f"[suggested {n['object']}: {s.pool[n['object']]['name']}]" for n in picks + nexts)]
@@ -114,6 +122,7 @@ def ask_agent(s, text, current, candidates):
     if current:                       # what they're looking at, so questions about "it" need no tool
         room = exhibition.room_of(current["id"])
         looking = summary(current) | {"facts": s.facts(current["id"]), "room_text": s.room_facts(room)}
+    s.searches = 0                    # Wikipedia searches in this answer (tools.MAX_SEARCHES)
     task = prompts.guide_task(text, looking, candidates, MAX_PICKS)
     answer, log = agent.run(s, task, lambda a: check_reply(s, a, visitor_said=text),
                             f"Visitor: {text}", tools=GUIDE_TOOLS, max_calls=MAX_CALLS)
@@ -149,44 +158,39 @@ def by_age(s, word, k):
 
 
 def check_reply(s, answer, visitor_said=""):
+    """Errors that send the reply back to the model. Suggestions whose reason fails a check are
+    dropped from `answer` instead: a weak suggestion shouldn't cost a good answer."""
+    checked = answer
     if answer.get("picks"):                 # only the intro's first sentence is shown with cards
-        answer = answer | {"answer": [x | {"story": first_sentence(str(x["story"]))}
-                                      if isinstance(x, dict) and "story" in x else x
-                                      for x in answer.get("answer") or []]}
+        checked = answer | {"answer": [x | {"story": first_sentence(str(x["story"]))}
+                                       if isinstance(x, dict) and "story" in x else x
+                                       for x in answer.get("answer") or []]}
     rooms = {exhibition.room_of(i) for i in s.read if exhibition.room_of(i)}
     allowed = s.read | {f"room{r}" for r in rooms}
     # Words the guide may use besides the objects' own data: the visitor's question, the room texts it read
     given = " ".join([visitor_said] + [" ".join(exhibition.room_sentences(r)) for r in rooms])
-    errors = checks.check_segments(s, answer.get("answer"), allowed, min_facts=0,
-                                   also_given=given)
-    interests = answer.get("interests")
-    if not isinstance(interests, list) or len(interests) > 5 or any(len(str(i).split()) > 4 for i in interests):
-        errors.append("'interests' must be a list of at most 5 short topics (max 4 words each).")
-    errors += check_stops(s, answer.get("next"), "next", MAX_NEXT, given)
-    errors += check_stops(s, answer.get("picks", []), "picks", MAX_PICKS, given)
-    return errors
-
-
-def check_stops(s, nexts, key, most, given):
-    """Suggested objects: on display, not seen yet, each once, with a short true reason."""
-    if not isinstance(nexts, list) or len(nexts) > most:
-        return [f"'{key}' must be a list of 0 to {most} suggestions."]
-    errors = []
-    objects = [n.get("object") for n in nexts if isinstance(n, dict)]
-    if len(set(objects)) != len(nexts):
-        errors.append(f"Each suggestion in '{key}' must be a different object.")
-    for n in nexts:
-        inv = n.get("object") if isinstance(n, dict) else None
-        if inv not in s.pool or not exhibition.room_of(inv) or inv in s.visited:
-            errors.append(f"Suggestion {n!r} must be an object on display the visitor hasn't seen "
-                          f"(from the candidates or find_nearby).")
+    errors = checks.check_segments(s, checked.get("answer"), allowed, min_facts=0, also_given=given)
+    for key, most in (("next", MAX_NEXT), ("picks", MAX_PICKS)):
+        stops = answer.get(key, [])
+        if not isinstance(stops, list) or len(stops) > most:
+            errors.append(f"'{key}' must be a list of 0 to {most} suggestions.")
             continue
-        why = str(n.get("why", "")).strip()
-        room_text = " ".join(exhibition.room_sentences(exhibition.room_of(inv)))
-        known = f"{given} {room_text} {s.pool[inv].get('date', '')}"
-        errors += checks.check_text(why, [s.pool[inv]], what="reason", max_words=16, also_given=known)
-        errors += checks.check_looks(why, s.pool[inv], what="reason")
+        answer[key] = [n for n in stops if not stop_errors(s, n, given)]
+        if len({n["object"] for n in answer[key]}) != len(answer[key]):
+            errors.append(f"Each suggestion in '{key}' must be a different object.")
     return errors
+
+
+def stop_errors(s, n, given):
+    """A suggested object: on display, not seen yet, with a short reason that invents nothing."""
+    inv = n.get("object") if isinstance(n, dict) else None
+    if inv not in s.pool or not exhibition.room_of(inv) or inv in s.visited:
+        return ["not an unseen object on display"]
+    why = str(n.get("why", "")).strip()
+    room_text = " ".join(exhibition.room_sentences(exhibition.room_of(inv)))
+    known = f"{given} {room_text} {s.pool[inv].get('date', '')}"
+    return (checks.check_text(why, [s.pool[inv]], what="reason", max_words=16, also_given=known)
+            + checks.check_looks(why, s.pool[inv], what="reason"))
 
 
 # The suggested questions at an object, and the stored text each one shows. Arriving shows FIRST_LOOK.
@@ -243,6 +247,9 @@ def stored_answer(s, text, field, current, opening, named=None):
     if current:                                     # the model couldn't answer the visitor's question
         return [{"kind": "story", "text": f"I can’t answer that just now. Here is what I know about the "
                                           f"{current['name']}."}, *first_look]
+    if llm.configured():                            # the model couldn't answer, and no object is in view
+        return [{"kind": "story", "text": "I can’t answer that just now. Try asking again, or ask about one "
+                                          "of these stops."}]
     found = collection.find(text, 1, require_match=True)    # no model: find the object by its words
     if not found:
         return [{"kind": "story", "text": "Try asking about a named object, or choose one of these stops."}]

@@ -18,6 +18,7 @@ They only read the session. server.py records what the visitor was actually show
 """
 
 import random
+import re
 
 import agent
 import checks
@@ -211,6 +212,16 @@ def nearby(s, visited, in_wing=None, limit=12):
 
 # ---------------------------------------------------------------- turning answers into what the app shows
 
+def whole_sentences(text, most):
+    """The text's first sentences, up to `most` words (at least the first sentence)."""
+    kept = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        if kept and len(" ".join(kept + [sentence]).split()) > most:
+            break
+        kept.append(sentence)
+    return " ".join(kept)
+
+
 def render(s, segments):
     """Checked segments -> app segments. Fact ids become the exact museum text; a fact cited
     twice is shown once."""
@@ -228,6 +239,10 @@ def render(s, segments):
             else:
                 text, source = s.fact_text(fact_id)
                 out.append({"kind": "fact", "text": text, "source": source})
+        elif "background" in segment:
+            page = s.background[str(segment["source"])]
+            out.append({"kind": "background", "text": whole_sentences(str(segment["background"]), 70),
+                        "source": f"Wikipedia · {page['title']}", "url": page["url"]})
         else:
             out.append({"kind": "story", "text": segment["story"].strip()})
     return out

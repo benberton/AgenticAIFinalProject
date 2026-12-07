@@ -35,6 +35,8 @@ class Session:
         self.focus = None             # guide: the object the conversation is about (where they are, or one they named)
         self.interests = []           # guide: what the visitor is interested in, kept up to date by the agent
         self.read = set()             # objects whose facts the agent has read (it may only quote those)
+        self.background = {}          # guide: "wiki:1" -> Wikipedia page the agent read this visit
+        self.facts_shown = set()      # guide: fact texts the visitor has been shown already
         self.rooms_seen = set()       # rooms whose intro the visitor has been shown
         self.history = []             # story so far, as shown to the visitor (fed to the prompt)
 

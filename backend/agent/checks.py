@@ -37,6 +37,9 @@ def check_segments(session, segments, allowed_objects, min_facts=0, also_given="
             if not session.fact_text(fact_id) or inventory not in allowed_objects:
                 errors.append(f"Fact id {fact_id} is not a fact of the allowed objects {sorted(allowed_objects)}.")
 
+        elif "background" in segment:
+            errors += check_background(session, segment)
+
         elif isinstance(segment.get("story"), str) and segment["story"].strip():
             objects = [session.pool[i] for i in allowed_objects if i in session.pool]
             errors += check_text(segment["story"], objects, max_words=45, also_given=also_given)
@@ -47,6 +50,26 @@ def check_segments(session, segments, allowed_objects, min_facts=0, also_given="
     if facts < min_facts:
         errors.append(f"Use at least {min_facts} fact references about the object.")
     return errors
+
+
+def check_background(session, segment):
+    """Background from a page the agent read: in its own words, short, and every number in it
+    (years, centuries, counts) is in that page's passages."""
+    page = getattr(session, "background", {}).get(str(segment.get("source", "")))
+    if not page:
+        return [f"Background {segment!r} must cite a source id returned by background_search this visit."]
+    text = str(segment.get("background", "")).strip()
+    if not text:
+        return ["A background segment needs text."]
+    errors = []
+    passages = " ".join(page["passages"])
+    for number in set(re.findall(r"\d+", text)):
+        if not re.search(rf"(?<!\d){number}(?!\d)", passages):
+            errors.append(f"The background says '{number}', but the Wikipedia passages don't. Use only what they say.")
+    cliche = CLICHES.search(text)
+    if cliche:
+        errors.append(f"The background uses '{cliche.group(0)}'. Avoid clichés and exclamation marks.")
+    return errors       # its length is trimmed when shown (story.render)
 
 
 def check_looks(text, obj, what="clue"):

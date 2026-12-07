@@ -452,6 +452,8 @@ function guideAnswer(r, latest) {
         </div>` : ""}
       <div class="stack answer">${r.answer.map(s => s.kind === "fact"
         ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div><p>${s.text}</p>${factSource(s)}</div>`
+        : s.kind === "background"
+        ? html`<div class="evidence background"><div class="label">Background from Wikipedia</div><p>${s.text}</p>${factSource(s)}</div>`
         : html`<p class="body-serif">${s.text}</p>`)}</div>
       ${r.picks?.length ? recommended(r.picks) : ""}
       ${latest && r.questions?.length ? html`

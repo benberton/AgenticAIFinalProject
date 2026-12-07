@@ -8,6 +8,7 @@ sent back to the model as a "tool" message.
 import exhibition
 import collection
 import museum
+import wikipedia
 
 TOOLS = [
     {"type": "function", "function": {
@@ -35,6 +36,13 @@ GUIDE_TOOLS = TOOLS + [
         "parameters": {"type": "object", "properties": {
             "topic": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 8}},
             "required": ["topic"]}}},
+    {"type": "function", "function": {
+        "name": "background_search",
+        "description": "Search English Wikipedia for background the museum's records don't give "
+                       "(a dynasty, a religion, a technique, a people's history). Returns passages "
+                       "with a source id to cite in a background segment.",
+        "parameters": {"type": "object", "properties": {"query": {"type": "string"}},
+                       "required": ["query"]}}},
 ]
 
 
@@ -71,9 +79,21 @@ def run_tool(session, name, args):
         return out
     if name == "find_nearby":
         return nearby(session, str(args.get("topic", "")), int(args.get("k") or 5))
+    if name == "background_search":
+        session.searches = getattr(session, "searches", 0) + 1
+        if session.searches > MAX_SEARCHES:
+            return {"error": "No more searches for this answer: use what you found, or say the records don't say."}
+        page = wikipedia.search(str(args.get("query", "")))
+        if "error" in page:
+            return page
+        source = next((k for k, v in session.background.items() if v["title"] == page["title"]),
+                      f"wiki:{len(session.background) + 1}")
+        session.background[source] = page
+        return {"source": source, "title": page["title"], "passages": page["passages"]}
     return {"error": f"Unknown tool {name}"}
 
 
+MAX_SEARCHES = 2     # Wikipedia searches per answer
 ROOM_COST = 1.0      # fit lost per room of walking, when suggesting the next stop (a word match is worth 4-6)
 
 
