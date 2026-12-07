@@ -453,7 +453,7 @@ function guideAnswer(r, latest) {
       <div class="stack answer">${r.answer.map(s => s.kind === "fact"
         ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div><p>${s.text}</p>${factSource(s)}</div>`
         : html`<p class="body-serif">${s.text}</p>`)}</div>
-      ${r.picks?.length ? nextList(r.picks, true) : ""}
+      ${r.picks?.length ? recommended(r.picks) : ""}
       ${latest && r.questions?.length ? html`
         <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}</div>` : ""}
       ${latest && r.next.length ? (r.questions?.length ? html`
@@ -470,13 +470,22 @@ function guideAnswer(r, latest) {
     </div>`;
 }
 
-/** Suggested stops, one row each; a row opens the stop's sheet. With `why`, each says why it fits. */
-const nextList = (nexts, why = false) => html`
+/** Objects the guide recommends: a card each with its photo and why it fits; a card opens the way there. */
+const recommended = picks => html`
+  <div class="picks">${picks.map(n => html`
+    <button class="pick" data-action="way" data-arg="${n.id}">
+      ${n.image_url ? html`<img src="${imageUrl(n.image_url)}" alt="" loading="lazy">` : html`<span class="img"></span>`}
+      <span class="small strong">${n.name}</span>
+      ${n.why ? html`<span class="caption">${n.why}</span>` : ""}
+      <span class="caption muted">Room ${n.room} · ${n.near}</span>
+    </button>`)}</div>`;
+
+/** Suggested stops, one row each; a row opens the stop's sheet. */
+const nextList = nexts => html`
   <div class="next-list">${nexts.map(n => html`
     <button class="next-row" data-action="way" data-arg="${n.id}">
       ${thumb(n.image_url)}
-      <span><span class="strong">${n.name}</span>${why && n.why ? html`<br><span class="small">${n.why}</span>` : ""}
-        <br><span class="caption muted">Room ${n.room} · ${n.near}</span></span>
+      <span><span class="strong">${n.name}</span><br><span class="caption muted">Room ${n.room} · ${n.near}</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>`)}</div>`;
 

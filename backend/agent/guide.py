@@ -78,6 +78,9 @@ def message(s, text, at, opening=False):
         carded = {p["object"] for p in picks}       # objects shown as cards: no facts about them above
         segments = render(s, [x for x in answer["answer"]
                               if str(x.get("fact", "")).partition("#")[0] not in carded])
+        if picks:                                   # the cards name the objects: the intro is one sentence
+            segments = [x | {"text": first_sentence(x["text"])} if x["kind"] == "story" else x
+                        for x in segments][:2]
         s.interests = [str(i).strip() for i in answer.get("interests") or s.interests][:5]
         nexts = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("next") or []]
     elif wants:                                     # no model: the closest fits, from the database
@@ -191,6 +194,10 @@ def wanted_topic(text):
     """What a visitor asking for recommendations wants to see: "anything with dragons?" -> "dragons"."""
     asking = {w.removesuffix("s") for w in ASKING_WORDS}
     return " ".join(w for w in re.findall(r"[^\W_]+", text) if collection.words(w) - asking)
+
+
+def first_sentence(text):
+    return re.split(r"(?<=[.!?])\s+", text.strip(), maxsplit=1)[0]
 
 
 def follow_ups():
