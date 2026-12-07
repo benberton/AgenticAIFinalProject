@@ -139,7 +139,6 @@ h1:focus { outline: none; }          /* focused by code on a new step, for scree
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .chip { background: none; border: 1px solid var(--line); padding: 7px 12px; font-size: 15px; }
 .chip:hover { border-color: var(--ink); }
-.chip.own { border-style: dashed; color: var(--muted); }
 
 /* ---------- story header ---------- */
 .storyhead { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
@@ -293,7 +292,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .at .h3 { margin-top: 12px; }
 .nexts { margin-top: 20px; }
 .move-on {
-  display: flex; gap: 12px; align-items: center; width: 100%; margin-top: 16px; padding: 10px 12px; text-align: left;
+  display: flex; gap: 12px; align-items: center; width: 100%; margin-top: 24px; padding: 10px 12px; text-align: left;
   background: var(--card); border: 1px solid var(--line); color: inherit; font: inherit;
 }
 .move-on:hover { border-color: var(--ink); }

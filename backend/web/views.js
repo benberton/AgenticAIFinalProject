@@ -453,6 +453,8 @@ function guideAnswer(r, latest) {
       <div class="stack answer">${r.answer.map(s => s.kind === "fact"
         ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div><p>${s.text}</p>${factSource(s)}</div>`
         : html`<p class="body-serif">${s.text}</p>`)}</div>
+      ${latest && r.questions?.length ? html`
+        <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}</div>` : ""}
       ${latest && r.next.length ? (r.questions?.length ? html`
         <button class="move-on" data-action="nexts">
           <span class="thumbs">${r.next.map(n => thumb(n.image_url))}</span>
@@ -464,9 +466,6 @@ function guideAnswer(r, latest) {
           <h3 class="subhead">Where to start</h3>
           ${nextList(r.next)}
         </div>`) : ""}
-      ${latest && r.questions?.length ? html`
-        <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}
-          <button class="chip own" data-action="ask-own">Ask your own question…</button></div>` : ""}
     </div>`;
 }
 
