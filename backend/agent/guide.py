@@ -195,6 +195,10 @@ def stop_errors(s, n, given):
 
 # The suggested questions at an object, and the stored text each one shows. Arriving shows FIRST_LOOK.
 QUESTIONS = {"What detail is easy to miss?": "detail", "Where and when was it made?": "catalogue"}
+# What the guide says before the museum's text answers each one
+LEADS = {"detail": "Here is a detail that’s easy to miss.",
+         "catalogue": "Here is what the museum’s record says about where and when it was made."}
+ARRIVAL = "Here is what the museum says about it."
 FIRST_LOOK = ("look", "context")
 GREETING = ("Choose a stop below, or ask me about any object on this floor: where it comes from, "
             "how it was made, and the story behind it.")
@@ -238,12 +242,12 @@ def stored_answer(s, text, field, current, opening, named=None):
     if opening:
         return [{"kind": "story", "text": GREETING}]
     if field and current:                           # a suggested question
-        return [{"kind": "story", "text": current["name"]}, *collection.fact(current, field)]
+        return [{"kind": "story", "text": LEADS[field]}, *collection.fact(current, field)]
     first_look = [entry for f in FIRST_LOOK for entry in collection.fact(current, f)] if current else []
     if not text:                                    # arriving at it
-        return first_look
+        return [{"kind": "story", "text": ARRIVAL}, *first_look]
     if named:                                       # the visitor named it
-        return [{"kind": "story", "text": current["name"]}, *first_look]
+        return [{"kind": "story", "text": f"{current['name']}. {ARRIVAL}"}, *first_look]
     if current:                                     # the model couldn't answer the visitor's question
         return [{"kind": "story", "text": f"I can’t answer that just now. Here is what I know about the "
                                           f"{current['name']}."}, *first_look]
@@ -255,7 +259,7 @@ def stored_answer(s, text, field, current, opening, named=None):
         return [{"kind": "story", "text": "Try asking about a named object, or choose one of these stops."}]
     s.add(found)
     s.focus = found[0]["id"]
-    return [{"kind": "story", "text": found[0]["name"]},
+    return [{"kind": "story", "text": f"{found[0]['name']}. {ARRIVAL}"},
             *(entry for f in FIRST_LOOK for entry in collection.fact(found[0], f))]
 
 

@@ -238,7 +238,9 @@ def render(s, segments):
                 out.append(details[int(index) - 1])
             else:
                 text, source = s.fact_text(fact_id)
-                out.append({"kind": "fact", "text": text, "source": source})
+                room = inventory[4:]
+                label = exhibition.room_label(int(room)) if inventory.startswith("room") and room.isdigit() else None
+                out.append({"kind": "fact", "text": text, "source": source} | ({"label": label} if label else {}))
         elif "background" in segment:
             page = s.background[str(segment["source"])]
             out.append({"kind": "background", "text": whole_sentences(str(segment["background"]), 70),

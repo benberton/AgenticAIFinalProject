@@ -117,5 +117,11 @@ def room_sentences(room):
 
 
 def room_source(room):
-    r = ROOMS.get(room, {})
-    return f"{r.get('source', 'Room text')}, Room {room} ({r.get('name', '')})"
+    """Where a room-text fact comes from: the wall text the museum hangs in that room."""
+    return f"Museum Rietberg · Wall text in Room {room}"
+
+
+def room_label(room):
+    """The heading over a room-text fact: the room's title, as on the wall."""
+    name = ROOMS.get(room, {}).get("name", "")
+    return f"Room {room}: {name}" if name else f"Room {room}"

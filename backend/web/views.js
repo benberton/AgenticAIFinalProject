@@ -464,17 +464,18 @@ function factCard(sections, source, url, background = false) {
   const [, who, rest] = String(source || "").match(/^(Museum Rietberg|Wikipedia) · (.*)$/) || [];
   const mark = who === "Museum Rietberg" ? html`<span class="source-mark logo" role="img" aria-label="Museum Rietberg"></span>`
     : who === "Wikipedia" ? html`<span class="source-mark wiki" role="img" aria-label="Wikipedia">W</span>` : "";
-  const foot = html`${mark}<span class="source-name">${who ? rest : source}</span>${url ? html`<span class="out">${ICONS.out}</span>` : ""}`;
+  const more = who === "Wikipedia" ? "Read the article on Wikipedia" : "See it in the museum’s online collection";
   return html`
     <div class="factcard ${background ? "background" : ""}">
+      <div class="facthead">${mark}<span>${who ? html`${who} · ${rest}` : source}</span></div>
       ${sections.map(sec => html`
         <div class="factsec">
           <div class="factlabel">${sec.label}</div>
           ${sec.texts.length === 1 ? html`<p>${sec.texts[0]}</p>`
             : html`<ul class="record">${sec.texts.map(t => html`<li>${t}</li>`)}</ul>`}
         </div>`)}
-      ${url ? html`<a class="factfoot" href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${foot}</a>`
-        : html`<div class="factfoot">${foot}</div>`}
+      ${url ? html`<a class="factfoot" href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">
+        <span class="source-name">${more}</span><span class="out">${ICONS.out}</span></a>` : html`<div class="factend"></div>`}
     </div>`;
 }
 
