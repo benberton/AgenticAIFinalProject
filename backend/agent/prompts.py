@@ -282,7 +282,7 @@ THE VISIT SO FAR
 {talk}"""
 
 
-def guide_task(text, looking, candidates):
+def guide_task(text, looking, candidates, max_picks=4):
     """The visitor's own question; `looking` is the object they are at or asked about, if any."""
     if looking:
         event = (f"The visitor is standing at this object and says: {text}\n"
@@ -298,8 +298,14 @@ Unseen objects near the visitor that may fit their interests (you can also use f
 Reply as JSON:
 {{"answer": [{{"story": "your own sentence(s)"}}, {{"fact": "<fact id>"}}, ...],
   "interests": ["up to 5 short topics the visitor cares about, updated"],
-  "next": [{{"object": "<inventory>", "why": "max 16 words: why this fits them, linked to what they just saw or asked"}}]}}
-"next" has 0 to 2 objects on display the visitor hasn't seen."""
+  "next": [{{"object": "<inventory>", "why": "max 16 words: why this fits them, linked to what they just saw or asked"}}],
+  "picks": [{{"object": "<inventory>", "why": "max 16 words: why it fits what they asked for"}}]}}
+"next" has 0 to 2 objects on display the visitor hasn't seen.
+"picks" is only for when the visitor asks what to see, for recommendations, or for objects of some
+kind ("anything with dragons?"): 1 to {max_picks} objects on display they haven't seen, best fit
+first, from the candidates or find_nearby. Then the answer is one or two sentences introducing them
+(the app shows each one as a card, so don't describe them one by one), and "next" is [].
+Otherwise "picks" is []."""
 
 
 # ---------------------------------------------------------------- the tour

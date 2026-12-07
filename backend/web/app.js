@@ -85,7 +85,7 @@ async function toGuide(request, you, waiting = "Thinking") {
       g.plan = reply.exhibition;
       g.photoAvailable = reply.photo_available;
     }
-    for (const n of reply.next) g.nexts[n.id] = n;
+    for (const n of [...reply.next, ...(reply.picks || [])]) g.nexts[n.id] = n;
     if (reply.at) { g.room = reply.at.room; g.atName = reply.at.name; state.visited.add(reply.at.room); }
     g.seen = reply.seen;
     g.interests = reply.interests;
