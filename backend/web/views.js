@@ -429,7 +429,8 @@ function message(m, i, g) {
           <p class="caption muted">The photo is sent once to the AI to recognise the object, and isn't stored.</p>
         </div>`;
     default:
-      return guideAnswer(m.reply, i === g.lastAnswer);
+      // Its questions and next stops only while it is the last thing said: not while a new question loads
+      return guideAnswer(m.reply, i === g.lastAnswer && !g.busy);
   }
 }
 
@@ -452,20 +453,35 @@ function guideAnswer(r, latest) {
       <div class="stack answer">${r.answer.map(s => s.kind === "fact"
         ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div><p>${s.text}</p>${factSource(s)}</div>`
         : html`<p class="body-serif">${s.text}</p>`)}</div>
+      ${latest && r.next.length ? (r.questions?.length ? html`
+        <button class="move-on" data-action="nexts">
+          <span class="thumbs">${r.next.map(n => thumb(n.image_url))}</span>
+          <span><span class="strong">When you’re ready to move on</span><br>
+            <span class="caption muted">${r.next.length} ${r.next.length === 1 ? "place" : "places"} to see next</span></span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>` : html`
+        <div class="nexts">
+          <h3 class="subhead">Where to start</h3>
+          ${nextList(r.next)}
+        </div>`) : ""}
       ${latest && r.questions?.length ? html`
         <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}
           <button class="chip own" data-action="ask-own">Ask your own question…</button></div>` : ""}
-      ${latest && r.next.length ? html`
-        <div class="nexts ${r.questions?.length ? "later" : ""}">
-          <h3 class="subhead">${r.questions?.length ? "When you’re ready to move on" : "Where to start"}</h3>
-          <div class="next-list">${r.next.map(n => html`
-            <button class="next-row" data-action="way" data-arg="${n.id}">
-              ${thumb(n.image_url)}
-              <span><span class="strong">${n.name}</span><br><span class="caption muted">Room ${n.room} · ${n.near}</span></span>
-              <span class="chev" aria-hidden="true">›</span>
-            </button>`)}</div>
-        </div>` : ""}
     </div>`;
+}
+
+/** Suggested stops, one row each; a row opens the stop's sheet. */
+const nextList = nexts => html`
+  <div class="next-list">${nexts.map(n => html`
+    <button class="next-row" data-action="way" data-arg="${n.id}">
+      ${thumb(n.image_url)}
+      <span><span class="strong">${n.name}</span><br><span class="caption muted">Room ${n.room} · ${n.near}</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>`)}</div>`;
+
+/** The suggested stops after an answer at an object. */
+export function nextsSheet(nexts) {
+  return nextList(nexts);
 }
 
 /** A suggested stop: why it fits, the way there, and "I'm here" once the visitor has found it. */

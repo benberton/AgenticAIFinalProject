@@ -244,6 +244,7 @@ const ACTIONS = {
   "ask-prompt": ask,
   "ask-own": () => app.querySelector('.composer [name="text"]')?.focus(),
   way: id => openSheet("Next stop", views.waySheet(state, state.guide.nexts[id])),
+  nexts: () => openSheet("Where to go next", views.nextsSheet(state.guide.messages[state.guide.lastAnswer].reply.next)),
   "guide-map": () => openSheet("Floor plan", views.guideMapSheet(state)),
   "guide-retry": () => state.guide.retry?.(),
   find: () => findByName(""),

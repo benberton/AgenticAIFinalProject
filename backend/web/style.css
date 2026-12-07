@@ -292,7 +292,15 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .msg .answer > * + * { margin-top: 12px; }
 .at .h3 { margin-top: 12px; }
 .nexts { margin-top: 20px; }
-.nexts.later { margin-top: 32px; padding-top: 4px; border-top: 1px solid var(--line); }
+.move-on {
+  display: flex; gap: 12px; align-items: center; width: 100%; margin-top: 16px; padding: 10px 12px; text-align: left;
+  background: var(--card); border: 1px solid var(--line); color: inherit; font: inherit;
+}
+.move-on:hover { border-color: var(--ink); }
+.move-on .thumbs { display: flex; flex: none; }
+.move-on .thumb { width: 36px; height: 36px; }
+.move-on .thumb + .thumb { margin-left: -12px; }
+.move-on .chev { margin-left: auto; color: var(--muted); font-size: 20px; }
 .next-row {
   display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 0; text-align: left;
   background: none; border: 0; border-bottom: 1px solid var(--line); color: inherit; font: inherit;
