@@ -13,6 +13,7 @@ text (rag/guide_text.py, written by tools/build_facts.py):
 Read from the database once, the first time the guide needs it.
 """
 
+import functools
 import re
 import threading
 
@@ -129,6 +130,26 @@ def score(o, topic):
     tags = words(" ".join([*o["tags"], o.get("kind", ""), *o.get("shows", [])]))
     context = words(" ".join([o.get("place", ""), o.get("culture", ""), o.get("date", ""), o["hint"], *o["facts"]]))
     return 6 * len(terms & names) + 4 * len(terms & tags) + len(terms & (context - names - tags))
+
+
+@functools.lru_cache(maxsize=512)
+def closeness(topic):
+    """inventory -> how close an object is in meaning to a topic (cosine similarity, about 0.3-0.6),
+    from the embeddings in the database. Objects far from it are left out."""
+    if not topic.strip():
+        return {}
+    try:
+        rows = museum.query_rows(topic, k=len(objects()), only=list(objects()))
+    except Exception as e:
+        print(f"meaning search failed: {e!r}", flush=True)
+        return {}
+    return {r[1]: r[10] for r in rows}
+
+
+def fit(o, topic):
+    """How well an object fits a visitor's interest: closeness in meaning, plus the words it shares
+    with the topic (an object called a mask beats one that only mentions masks)."""
+    return 20 * closeness(topic).get(o["id"], 0) + score(o, topic)
 
 
 def is_named(query, o):

@@ -74,14 +74,17 @@ def run_tool(session, name, args):
     return {"error": f"Unknown tool {name}"}
 
 
+ROOM_COST = 1.0      # fit lost per room of walking, when suggesting the next stop (a word match is worth 4-6)
+
+
 def nearby(session, topic, k=5):
     """Unseen objects on display that match a topic, closest to the visitor first."""
     here = session.here()
     if session.mode == "guide":
-        # Best fit first; among equals the must-see objects, then the closest.
+        # Best fit first, a little less for each room away; among equals the must-see objects.
         unseen = [o for i, o in collection.objects().items() if i not in session.visited]
-        unseen.sort(key=lambda o: (-collection.score(o, topic), collection.rank(o),
-                                   exhibition.distance(here, exhibition.room_of(o["id"]))))
+        unseen.sort(key=lambda o: (-(collection.fit(o, topic) - ROOM_COST * exhibition.distance(here, exhibition.room_of(o["id"]))),
+                                   collection.rank(o)))
         found = unseen[:k]
         session.add(found)
         return [summary(o) | {"where": exhibition.where_label(here, o["id"])} for o in found]

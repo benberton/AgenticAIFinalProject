@@ -19,7 +19,9 @@ export const AGES = [
   { id: "teen", title: "Teen Investigators", detail: "Around 12–17 · Connect clues and test your ideas" },
   { id: "adult", title: "Adult Explorers", detail: "Around 18+ · Dig into history and context" },
 ];
+// Interest buttons. The adventure's fit its missions; the guide's are topics this floor has many objects for.
 const SUGGESTIONS = ["Animals", "Masks", "Dragons", "Music", "Making things", "Travel"];
+const GUIDE_TOPICS = ["Masks", "Buddhas and gods", "Animals", "Mythical creatures", "Music", "Painting", "Clay and pottery"];
 
 export const objectCount = state => LENGTHS.find(l => l.id === state.prefs.length).count;
 
@@ -113,7 +115,7 @@ export function setup(state) {
         <div>
           <label class="headline" for="interest">${w.about}</label>
           <input id="interest" name="interest" class="input" placeholder="e.g. animals, masks, music" value="${p.interest}" autocomplete="off">
-          <div class="chips">${SUGGESTIONS.map(w => html`<button type="button" class="chip" data-action="suggest" data-arg="${w}">${w}</button>`)}</div>
+          <div class="chips">${(p.mode === "guide" ? GUIDE_TOPICS : SUGGESTIONS).map(w => html`<button type="button" class="chip" data-action="suggest" data-arg="${w}">${w}</button>`)}</div>
         </div>
         <div class="action"><button class="btn" type="submit">${w.open}</button></div>
       </form>
