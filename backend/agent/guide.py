@@ -174,9 +174,11 @@ GREETING = ("Choose a stop below, or ask me about any object on this floor: wher
 WHAT_TO_SEE = re.compile(
     r"\b(recommend\w*|suggest\w*|what (else )?(should|can|could|do) i (see|look|visit)|what to (see|look)"
     r"|where (can|do|could) i (find|see)|show me|(is|are) there (any|other|more)|anything (with|about|like|on)"
-    r"|(something|objects?|things?) (with|about|like|on)|worth (seeing|a look)|must.?see|look at next|any\b.*\b(see|look at|find))\b", re.I)
+    r"|(something|objects?|things?) (with|about|like|on)|worth (seeing|a look)|must.?see|look at next|any\b.*\b(see|look at|find)|what else"
+    r"|(other|more|some|similar) (objects?|things?|pieces?|works?)|(objects?|things?) (i|we) (could|can|should|might))\b",
+    re.I)
 ASKING_WORDS = set("recommend recommendation suggest suggestion see look visit find show anything something "
-                   "object thing else other more next worth must any here floor museum should could like interested one".split())
+                   "object thing else other more next worth must any here floor museum should could like interested one some similar piece work".split())
 
 
 def asks_what_to_see(text):

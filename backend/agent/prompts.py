@@ -301,11 +301,12 @@ Reply as JSON:
   "next": [{{"object": "<inventory>", "why": "max 16 words: why this fits them, linked to what they just saw or asked"}}],
   "picks": [{{"object": "<inventory>", "why": "max 16 words: why it fits what they asked for"}}]}}
 "next" has 0 to 2 objects on display the visitor hasn't seen.
-"picks" is only for when the visitor asks what to see, for recommendations, or for objects of some
-kind ("anything with dragons?"): 1 to {max_picks} objects on display they haven't seen, best fit
-first, from the candidates or find_nearby. Then the answer is one or two sentences introducing them
-(the app shows each one as a card, so don't describe them one by one), and "next" is [].
-Otherwise "picks" is []."""
+"picks" is for when the visitor asks what to see, for recommendations, or for objects of some kind
+("anything with dragons?", "what are the oldest things here?"), and whenever your answer points them
+to objects on display they haven't seen: 1 to {max_picks} of those objects, best fit first, from the
+candidates or find_nearby. The app shows each one as a card with its "why", so then the answer is ONE
+short sentence (max 25 words) introducing them, without naming or describing them one by one, and
+"next" is []. Otherwise "picks" is []."""
 
 
 # ---------------------------------------------------------------- the tour
