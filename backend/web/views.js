@@ -495,9 +495,7 @@ function guideAnswer(r, latest) {
         ? factCard([{ label: "Background from Wikipedia", texts: [s.text] }], s.source, s.url, true)
         : html`<p class="body-serif">${s.text}</p>`)}</div>
       ${r.picks?.length ? recommended(r.picks) : ""}
-      ${latest && r.questions?.length ? html`
-        <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}</div>` : ""}
-      ${latest && r.next.length ? (r.questions?.length ? html`
+      ${latest && r.next.length ? (r.focused ? html`
         <button class="move-on" data-action="nexts">
           <span class="thumbs">${r.next.map(n => thumb(n.image_url))}</span>
           <span><span class="strong">When you’re ready to move on</span><br>

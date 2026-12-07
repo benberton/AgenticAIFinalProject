@@ -1,7 +1,7 @@
 """The guide: walks through the visit with the visitor, about the objects on display.
 
 Every object has guide text in the museum database (collection.py). The greeting, arriving at an
-object and the suggested questions are answered from it, with no model call. The visitor's own
+object and naming one are answered from it, with no model call. The visitor's own
 questions go to an agent run, whose goal is a good visit around the visitor's interests:
 
   - reads what it needs with tools (search the collection, read an object's facts and room
@@ -23,6 +23,7 @@ model, the object's stored text answers.
     message(session, text, at)      -> the answer, what the visitor is looking at, and next stops
 """
 
+import difflib
 import re
 
 import agent
@@ -57,8 +58,7 @@ def message(s, text, at, opening=False):
     if not (text or at or opening):
         raise ValueError("Say something, or pick an object.")
 
-    field = question_field(text)            # one of the suggested questions
-    named = collection.named_in(text) if text and not field else None
+    named = collection.named_in(text) if text else None
     if named:
         s.add([collection.get(named)])
         s.focus = named
@@ -66,14 +66,14 @@ def message(s, text, at, opening=False):
     here = s.here()
     current = s.pool.get(s.focus)
     topic = " ".join(s.interests) or s.interest     # none: the must-see objects, closest first
-    wants = asks_what_to_see(text) and not field and not named
+    wants = asks_what_to_see(text) and not named
     asked = wanted_topic(text) if wants else ""
     # Asking what to see: objects for what they asked about; else for their interests and question
     like = current["name"] if wants and current and not asked else ""     # "anything like this?"
     candidates = (by_age(s, AGE.search(text).group(1), 8) if AGE.search(text)
                   else nearby(s, asked or f"{topic} {like} {text}".strip(), 8 if wants else 6))
 
-    seeing = sees(text) if text and not field and not named and not wants else ""
+    seeing = sees(text) if text and not named and not wants else ""
     if seeing:                                      # "I see a turtle bowl": which one? They pick, then arrive
         choices = which_one(seeing)
         if choices:
@@ -82,13 +82,15 @@ def message(s, text, at, opening=False):
                     "objects": [card(o) for o in choices]}
 
     answer = None
-    if text and not field and llm.configured():     # the visitor's own question
+    if text and llm.configured():     # the visitor's own question
         answer = ask_agent(s, text, current, candidates)
     if answer:
         picks = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("picks") or []]
         if current and not wants and not ELSEWHERE.search(text):
             picks = []                              # a question about the object in view: answer it, no cards
-        if wants and not picks:                     # asked what to see: the closest fits, if the model's failed checks
+        # Asked what to see, and the model suggested objects whose reasons all failed the checks: the
+        # closest fits instead. If it suggested none on purpose ("there is no dog on display"), none.
+        if wants and not picks and answer.get("picks_offered"):
             picks = [{"object": c["inventory"], "why": collection.clue(s.pool[c["inventory"]])}
                      for c in candidates[:MAX_PICKS]]
         # With cards, the cards are the answer: object facts above them would read as one more,
@@ -109,7 +111,7 @@ def message(s, text, at, opening=False):
                  for c in candidates[:MAX_PICKS]]
         nexts = []
     else:
-        segments = stored_answer(s, text, field, current, opening, named)
+        segments = stored_answer(s, text, current, opening, named)
         nexts = [{"object": c["inventory"], "why": collection.clue(s.pool[c["inventory"]])}
                  for c in candidates[:MAX_NEXT]]
         picks = []
@@ -123,7 +125,7 @@ def message(s, text, at, opening=False):
     return {"answer": segments, "at": card(s.pool[s.at]) if at else None,
             "next": [next_card(s, n, here) for n in nexts],
             "picks": [next_card(s, n, here) for n in picks], "interests": s.interests,
-            "questions": [q for q in follow_ups() if QUESTIONS[q] != field] if s.focus else [],
+            "focused": bool(s.focus),
             "seen": len(s.visited)} | ({"agent": answer["agent"]} if answer else {})
 
 
@@ -186,6 +188,8 @@ def check_reply(s, answer, visitor_said=""):
         if not isinstance(stops, list) or len(stops) > most:
             errors.append(f"'{key}' must be a list of 0 to {most} suggestions.")
             continue
+        if key == "picks":
+            answer["picks_offered"] = len(stops)
         answer[key] = [n for n in stops if not stop_errors(s, n, given)]
         if len({n["object"] for n in answer[key]}) != len(answer[key]):
             errors.append(f"Each suggestion in '{key}' must be a different object.")
@@ -204,11 +208,6 @@ def stop_errors(s, n, given):
             + checks.check_looks(why, s.pool[inv], what="reason"))
 
 
-# The suggested questions at an object, and the stored text each one shows. Arriving shows FIRST_LOOK.
-QUESTIONS = {"What detail is easy to miss?": "detail", "Where and when was it made?": "catalogue"}
-# What the guide says before the museum's text answers each one
-LEADS = {"detail": "Here is a detail that’s easy to miss.",
-         "catalogue": "Here is what the museum’s record says about where and when it was made."}
 ARRIVAL = "Here is what the museum says about it."
 FIRST_LOOK = ("look", "context")
 GREETING = ("Choose a stop below, or ask me about any object on this floor: where it comes from, "
@@ -219,7 +218,7 @@ GREETING = ("Choose a stop below, or ask me about any object on this floor: wher
 WHAT_TO_SEE = re.compile(
     r"\b(recommend\w*|suggest\w*|what (else )?(should|can|could|do) i (see|look|visit)|what to (see|look)"
     r"|where (can|do|could) i (find|see)|show me|(is|are) there (any|other|more)|anything (with|about|like|on)"
-    r"|(something|objects?|things?) (with|about|like|on)|worth (seeing|a look)|must.?see|look at next|any\b.*\b(see|look at|find)|what else"
+    r"|(something|objects?|things?) (with|about|like|on)|\bwant\w* (?:to see )?\w+ (with|about|like|showing)|worth (seeing|a look)|must.?see|look at next|any\b.*\b(see|look at|find)|what else"
     r"|(other|more|some|similar) (objects?|things?|pieces?|works?)|(want|like|trying) to (find|see)|(objects?|things?) (i|we) (could|can|should|might))\b",
     re.I)
 ASKING_WORDS = set("recommend recommendation suggest suggestion see look visit find show anything something "
@@ -255,29 +254,27 @@ def asks_what_to_see(text):
 
 
 def wanted_topic(text):
-    """What a visitor asking for recommendations wants to see: "anything with dragons?" -> "dragons"."""
+    """What a visitor asking for recommendations wants to see: "anything with dragons?" -> "dragons".
+    Typos of the asking words ("somethign") are dropped too."""
     asking = {w.removesuffix("s") for w in ASKING_WORDS}
-    return " ".join(w for w in re.findall(r"[^\W_]+", text) if collection.words(w) - asking)
+    def topical(w):
+        found = collection.words(w)
+        return bool(found - asking) and not difflib.get_close_matches(w.casefold(), asking, n=1, cutoff=0.8)
+    return " ".join(w for w in re.findall(r"[^\W_]+", text) if topical(w))
 
 
-def first_sentence(text):
-    return re.split(r"(?<=[.!?])\s+", text.strip(), maxsplit=1)[0]
+def first_sentence(text, most=35):
+    """The intro above recommendation cards: its first sentence, and the second too if both are
+    short ("There's no dog on display. These animal figures come closest.")."""
+    parts = re.split(r"(?<=[.!?])\s+", text.strip())
+    two = " ".join(parts[:2])
+    return two if len(parts) > 1 and len(two.split()) <= most else parts[0]
 
 
-def follow_ups():
-    return list(QUESTIONS)
-
-
-def question_field(text):
-    return next((field for question, field in QUESTIONS.items() if question.casefold() == text.casefold()), None)
-
-
-def stored_answer(s, text, field, current, opening, named=None):
+def stored_answer(s, text, current, opening, named=None):
     """The answer from the objects' stored guide text: no model needed."""
     if opening:
         return [{"kind": "story", "text": GREETING}]
-    if field and current:                           # a suggested question
-        return [{"kind": "story", "text": LEADS[field]}, *collection.fact(current, field)]
     first_look = [entry for f in FIRST_LOOK for entry in collection.fact(current, f)] if current else []
     if not text:                                    # arriving at it
         return [{"kind": "story", "text": ARRIVAL}, *first_look]

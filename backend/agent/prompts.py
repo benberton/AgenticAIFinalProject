@@ -312,7 +312,9 @@ Reply as JSON:
 "picks" is for when the visitor asks what to see, for recommendations, or for objects of some kind
 ("anything with dragons?", "what are the oldest things here?"). A question about the object they are
 at ("how did this reach the museum?", "what is it made of?") is answered about that object, from its
-facts, with "picks" []. When picks are given: 1 to {max_picks} of those objects, best fit first, from the
+facts, with "picks" []. If nothing on display is exactly what they asked for, the sentence says so plainly and that the
+picks are the closest ("There's no dog on display; these animal figures come closest."), and each
+"why" says how it comes close. When picks are given: 1 to {max_picks} of those objects, best fit first, from the
 candidates or find_nearby. The app shows each one as a card with its "why", so then the answer is ONE
 short sentence (max 25 words) introducing them, without naming or describing them one by one or
 comparing them with the object the visitor is at, and

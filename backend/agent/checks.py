@@ -74,9 +74,9 @@ def check_background(session, segment):
 
 def check_looks(text, obj, what="clue"):
     """Clues and choices help the visitor find an object by its look, so they may
-    only name colours or metals that the object's name gives (the data has no
-    other information about colour)."""
-    allowed = {word.lower() for word in COLOUR_WORDS.findall(obj.get("name", ""))}
+    only name colours or metals that the object's name or facts give."""
+    data = " ".join([obj.get("name", ""), *(str(f) for f in obj.get("facts") or [])])
+    allowed = {word.lower() for word in COLOUR_WORDS.findall(data)}
     if "gold" in allowed:
         allowed.add("golden")
     named = {word.lower() for word in COLOUR_WORDS.findall(text or "")}
