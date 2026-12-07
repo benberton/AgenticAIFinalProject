@@ -112,7 +112,7 @@ def message(s, text, at, opening=False):
     return {"answer": segments, "at": card(s.pool[s.at]) if at else None,
             "next": [next_card(s, n, here) for n in nexts],
             "picks": [next_card(s, n, here) for n in picks], "interests": s.interests,
-            "questions": follow_ups() if s.focus else [],
+            "questions": [q for q in follow_ups() if QUESTIONS[q] != field] if s.focus else [],
             "seen": len(s.visited)} | ({"agent": answer["agent"]} if answer else {})
 
 

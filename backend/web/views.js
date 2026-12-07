@@ -440,6 +440,17 @@ function factSource(fact) {
     : fact.source}</div>`;
 }
 
+/** Facts in a row from the same record and of the same kind ("Object record") share one box. */
+function grouped(segments) {
+  const out = [];
+  for (const s of segments) {
+    const last = out.at(-1);
+    if (s.kind === "fact" && last?.kind === "facts" && last.label === s.label && last.source === s.source) last.texts.push(s.text);
+    else out.push(s.kind === "fact" ? { ...s, kind: "facts", texts: [s.text] } : s);
+  }
+  return out;
+}
+
 function guideAnswer(r, latest) {
   const at = r.at;
   return html`
@@ -450,8 +461,9 @@ function guideAnswer(r, latest) {
           <h2 class="h3 strong">${at.name}</h2>
           <div class="caption muted">${[at.place, tidyDate(at.date), `Room ${at.room} · ${at.room_name}`].filter(Boolean).join(" · ")}</div>
         </div>` : ""}
-      <div class="stack answer">${r.answer.map(s => s.kind === "fact"
-        ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div><p>${s.text}</p>${factSource(s)}</div>`
+      <div class="stack answer">${grouped(r.answer).map(s => s.kind === "facts"
+        ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div>${s.texts.length === 1
+            ? html`<p>${s.texts[0]}</p>` : html`<ul class="record">${s.texts.map(t => html`<li>${t}</li>`)}</ul>`}${factSource(s)}</div>`
         : s.kind === "background"
         ? html`<div class="evidence background"><div class="label">Background from Wikipedia</div><p>${s.text}</p>${factSource(s)}</div>`
         : html`<p class="body-serif">${s.text}</p>`)}</div>
