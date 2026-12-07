@@ -26,10 +26,15 @@
 html, body { margin: 0; }
 body {
   background: var(--paper); color: var(--ink); font: 17px/1.45 var(--sans);
-  min-height: 100vh; display: flex; flex-direction: column;
+  min-height: 100vh; min-height: 100dvh;   /* dvh: the visible height on phones, without the browser bars */
+  display: flex; flex-direction: column;
   -webkit-font-smoothing: antialiased;
 }
 main { flex: 1; width: 100%; }
+/* The guide: the conversation fills the screen, so the question box stays at the bottom */
+main:has(> .composer) { display: flex; flex-direction: column; }
+main:has(> .composer) > * { width: 100%; }
+main > .chat { flex: 1; }
 img { display: block; max-width: 100%; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
