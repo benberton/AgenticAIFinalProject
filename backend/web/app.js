@@ -148,8 +148,14 @@ function renderGuide() {
   const newest = app.querySelector(".chat > :last-child");
   if (!newest) return;
   const max = () => document.documentElement.scrollHeight - innerHeight;
-  if (newest.classList.contains("pending")) return glide(max());
   const asked = newest.previousElementSibling;
+  // Only what just arrived animates in: the question and its loading line, then the answer.
+  if (newest.classList.contains("pending")) {
+    if (asked?.classList.contains("you")) asked.classList.add("enter");
+    newest.classList.add("enter", "later");
+    return glide(max());
+  }
+  newest.classList.add("enter");
   const top = asked?.classList.contains("you") ? asked : newest;
   const place = () => Math.min(max(), scrollY + top.getBoundingClientRect().top - parseFloat(getComputedStyle(top).scrollMarginTop || 0));
   glide(place());
@@ -164,7 +170,7 @@ function renderGuide() {
 
 /** Scrolls to `y` over `ms`, easing out; a newer glide replaces one still running. */
 let gliding = 0;
-function glide(y, ms = 350) {
+function glide(y, ms = 500) {
   const run = ++gliding;
   const from = scrollY;
   if (ms === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return scrollTo(0, y);
@@ -172,7 +178,8 @@ function glide(y, ms = 350) {
   const step = now => {
     if (run !== gliding) return;
     const t = Math.min(1, (now - start) / ms);
-    scrollTo(0, from + (y - from) * (1 - (1 - t) ** 3));
+    const ease = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;     // ease in and out
+    scrollTo(0, from + (y - from) * ease);
     if (t < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);

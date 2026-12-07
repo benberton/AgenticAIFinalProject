@@ -284,6 +284,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
   background: var(--ink); color: var(--paper); font-size: 15px;
 }
 .msg { scroll-margin-top: 72px; }
+.msg.enter { animation: enter .4s ease-out both; }
+.msg.enter.later { animation-delay: .15s; }
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .msg.enter { animation: none; } }
 .msg.pending { display: flex; gap: 10px; align-items: center; }
 .msg.pending .spinner { margin: 0; width: 18px; height: 18px; }
 .msg .answer { margin-top: 12px; }
