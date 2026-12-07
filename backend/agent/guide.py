@@ -78,6 +78,8 @@ def message(s, text, at, opening=False):
         answer = ask_agent(s, text, current, candidates)
     if answer:
         picks = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("picks") or []]
+        if current and not wants and not ELSEWHERE.search(text):
+            picks = []                              # a question about the object in view: answer it, no cards
         if wants and not picks:                     # asked what to see: the closest fits, if the model's failed checks
             picks = [{"object": c["inventory"], "why": collection.clue(s.pool[c["inventory"]])}
                      for c in candidates[:MAX_PICKS]]
@@ -214,6 +216,10 @@ WHAT_TO_SEE = re.compile(
     re.I)
 ASKING_WORDS = set("recommend recommendation suggest suggestion see look visit find show anything something "
                    "object thing else other more next worth must any here floor museum should could like interested one some similar piece work".split())
+
+
+# Words that point away from the object in view ("where are the others?", "anything similar?")
+ELSEWHERE = re.compile(r"\b(other|others|more|similar|else|where|which|any|oldest|newest|earliest|latest)\b", re.I)
 
 
 def asks_what_to_see(text):
