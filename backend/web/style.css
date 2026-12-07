@@ -131,6 +131,11 @@ a.factfoot:hover .source-name { color: var(--ink); }
   background: var(--ink); color: var(--card); font: 600 11px/1 Georgia, "Times New Roman", serif;
 }
 .factcard.background { background: transparent; }
+.caution {
+  display: flex; align-items: flex-start; gap: 8px; padding: 8px 16px; background: var(--rust-soft);
+  border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.4; color: var(--ink);
+}
+.caution svg { width: 16px; height: 16px; flex: none; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .logo.white { background: #fff; filter: drop-shadow(0 0 4px rgba(0, 0, 0, .35)); }
 
 /* ---------- welcome ---------- */

@@ -53,6 +53,7 @@ const ICONS = {
   send: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>'),
   search: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>'),
   back: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'),
+  caution: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4.5M12 17v.5"/></svg>'),
   out: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6L6 18"/></svg>'),
 };
 
@@ -468,6 +469,8 @@ function factCard(sections, source, url, background = false) {
   return html`
     <div class="factcard ${background ? "background" : ""}">
       <div class="facthead">${mark}<span>${who ? html`${who} · ${rest}` : source}</span></div>
+      ${who === "Wikipedia" ? html`<div class="caution">${ICONS.caution}
+        <span>Not from the museum. Wikipedia is written by volunteers and can be wrong.</span></div>` : ""}
       ${sections.map(sec => html`
         <div class="factsec">
           <div class="factlabel">${sec.label}</div>
