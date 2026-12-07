@@ -417,11 +417,13 @@ function message(m, i, g) {
         <div class="msg guide">
           ${m.read ? html`<p class="small muted">I see: ${m.read}</p>` : ""}
           <p>${m.objects.length ? "Which one is it?" : "I couldn't match that to an object on display. Try again, or find it by name."}</p>
-          <div class="list">${m.objects.map(o => html`
-            <button class="lead" data-action="at" data-arg="${o.id}" ${i < g.messages.length - 1 ? raw("disabled") : ""}>
-              ${thumb(o.image_url)}
-              <span><span class="strong">${o.name}</span><br><span class="caption muted">Room ${o.room} · ${o.room_name}</span></span>
+          <div class="picks">${m.objects.map(o => html`
+            <button class="pick" data-action="at" data-arg="${o.id}" ${i < g.messages.length - 1 ? raw("disabled") : ""}>
+              ${o.image_url ? html`<img src="${imageUrl(o.image_url)}" alt="" loading="lazy">` : html`<span class="img"></span>`}
+              <span class="small strong">${o.name}</span>
+              <span class="caption muted">Room ${o.room}</span>
             </button>`)}</div>
+          <p class="small">Not there? Take a photo of the label: its inventory number finds the exact object.</p>
           <p class="caption muted">The photo is sent once to the AI to recognise the object, and isn't stored.</p>
         </div>`;
     default:

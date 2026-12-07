@@ -240,7 +240,8 @@ of its label. These are the objects the guide knows:
 Which of them is in the photo? Compare what you see (kind of object, what it shows, material,
 colours, shape) with each one. Reply as JSON:
 {{"museum_object": true or false (false if this is clearly not a museum object or label),
- "matches": [up to 3 inventory numbers from the list, most likely first; [] if none of them fits],
+ "matches": [up to 8 inventory numbers from the list, most likely first; the visitor picks the right
+             one from their photos, so include close alternatives; [] if none of them fits],
  "label_text": "any text you can read on a label: title, inventory number, culture, date; else empty",
  "describe": "one sentence: the kind of object, what it shows, its material, and the culture if obvious"}}"""
 

@@ -59,8 +59,8 @@ def message(s, text, at, opening=False):
     if current:                       # what they're standing at, so questions about "it" need no tool
         room = exhibition.room_of(current["id"])
         looking = summary(current) | {"facts": s.facts(current["id"]), "room_text": s.room_facts(room)}
-    topic = " ".join(s.interests) or s.interest or "highlights of the collection"
-    candidates = nearby(s, topic + (" " + text if text else ""), 6)
+    topic = " ".join(s.interests) or s.interest or ""    # none: the featured objects, closest first
+    candidates = nearby(s, f"{topic} {text}".strip(), 6)
 
     def check(answer):
         return check_reply(s, answer, need_fact=bool(at), visitor_said=text)

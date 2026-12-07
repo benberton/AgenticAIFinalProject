@@ -20,6 +20,7 @@ import llm
 import prompts
 
 MAX_PHOTO_BYTES = 4_000_000
+MAX_MATCHES = 8        # photos to choose from: the visitor picks theirs by eye
 PHOTO = re.compile(r"^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$")
 
 
@@ -59,12 +60,21 @@ def photo(data_url):
     describe = str(seen.get("describe") or "").strip()[:300]
     if seen.get("museum_object") is False and not label:
         return {"read": describe, "objects": []}
-    picked = [i for i in dict.fromkeys(map(str, seen.get("matches") or [])) if highlights.known(i)][:3]
-    if picked:              # the model's picks first, then word matches to fill up to 4
-        more = [o for o in find(label or describe, k=4) if o["id"] not in picked]
-        return {"read": describe or label,
-                "objects": [card(highlights.get(i)) for i in picked] + more[:4 - len(picked)]}
-    return {"read": describe or label, "objects": (find(label, k=4) or find(describe, k=4))}
+    # An inventory number read on a label is exact; then the model's picks; then word matches.
+    on_label = [i for i in highlights.catalogue() if label and inventory_in(i, label)]
+    picked = list(dict.fromkeys(on_label + [i for i in map(str, seen.get("matches") or [])
+                                            if highlights.known(i)]))[:MAX_MATCHES]
+    objects = [card(highlights.get(i)) for i in picked]
+    for o in find(label, k=MAX_MATCHES) + find(describe, k=MAX_MATCHES):
+        if len(objects) < MAX_MATCHES and o["id"] not in {x["id"] for x in objects}:
+            objects.append(o)
+    return {"read": describe or label, "objects": objects}
+
+
+def inventory_in(inventory, text):
+    """Whether a label's text has this inventory number, e.g. "RJP 4018.1" or "rjp4018.1"."""
+    pattern = r"\s*".join(re.escape(part) for part in inventory.casefold().split())
+    return re.search(rf"(?<!\w){pattern}(?![\w.]*\d)", text.casefold()) is not None
 
 
 def choices():
