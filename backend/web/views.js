@@ -399,7 +399,7 @@ export function guide(state) {
       <label class="icon-btn camera" aria-label="Take a photo of an object or its label" title="${g.photoAvailable ? "Find by photo" : "Photo lookup requires a configured model"}">
         ${ICONS.camera}<input type="file" accept="image/*" capture="environment" data-photo hidden ${g.photoAvailable ? "" : raw("disabled")}>
       </label>
-      <input class="input" name="text" placeholder="Ask about an object…" autocomplete="off" maxlength="400" ${g.busy ? raw("disabled") : ""}>
+      <input class="input" name="text" placeholder="${g.atName ? "Ask about this object…" : "Ask about an object…"}" autocomplete="off" maxlength="400" ${g.busy ? raw("disabled") : ""}>
       <button class="icon-btn send" type="submit" aria-label="Send" ${g.busy ? raw("disabled") : ""}>${ICONS.send}</button>
     </form>`;
 }
@@ -451,7 +451,8 @@ function guideAnswer(r, latest) {
         ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div><p>${s.text}</p>${factSource(s)}</div>`
         : html`<p class="body-serif">${s.text}</p>`)}</div>
       ${latest && r.questions?.length ? html`
-        <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}</div>` : ""}
+        <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}
+          <button class="chip own" data-action="ask-own">Ask your own question…</button></div>` : ""}
       ${r.next.length ? html`
         <div class="nexts">
           <h3 class="subhead">Where to go next</h3>

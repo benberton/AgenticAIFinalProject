@@ -134,6 +134,7 @@ h1:focus { outline: none; }          /* focused by code on a new step, for scree
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .chip { background: none; border: 1px solid var(--line); padding: 7px 12px; font-size: 15px; }
 .chip:hover { border-color: var(--ink); }
+.chip.own { border-style: dashed; color: var(--muted); }
 
 /* ---------- story header ---------- */
 .storyhead { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }

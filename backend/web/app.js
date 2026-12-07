@@ -86,7 +86,7 @@ async function toGuide(request, you, waiting = "Thinking") {
       g.photoAvailable = reply.photo_available;
     }
     for (const n of reply.next) g.nexts[n.id] = n;
-    if (reply.at) { g.room = reply.at.room; state.visited.add(reply.at.room); }
+    if (reply.at) { g.room = reply.at.room; g.atName = reply.at.name; state.visited.add(reply.at.room); }
     g.seen = reply.seen;
     g.interests = reply.interests;
     g.messages.push({ kind: "guide", reply });
@@ -242,6 +242,7 @@ const ACTIONS = {
   },
   at: atObject,
   "ask-prompt": ask,
+  "ask-own": () => app.querySelector('.composer [name="text"]')?.focus(),
   way: id => openSheet("The way", views.waySheet(state, state.guide.nexts[id])),
   "guide-map": () => openSheet("Floor plan", views.guideMapSheet(state)),
   "guide-retry": () => state.guide.retry?.(),
