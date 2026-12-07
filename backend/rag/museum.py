@@ -208,6 +208,11 @@ def english_online(inv, title, date_label, image_url, meta, score):
     }
 
 
+def page_url(inventory):
+    """The object's page in Rietberg's online collection, e.g. rietberg.ch/sammlungen/2018-45."""
+    return f"https://rietberg.ch/sammlungen/{inventory.lower().replace('.', '-').replace(' ', '-')}"
+
+
 def join(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 

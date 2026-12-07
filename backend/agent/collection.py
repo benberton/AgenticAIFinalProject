@@ -63,7 +63,7 @@ def load():
 def record(row, facts, tags, aliases, hint, status, priority):
     o = museum.english(row)
     inv = o["id"]
-    url = f"https://rietberg.ch/sammlungen/{inv.lower().replace('.', '-').replace(' ', '-')}"
+    url = museum.page_url(inv)
     written = status == "curated"
     source = f"Museum Rietberg · {inv}" if written else f"AI summary of Museum Rietberg’s record · {inv}"
 

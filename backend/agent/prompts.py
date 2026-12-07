@@ -285,16 +285,9 @@ THE VISIT SO FAR
 {talk}"""
 
 
-def guide_task(text, looking, candidates, opening=False, arrived=False):
-    if opening:
-        event = ("The visitor has just opened the guide at the entrance stairs. Greet them in one or two "
-                 "sentences, say what you can do (tell them about objects, answer questions from the museum's "
-                 "records, suggest where to go), and suggest 2 first stops that fit their interests.")
-    elif looking and arrived:
-        event = (f"The visitor is now standing at this object. Tell them the most interesting thing the records "
-                 f"say about it for their interests, invite them to look for one thing (as a question), and "
-                 f"suggest where to go next.\nThe object, its facts and its room text:\n{_j(looking)}")
-    elif looking:
+def guide_task(text, looking, candidates):
+    """The visitor's own question; `looking` is the object they are at or asked about, if any."""
+    if looking:
         event = (f"The visitor is standing at this object and says: {text}\n"
                  f"(Questions about \"it\" or \"this\" are about this object.)\n"
                  f"The object, its facts and its room text:\n{_j(looking)}")

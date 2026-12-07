@@ -1,7 +1,8 @@
-"""The guide: an agent that walks through the visit with the visitor.
+"""The guide: walks through the visit with the visitor, about the objects on display.
 
-Its goal is a good visit around the visitor's interests. Each time the visitor says something
-or reaches an object, one agent run:
+Every object has guide text in the museum database (collection.py). The greeting, arriving at an
+object and the suggested questions are answered from it, with no model call. The visitor's own
+questions go to an agent run, whose goal is a good visit around the visitor's interests:
 
   - reads what it needs with tools (search the collection, read an object's facts and room
     text, find unseen objects near the visitor),
@@ -11,7 +12,8 @@ or reaches an object, one agent run:
 
 Code checks every reply: facts only from objects the agent read this visit, suggestions only to
 objects on display the visitor hasn't seen, short text with no invented details. A reply that
-fails goes back to the agent with the errors (agent.py); if it keeps failing, a template answers.
+fails goes back to the agent with the errors (agent.py); if it keeps failing, or there is no
+model, the object's stored text answers.
 
     start(age, interest)            -> a session, the greeting and first suggestions
     message(session, text, at)      -> the answer, what the visitor is looking at, and next stops
@@ -19,10 +21,11 @@ fails goes back to the agent with the errors (agent.py); if it keeps failing, a 
 
 import agent
 import checks
-import exhibition
 import collection
+import exhibition
 import llm
 import prompts
+from lookup import card
 from session import Session
 from story import render
 from tools import GUIDE_TOOLS, nearby, summary
@@ -34,7 +37,6 @@ MAX_CALLS = 7      # model calls per turn: the guide may read a few objects befo
 def start(sessions, age=None, interest=""):
     s = Session(str(interest or "").strip()[:100], collection.age_group(age), 0, mode="guide")
     s.interests = [s.interest] if s.interest else []
-    s.focus = None
     sessions[s.id] = s
     return {"session": s.id, "exhibition": exhibition.PLAN,
             "photo_available": llm.configured()} | message(s, "", None, opening=True)
@@ -47,7 +49,7 @@ def message(s, text, at, opening=False):
     if not (text or at or opening):
         raise ValueError("Say something, or pick an object.")
 
-    field = question_field(text)
+    field = question_field(text)            # one of the suggested questions
     named = collection.named_in(text) if text and not field else None
     if named:
         s.add([collection.get(named)])
@@ -55,40 +57,40 @@ def message(s, text, at, opening=False):
         s.read.add(named)
     here = s.here()
     current = s.pool.get(s.focus)
-    looking = None
-    if current:                       # what they're standing at, so questions about "it" need no tool
-        room = exhibition.room_of(current["id"])
-        looking = summary(current) | {"facts": s.facts(current["id"]), "room_text": s.room_facts(room)}
-    topic = " ".join(s.interests) or s.interest or ""    # none: the featured objects, closest first
+    topic = " ".join(s.interests) or s.interest     # none: the must-see objects, closest first
     candidates = nearby(s, f"{topic} {text}".strip(), 6)
 
-    def check(answer):
-        return check_reply(s, answer, need_fact=bool(at), visitor_said=text)
-
-    task = prompts.guide_task(text, looking, candidates, opening, arrived=bool(at) and not text)
-    label = "Greeting" if opening else f"Visitor at {at}" if at and not text else f"Visitor: {text or at}"
-    # Every object has guide text for the introduction and the guide's own questions, so
-    # those need no model. Free-form questions go to the agent.
-    written = current is None or bool(current["guide"])
-    if opening or not llm.configured() or ((at or field) and written):
-        answer, log = None, None
-    else:
-        answer, log = agent.run(s, task, check, label, tools=GUIDE_TOOLS, max_calls=MAX_CALLS)
-
+    answer = None
+    if text and not field and llm.configured():     # the visitor's own question
+        answer = ask_agent(s, text, current, candidates)
     if answer:
         segments = render(s, answer["answer"])
         s.interests = [str(i).strip() for i in answer.get("interests") or s.interests][:5]
         nexts = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("next") or []]
     else:
-        segments, nexts = curated_answer(s, text, current, candidates, opening)
+        segments = stored_answer(s, text, field, current, opening, named)
+        nexts = [{"object": c["inventory"], "why": collection.clue(s.pool[c["inventory"]])}
+                 for c in candidates[:MAX_NEXT]]
 
     s.history += [*([f"[visitor] {text}"] if text else []),
                   "[guide] " + " ".join(x["text"] for x in segments),
                   *(f"[suggested {n['object']}: {s.pool[n['object']]['name']}]" for n in nexts)]
-    return {"answer": segments, "at": card(s, s.pool[s.at]) if at else None,
+    return {"answer": segments, "at": card(s.pool[s.at]) if at else None,
             "next": [next_card(s, n, here) for n in nexts], "interests": s.interests,
             "questions": follow_ups(s.age) if s.focus else [],
-            "seen": len(s.visited)} | ({"agent": agent.info(log)} if log else {})
+            "seen": len(s.visited)} | ({"agent": answer["agent"]} if answer else {})
+
+
+def ask_agent(s, text, current, candidates):
+    """One agent run for the visitor's own question; None if it found no answer that passes the checks."""
+    looking = None
+    if current:                       # what they're looking at, so questions about "it" need no tool
+        room = exhibition.room_of(current["id"])
+        looking = summary(current) | {"facts": s.facts(current["id"]), "room_text": s.room_facts(room)}
+    task = prompts.guide_task(text, looking, candidates)
+    answer, log = agent.run(s, task, lambda a: check_reply(s, a, visitor_said=text),
+                            f"Visitor: {text}", tools=GUIDE_TOOLS, max_calls=MAX_CALLS)
+    return answer | {"agent": agent.info(log)} if answer else None
 
 
 def arrive(s, inventory):
@@ -104,12 +106,12 @@ def arrive(s, inventory):
         s.visited.append(inventory)
 
 
-def check_reply(s, answer, need_fact, visitor_said=""):
+def check_reply(s, answer, visitor_said=""):
     rooms = {exhibition.room_of(i) for i in s.read if exhibition.room_of(i)}
     allowed = s.read | {f"room{r}" for r in rooms}
     # Words the guide may use besides the objects' own data: the visitor's question, the room texts it read
     given = " ".join([visitor_said] + [" ".join(exhibition.room_sentences(r)) for r in rooms])
-    errors = checks.check_segments(s, answer.get("answer"), allowed, min_facts=1 if need_fact else 0,
+    errors = checks.check_segments(s, answer.get("answer"), allowed, min_facts=0,
                                    also_given=given)
     interests = answer.get("interests")
     if not isinstance(interests, list) or len(interests) > 5 or any(len(str(i).split()) > 4 for i in interests):
@@ -151,54 +153,35 @@ def question_field(text):
                  if question.casefold() == text.casefold()), None)
 
 
-def curated_answer(s, text, current, candidates, opening):
-    """Answer from the compact catalogue, including when the language model is offline."""
+GREETINGS = {
+    "child": "Pick something to go and see. I’ll give you a detail to look for and tell you what we know about it.",
+    "teen": "Pick a stop and see what jumps out. Ask me how it was made or what the label leaves open.",
+    "adult": "Choose a stop or name an object. I can share where it came from, what it was made of, and the history behind it.",
+}
+FIRST_LOOK = {"child": ("look", "detail"), "teen": ("look", "context"), "adult": ("context", "detail")}
+
+
+def stored_answer(s, text, field, current, opening, named=None):
+    """The answer from the objects' stored guide text: no model needed."""
     if opening:
-        greetings = {
-            "child": "Pick something to go and see. I’ll give you a detail to look for and tell you what we know about it.",
-            "teen": "Pick a stop and see what jumps out. Ask me how it was made or what the label leaves open.",
-            "adult": "Choose a stop or name an object. I can share where it came from, what it was made of, and the history behind it.",
-        }
-        segments = [{"kind": "story", "text": greetings[s.age]}]
-    else:
-        if text and not question_field(text):
-            matches = collection.find(text, 1, require_match=True)
-            if matches and current is None:
-                s.add(matches)
-                s.focus = matches[0]["id"]
-                current = matches[0]
-        if current:
-            segments = object_answer(s.age, current, text)
-        else:
-            segments = [{"kind": "story", "text": "Try asking about a named object, or choose one of these stops."}]
-    nexts = [{"object": c["inventory"], "why": collection.clue(collection.get(c["inventory"]))}
-             for c in candidates[:MAX_NEXT]]
-    return segments, nexts
-
-
-def object_answer(age, current, text):
-    intro = [{"kind": "story", "text": current["name"]}] if text else []
-    field = question_field(text)
-    if text and not field:
-        low = text.casefold()
-        if any(word in low for word in ("where", "when", "material", "made of", "who made", "how old")):
-            field = "catalogue"
-        elif any(word in low for word in ("spot", "look", "see", "show")):
-            field = "look"
-        elif any(word in low for word in ("fun", "surpris", "size", "tall", "weigh", "detail")):
-            field = "detail"
-        elif any(word in low for word in ("why", "histor", "used", "use ", "mean", "context", "what is")):
-            field = "context"
-    defaults = {"child": ("look", "detail"), "teen": ("look", "context"), "adult": ("context", "detail")}
-    fields = (field,) if field else defaults[age]
-    return intro + [entry for name in fields for entry in collection.fact(current, name)]
-
-
-def card(s, o):
-    room = exhibition.room_of(o["id"])
-    return {"id": o["id"], "name": o["name"], "place": o.get("place"), "date": o.get("date"), "url": o.get("url"),
-            "image_url": o.get("image_url"), "room": room,
-            "room_name": exhibition.ROOMS[room].get("short") or exhibition.ROOMS[room]["name"]}
+        return [{"kind": "story", "text": GREETINGS[s.age]}]
+    if field and current:                           # a suggested question
+        return [{"kind": "story", "text": current["name"]}, *collection.fact(current, field)]
+    first_look = [entry for f in FIRST_LOOK[s.age] for entry in collection.fact(current, f)] if current else []
+    if not text:                                    # arriving at it
+        return first_look
+    if named:                                       # the visitor named it
+        return [{"kind": "story", "text": current["name"]}, *first_look]
+    if current:                                     # the model couldn't answer the visitor's question
+        return [{"kind": "story", "text": f"I can’t answer that just now. Here is what I know about the "
+                                          f"{current['name']}."}, *first_look]
+    found = collection.find(text, 1, require_match=True)    # no model: find the object by its words
+    if not found:
+        return [{"kind": "story", "text": "Try asking about a named object, or choose one of these stops."}]
+    s.add(found)
+    s.focus = found[0]["id"]
+    return [{"kind": "story", "text": found[0]["name"]},
+            *(entry for f in FIRST_LOOK[s.age] for entry in collection.fact(found[0], f))]
 
 
 def next_card(s, n, here):
@@ -207,5 +190,5 @@ def next_card(s, n, here):
     room = exhibition.room_of(o["id"])
     d = exhibition.distance(here, room)
     near = "this room" if d == 0 else "next room" if d == 1 else f"{d} rooms away"
-    return card(s, o) | {"why": n["why"], "near": near, "from_room": here,
+    return card(o) | {"why": n["why"], "near": near, "from_room": here,
                          "steps": exhibition.steps(here, o["id"])}

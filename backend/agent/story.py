@@ -212,11 +212,15 @@ def nearby(s, visited, in_wing=None, limit=12):
 # ---------------------------------------------------------------- turning answers into what the app shows
 
 def render(s, segments):
-    """Checked segments -> app segments. Fact ids become the exact museum text."""
-    out = []
+    """Checked segments -> app segments. Fact ids become the exact museum text; a fact cited
+    twice is shown once."""
+    out, cited = [], set()
     for segment in segments:
         if "fact" in segment:
             fact_id = str(segment["fact"])
+            if fact_id in cited:
+                continue
+            cited.add(fact_id)
             inventory, _, index = fact_id.partition("#")
             details = s.pool.get(inventory, {}).get("fact_details")
             if details:

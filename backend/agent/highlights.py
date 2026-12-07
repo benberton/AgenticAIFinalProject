@@ -77,15 +77,6 @@ def exact_match(query, inventory):
     }
 
 
-def named_object(query):
-    text = query.casefold().strip()
-    for inventory, record in RECORDS.items():
-        names = (inventory, record["name"], *record["aliases"])
-        if any(re.search(rf"(?<!\w){re.escape(name.casefold())}(?!\w)", text) for name in names):
-            return inventory
-    return None
-
-
 def search(topic, limit=6, *, only=None, require_match=False):
     inventories = RECORDS if only is None else [i for i in only if i in RECORDS]
     ranked = sorted(inventories, key=lambda i: (exact_match(topic, i), relevance(i, topic)), reverse=True)

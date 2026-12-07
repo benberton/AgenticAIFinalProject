@@ -177,10 +177,8 @@ def end(body):
 def explore(s):
     """After the story: where to read more about what the visitor found, and what
     else in the exhibition fits their interest."""
-    def link(inventory):
-        # Rietberg's online collection, e.g. rietberg.ch/sammlungen/2018-45
-        return f"https://rietberg.ch/sammlungen/{inventory.lower().replace('.', '-').replace(' ', '-')}"
-    found = [{"id": i, "name": s.pool[i]["name"], "url": s.pool[i].get("url") or link(i)} for i in s.visited]
+    found = [{"id": i, "name": s.pool[i]["name"], "url": s.pool[i].get("url") or museum.page_url(i)}
+             for i in s.visited]
     here = s.here()
     more = [i for i in s.unvisited(s.visited) if i in exhibition.WHERE][:3]
     more.sort(key=lambda i: exhibition.distance(here, exhibition.room_of(i)))   # closest first

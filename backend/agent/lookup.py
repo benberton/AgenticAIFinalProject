@@ -25,11 +25,11 @@ PHOTO = re.compile(r"^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$")
 
 
 def card(o):
-    """An object as the search results show it."""
+    """An object as the app shows it: in search results, at an object and as a next stop."""
     room = exhibition.room_of(o["id"])
     return {"id": o["id"], "name": o["name"], "place": o.get("place"), "date": o.get("date"),
-            "image_url": o.get("image_url"), "room": room,
-            "room_name": exhibition.ROOMS[room].get("short") if room else None}
+            "url": o.get("url"), "image_url": o.get("image_url"), "room": room,
+            "room_name": (exhibition.ROOMS[room].get("short") or exhibition.ROOMS[room]["name"]) if room else None}
 
 
 def find(query, k=5):

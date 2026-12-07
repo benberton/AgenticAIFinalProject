@@ -31,7 +31,8 @@ class Session:
         self.order = []               # the pool's objects, best match for the visitor first
         self.visited = []             # objects the visitor has found, in order
         self.tour = []                # section of the floor for each object, e.g. ["China", "Japan", "Africa"]
-        self.at = None                # guide: the object the visitor is looking at
+        self.at = None                # guide: the object the visitor is standing at
+        self.focus = None             # guide: the object the conversation is about (where they are, or one they named)
         self.interests = []           # guide: what the visitor is interested in, kept up to date by the agent
         self.read = set()             # objects whose facts the agent has read (it may only quote those)
         self.rooms_seen = set()       # rooms whose intro the visitor has been shown
