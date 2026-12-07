@@ -513,12 +513,14 @@ function guideAnswer(r, latest) {
 
 /** Objects the guide recommends: a card each with its photo and why it fits; a card opens the way there. */
 const recommended = picks => html`
+  <div class="factlabel picks-title">${picks.length === 1 ? "Go and see" : `Go and see · ${picks.length} objects`}</div>
   <div class="picks">${picks.map(n => html`
     <button class="pick" data-action="way" data-arg="${n.id}">
       ${n.image_url ? html`<img src="${imageUrl(n.image_url)}" alt="" loading="lazy">` : html`<span class="img"></span>`}
       <span class="small strong">${n.name}</span>
       ${n.why ? html`<span class="caption">${n.why}</span>` : ""}
       <span class="caption muted">Room ${n.room} · ${n.near}</span>
+      <span class="pick-go">Show the way ${ICONS.send}</span>
     </button>`)}</div>`;
 
 /** Suggested stops, one row each; a row opens the stop's sheet. */

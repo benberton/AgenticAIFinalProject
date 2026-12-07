@@ -81,9 +81,10 @@ def message(s, text, at, opening=False):
         if wants and not picks:                     # asked what to see: the closest fits, if the model's failed checks
             picks = [{"object": c["inventory"], "why": collection.clue(s.pool[c["inventory"]])}
                      for c in candidates[:MAX_PICKS]]
-        carded = {p["object"] for p in picks}       # objects shown as cards: no facts about them above
+        # With cards, the cards are the answer: object facts above them would read as one more,
+        # unnamed object. Room texts stay, they say where the cards are.
         segments = render(s, [x for x in answer["answer"]
-                              if str(x.get("fact", "")).partition("#")[0] not in carded])
+                              if not picks or not x.get("fact") or str(x["fact"]).startswith("room")])
         if picks:                                   # the cards name the objects: the intro is one sentence
             segments = [x | {"text": first_sentence(x["text"])} if x["kind"] == "story" else x
                         for x in segments][:2]
