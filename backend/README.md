@@ -44,10 +44,22 @@ With Docker Desktop open, in this folder:
 docker compose up -d
 ```
 
-The first time only, load the museum data (the guide reads the objects on display from it):
+The first time only, load the database from the dump in `db/museum.dump`. It holds all 189 objects
+with their embeddings and guide text, so you don't need to rebuild anything or have a model key:
 
 ```bash
-docker compose run --rm ingest
+docker compose exec -T db pg_restore -U storyagent -d museum --clean --if-exists --no-owner < db/museum.dump
+docker compose exec ollama ollama pull bge-m3
+```
+
+The second line downloads the embedding model (about 1 GB) that search uses for visitors' questions.
+Restart the server afterwards with `docker compose restart server`.
+
+To rebuild the data from the museum's sources instead, run `docker compose run --rm ingest`, then
+`tools/build_facts.py` (see below). After changing the data, update the dump for everyone else:
+
+```bash
+docker compose exec -T db pg_dump -U storyagent -d museum -Fc --no-owner --no-privileges > db/museum.dump
 ```
 
 The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1`.
@@ -60,7 +72,7 @@ The visitor picks **Personal Guide** or **Adventure**, a reading level, and opti
 - **Personal Guide** covers all 189 objects on display and reads them only from the museum database: catalogue data plus guide text (see "Guide text for the objects" below). At an object, its stored texts answer instantly; the visitor's own questions go to the model. Visitors can find any object by name or inventory number, search by photo, or ask free-form questions.
 - **Adventure** uses a fictional mission with a different framing for each reading level and a route shaped by the visitor’s interests. At each object the visitor tests a clue and sees the evidence behind it, then chooses the next lead. The visitor selects a clue to feature in the ending. It uses the twenty featured objects only, since it needs their clues and puzzles.
 
-The guide needs the museum data and guide text in the database (`docker compose run --rm ingest`, then `tools/build_facts.py`). Texts written by a model are simulated guide content: the app cites them as Museum Rietberg, and `guide_status` marks them synthetic in the database. The floor and object placements are a simulated route. The guide's stored texts and the adventure work without a model key.
+The guide needs the museum data and guide text in the database (restore `db/museum.dump`, see above). Texts written by a model are simulated guide content: the app cites them as Museum Rietberg, and `guide_status` marks them synthetic in the database. The floor and object placements are a simulated route. The guide's stored texts and the adventure work without a model key.
 
 The app uses plain HTML, CSS and JavaScript modules in `web/`, with no build step.
 
