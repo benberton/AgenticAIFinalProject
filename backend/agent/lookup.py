@@ -15,7 +15,7 @@ import base64
 import re
 
 import exhibition
-import highlights
+import collection
 import llm
 import prompts
 
@@ -36,11 +36,11 @@ def find(query, k=5):
     query = str(query or "").strip()[:200]
     if not query:
         return []
-    by_number = [o for i, o in highlights.catalogue().items() if i.casefold() == query.casefold()]
+    by_number = [o for i, o in collection.objects().items() if i.casefold() == query.casefold()]
     if by_number:                                   # an inventory number, e.g. "RJP 4018.1"
         return [card(o) for o in by_number]
     # An exact name first, then other objects whose words match
-    return [card(o) for o in highlights.find_objects(query, k, require_match=True)]
+    return [card(o) for o in collection.find(query, k, require_match=True)]
 
 
 def photo(data_url):
@@ -61,10 +61,10 @@ def photo(data_url):
     if seen.get("museum_object") is False and not label:
         return {"read": describe, "objects": []}
     # An inventory number read on a label is exact; then the model's picks; then word matches.
-    on_label = [i for i in highlights.catalogue() if label and inventory_in(i, label)]
+    on_label = [i for i in collection.objects() if label and inventory_in(i, label)]
     picked = list(dict.fromkeys(on_label + [i for i in map(str, seen.get("matches") or [])
-                                            if highlights.known(i)]))[:MAX_MATCHES]
-    objects = [card(highlights.get(i)) for i in picked]
+                                            if collection.known(i)]))[:MAX_MATCHES]
+    objects = [card(collection.get(i)) for i in picked]
     for o in find(label, k=MAX_MATCHES) + find(describe, k=MAX_MATCHES):
         if len(objects) < MAX_MATCHES and o["id"] not in {x["id"] for x in objects}:
             objects.append(o)
@@ -80,7 +80,7 @@ def inventory_in(inventory, text):
 def choices():
     """The objects on display, each as one line the model can compare a photo with."""
     def line(o):
-        details = dict.fromkeys([o.get("kind"), highlights.material(o), o.get("culture"),
-                                 (o.get("place") or "").split(" · ")[0]])
-        return f'{o["name"]} ({", ".join(d for d in details if d)})'
-    return [(inv, line(o)) for inv, o in highlights.catalogue().items()]
+        details = dict.fromkeys([o.get("kind"), collection.material(o), o.get("culture"), o.get("place")])
+        hint = f' {o["hint"].rstrip(".")}.' if o["hint"] else ""
+        return f'{o["name"]} ({", ".join(d for d in details if d)}).{hint}'
+    return [(inv, line(o)) for inv, o in collection.objects().items()]

@@ -9,9 +9,10 @@ backend/
   agent/               the story server and the AI agent
     server.py            HTTP endpoints: which step runs when   ← start reading here
     story.py             the four steps: opening, clue, arrival, ending
-    guide.py             sourced introductions, follow-up questions and optional model answers
+    guide.py             the guide: stored texts at an object, the model for the visitor's own questions
+    collection.py        the guide's objects, read from the museum database
     adventure.py         fictional missions, clue choices and endings
-    highlights.py        the curated collection used by both visit modes
+    highlights.py        the adventure's twenty objects, with clues and puzzles
     lookup.py            find an object by name, or by a photo the visitor takes
     agent.py             the agent loop
     prompts.py           every prompt the agent receives
@@ -25,7 +26,7 @@ backend/
     ingest.py            loads the museum data into the database
     search.py            command-line search
     init.sql             database table
-    data/highlights.json  twenty featured objects with sourced facts and puzzles
+    data/highlights.json  the adventure's twenty objects: hand-written facts, clues and puzzles
     data/                the downloaded Museum Rietberg datasets
   tools/
     transcript.py        plays one story and writes agent_transcript.md (every prompt and reply)
@@ -56,10 +57,10 @@ The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1
 The story server serves the app at http://localhost:8000, in the browser on a phone or a computer.
 The visitor picks **Personal Guide** or **Adventure**, a reading level, and optionally an interest.
 
-- **Personal Guide** covers all 189 objects on display. Twenty featured objects have hand-written facts (`rag/data/highlights.json`) shown without a model call; the others come from the museum database, and the guide answers about them with the model from their catalogue facts and room texts. Visitors can find any object by name or inventory number, search by photo, or ask free-form questions.
+- **Personal Guide** covers all 189 objects on display and reads them only from the museum database: catalogue data plus guide text (see "Guide text for the objects" below). At an object, its stored texts answer instantly; the visitor's own questions go to the model. Visitors can find any object by name or inventory number, search by photo, or ask free-form questions.
 - **Adventure** uses a fictional mission with a different framing for each reading level and a route shaped by the visitor’s interests. At each object the visitor tests a clue and sees the evidence behind it, then chooses the next lead. The visitor selects a clue to feature in the ending. It uses the twenty featured objects only, since it needs their clues and puzzles.
 
-The guide needs the museum data loaded (`docker compose run --rm ingest`); without the database it falls back to the featured objects. The floor and object placements are a simulated route. Featured facts and the adventure work without a model key.
+The guide needs the museum data and guide text in the database (`docker compose run --rm ingest`, then `tools/build_facts.py`). Texts written by a model are labelled "AI summary" in the app. The floor and object placements are a simulated route. The guide's stored texts and the adventure work without a model key.
 
 The app uses plain HTML, CSS and JavaScript modules in `web/`, with no build step.
 

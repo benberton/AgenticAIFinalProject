@@ -20,7 +20,7 @@ fails goes back to the agent with the errors (agent.py); if it keeps failing, a 
 import agent
 import checks
 import exhibition
-import highlights
+import collection
 import llm
 import prompts
 from session import Session
@@ -32,7 +32,7 @@ MAX_CALLS = 7      # model calls per turn: the guide may read a few objects befo
 
 
 def start(sessions, age=None, interest=""):
-    s = Session(str(interest or "").strip()[:100], highlights.age_group(age), 0, mode="guide")
+    s = Session(str(interest or "").strip()[:100], collection.age_group(age), 0, mode="guide")
     s.interests = [s.interest] if s.interest else []
     s.focus = None
     sessions[s.id] = s
@@ -48,9 +48,9 @@ def message(s, text, at, opening=False):
         raise ValueError("Say something, or pick an object.")
 
     field = question_field(text)
-    named = highlights.named_on_display(text) if text and not field else None
+    named = collection.named_in(text) if text and not field else None
     if named:
-        s.add([highlights.get(named)])
+        s.add([collection.get(named)])
         s.focus = named
         s.read.add(named)
     here = s.here()
@@ -67,10 +67,9 @@ def message(s, text, at, opening=False):
 
     task = prompts.guide_task(text, looking, candidates, opening, arrived=bool(at) and not text)
     label = "Greeting" if opening else f"Visitor at {at}" if at and not text else f"Visitor: {text or at}"
-    # Featured objects have hand-written facts for the introduction and the guide's own
-    # questions, so those need no model. Free-form questions, and the other objects on
-    # display (catalogue data only), go to the agent.
-    written = current is None or highlights.featured(current["id"])
+    # Every object has guide text for the introduction and the guide's own questions, so
+    # those need no model. Free-form questions go to the agent.
+    written = current is None or bool(current["guide"])
     if opening or not llm.configured() or ((at or field) and written):
         answer, log = None, None
     else:
@@ -94,10 +93,10 @@ def message(s, text, at, opening=False):
 
 def arrive(s, inventory):
     """The visitor is at an object: it becomes what they're looking at, and their room."""
-    if not highlights.known(inventory):
+    if not collection.known(inventory):
         raise KeyError(inventory)
     if inventory not in s.pool:
-        s.add([highlights.get(inventory)])
+        s.add([collection.get(inventory)])
     s.at = inventory
     s.focus = inventory
     s.read.add(inventory)
@@ -163,7 +162,7 @@ def curated_answer(s, text, current, candidates, opening):
         segments = [{"kind": "story", "text": greetings[s.age]}]
     else:
         if text and not question_field(text):
-            matches = highlights.find_objects(text, 1, require_match=True)
+            matches = collection.find(text, 1, require_match=True)
             if matches and current is None:
                 s.add(matches)
                 s.focus = matches[0]["id"]
@@ -172,15 +171,13 @@ def curated_answer(s, text, current, candidates, opening):
             segments = object_answer(s.age, current, text)
         else:
             segments = [{"kind": "story", "text": "Try asking about a named object, or choose one of these stops."}]
-    nexts = [{"object": c["inventory"], "why": highlights.clue(c["inventory"])}
+    nexts = [{"object": c["inventory"], "why": collection.clue(collection.get(c["inventory"]))}
              for c in candidates[:MAX_NEXT]]
     return segments, nexts
 
 
 def object_answer(age, current, text):
     intro = [{"kind": "story", "text": current["name"]}] if text else []
-    if not highlights.featured(current["id"]):      # catalogue data only: its record
-        return intro + current["fact_details"]
     field = question_field(text)
     if text and not field:
         low = text.casefold()
@@ -194,7 +191,7 @@ def object_answer(age, current, text):
             field = "context"
     defaults = {"child": ("look", "detail"), "teen": ("look", "context"), "adult": ("context", "detail")}
     fields = (field,) if field else defaults[age]
-    return intro + [highlights.fact(current["id"], name) for name in fields]
+    return intro + [entry for name in fields for entry in collection.fact(current, name)]
 
 
 def card(s, o):

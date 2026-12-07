@@ -6,7 +6,7 @@ sent back to the model as a "tool" message.
 """
 
 import exhibition
-import highlights
+import collection
 import museum
 
 TOOLS = [
@@ -50,15 +50,15 @@ def summary(o):
 def run_tool(session, name, args):
     if name == "search_collection":
         query, k = str(args.get("query", "")), max(1, min(int(args.get("k") or 5), 8))
-        found = (highlights.find_objects(query, k) if session.mode == "guide"
+        found = (collection.find(query, k) if session.mode == "guide"
                  else museum.story_objects(query, k, only=exhibition.objects()))
         session.add(found)
         return [summary(o) | {"visited": o["id"] in session.visited} for o in found]
     if name == "get_object":
         # Exact lookup by inventory number, returning the numbered facts.
         inv = str(args.get("inventory", ""))
-        if session.mode == "guide" and highlights.known(inv):
-            session.add([highlights.get(inv)])
+        if session.mode == "guide" and collection.known(inv):
+            session.add([collection.get(inv)])
         elif session.mode != "guide" and inv not in session.pool:
             session.add(museum.get_objects([inv]))
         if inv not in session.pool:
@@ -78,9 +78,9 @@ def nearby(session, topic, k=5):
     """Unseen objects on display that match a topic, closest to the visitor first."""
     here = session.here()
     if session.mode == "guide":
-        # Best fit first; among equals the featured objects, then the closest.
-        unseen = [o for i, o in highlights.catalogue().items() if i not in session.visited]
-        unseen.sort(key=lambda o: (-highlights.score(o, topic), not highlights.featured(o["id"]),
+        # Best fit first; among equals the must-see objects, then the closest.
+        unseen = [o for i, o in collection.objects().items() if i not in session.visited]
+        unseen.sort(key=lambda o: (-collection.score(o, topic), collection.rank(o),
                                    exhibition.distance(here, exhibition.room_of(o["id"]))))
         found = unseen[:k]
         session.add(found)
