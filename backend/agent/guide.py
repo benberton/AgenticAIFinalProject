@@ -201,7 +201,8 @@ def stop_errors(s, n, given):
     why = str(n.get("why", "")).strip()
     room_text = " ".join(exhibition.room_sentences(exhibition.room_of(inv)))
     known = f"{given} {room_text} {s.pool[inv].get('date', '')}"
-    return (checks.check_text(why, [s.pool[inv]], what="reason", max_words=16, also_given=known)
+    return (checks.check_text(why, [s.pool[inv]], what="reason", max_words=16, also_given=known,
+                              rooms={exhibition.room_of(inv)})
             + checks.check_looks(why, s.pool[inv], what="reason"))
 
 
