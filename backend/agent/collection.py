@@ -22,7 +22,6 @@ import exhibition
 import guide_text
 import museum
 
-AGES = {"child", "teen", "adult"}
 FIELDS = tuple(guide_text.LABELS)                   # look, context, detail
 LABELS = guide_text.LABELS | {"catalogue": "Object record"}
 STOP_WORDS = set("about are can come did does for from have how into look made more object only please seen show "
@@ -31,10 +30,6 @@ STOP_WORDS = set("about are can come did does for from have how into look made m
 
 _objects = None
 _lock = threading.Lock()
-
-
-def age_group(age):
-    return age if isinstance(age, str) and age in AGES else "adult"
 
 
 # ---------------------------------------------------------------- loading

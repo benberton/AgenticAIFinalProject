@@ -96,10 +96,10 @@ async function toGuide(request, you, waiting = "Thinking") {
 }
 
 function startGuide() {
-  const { age, interest } = state.prefs;
+  const { interest } = state.prefs;
   state = freshState(state.prefs);
   state.screen = "guide";
-  toGuide(() => api.guideStart({ age: age || "", interest: interest.trim() }), null, "Getting ready");
+  toGuide(() => api.guideStart({ interest: interest.trim() }), null, "Getting ready");
 }
 
 function ask(text) {

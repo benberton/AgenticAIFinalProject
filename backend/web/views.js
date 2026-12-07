@@ -109,7 +109,7 @@ export function setup(state) {
         <h1 class="title" tabindex="-1">Your visit</h1>
         ${group("How do you want to explore?", "mode", MODES, o => o.detail)}
         ${p.mode === "guide" ? "" : group("How much time do you have?", "length", LENGTHS, o => `${o.count} objects`)}
-        ${group("Who is visiting?", "age", AGES, o => o.detail)}
+        ${p.mode === "guide" ? "" : group("Who is visiting?", "age", AGES, o => o.detail)}
         <div>
           <label class="headline" for="interest">${w.about}</label>
           <input id="interest" name="interest" class="input" placeholder="e.g. animals, masks, music" value="${p.interest}" autocomplete="off">

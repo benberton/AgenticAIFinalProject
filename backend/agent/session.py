@@ -21,7 +21,7 @@ class Session:
         self.id = uuid.uuid4().hex[:12]
         self.mode = mode              # "tour" (a personal tour) or "case" (a detective case)
         self.interest = interest      # what the visitor typed, e.g. "parrots"
-        self.age = age                # "child", "teen" or "adult"
+        self.age = age                # "child", "teen" or "adult"; None in the guide (one voice for all)
         self.count = count            # how many objects the story has
         self.title = None
         self.case = None              # the case question, or the tour's thread, the story answers

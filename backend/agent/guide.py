@@ -34,8 +34,9 @@ MAX_NEXT = 2
 MAX_CALLS = 7      # model calls per turn: the guide may read a few objects before it answers
 
 
-def start(sessions, age=None, interest=""):
-    s = Session(str(interest or "").strip()[:100], collection.age_group(age), 0, mode="guide")
+def start(sessions, interest=""):
+    """One guide for every visitor: its tone adapts to how they write, not to an age they pick."""
+    s = Session(str(interest or "").strip()[:100], None, 0, mode="guide")
     s.interests = [s.interest] if s.interest else []
     sessions[s.id] = s
     return {"session": s.id, "exhibition": exhibition.PLAN,
@@ -77,7 +78,7 @@ def message(s, text, at, opening=False):
                   *(f"[suggested {n['object']}: {s.pool[n['object']]['name']}]" for n in nexts)]
     return {"answer": segments, "at": card(s.pool[s.at]) if at else None,
             "next": [next_card(s, n, here) for n in nexts], "interests": s.interests,
-            "questions": follow_ups(s.age) if s.focus else [],
+            "questions": follow_ups() if s.focus else [],
             "seen": len(s.visited)} | ({"agent": answer["agent"]} if answer else {})
 
 
@@ -136,38 +137,28 @@ def check_reply(s, answer, visitor_said=""):
     return errors
 
 
-QUESTIONS = {
-    "child": {"What can I spot?": "look", "Where is it from?": "catalogue", "Tell me a fun detail": "detail"},
-    "teen": {"What should I notice?": "look", "What's the backstory?": "context", "Surprise me": "detail"},
-    "adult": {"What's the historical context?": "context", "Where and when was it made?": "catalogue",
-              "What detail is easy to miss?": "detail"},
-}
+# The suggested questions at an object, and the stored text each one shows. Arriving shows FIRST_LOOK.
+QUESTIONS = {"What detail is easy to miss?": "detail", "Where and when was it made?": "catalogue"}
+FIRST_LOOK = ("look", "context")
+GREETING = ("Choose a stop below, or ask me about any object on this floor: where it comes from, "
+            "how it was made, and the story behind it.")
 
 
-def follow_ups(age):
-    return list(QUESTIONS[age])
+def follow_ups():
+    return list(QUESTIONS)
 
 
 def question_field(text):
-    return next((field for questions in QUESTIONS.values() for question, field in questions.items()
-                 if question.casefold() == text.casefold()), None)
-
-
-GREETINGS = {
-    "child": "Pick something to go and see. I’ll give you a detail to look for and tell you what we know about it.",
-    "teen": "Pick a stop and see what jumps out. Ask me how it was made or what the label leaves open.",
-    "adult": "Choose a stop or name an object. I can share where it came from, what it was made of, and the history behind it.",
-}
-FIRST_LOOK = {"child": ("look", "detail"), "teen": ("look", "context"), "adult": ("context", "detail")}
+    return next((field for question, field in QUESTIONS.items() if question.casefold() == text.casefold()), None)
 
 
 def stored_answer(s, text, field, current, opening, named=None):
     """The answer from the objects' stored guide text: no model needed."""
     if opening:
-        return [{"kind": "story", "text": GREETINGS[s.age]}]
+        return [{"kind": "story", "text": GREETING}]
     if field and current:                           # a suggested question
         return [{"kind": "story", "text": current["name"]}, *collection.fact(current, field)]
-    first_look = [entry for f in FIRST_LOOK[s.age] for entry in collection.fact(current, f)] if current else []
+    first_look = [entry for f in FIRST_LOOK for entry in collection.fact(current, f)] if current else []
     if not text:                                    # arriving at it
         return first_look
     if named:                                       # the visitor named it
@@ -181,7 +172,7 @@ def stored_answer(s, text, field, current, opening, named=None):
     s.add(found)
     s.focus = found[0]["id"]
     return [{"kind": "story", "text": found[0]["name"]},
-            *(entry for f in FIRST_LOOK[s.age] for entry in collection.fact(found[0], f))]
+            *(entry for f in FIRST_LOOK for entry in collection.fact(found[0], f))]
 
 
 def next_card(s, n, here):

@@ -223,11 +223,8 @@ Reply as JSON: {{"narration": [{{"story": "..."}}, {{"fact": "<fact id>"}}, ...]
 
 # ---------------------------------------------------------------- one object: questions
 
-GUIDE_TONE = {
-    "child": "The visitor is under 12: short sentences, everyday words, warm and curious.",
-    "teen": "The visitor is 12 to 17: direct and a little dry, never talking down.",
-    "adult": "The visitor is an adult: precise and understated, like a good museum guide.",
-}
+GUIDE_VOICE = ("Write for a general audience: clear, warm and precise, like a good museum guide. "
+               "If the visitor writes like a child, answer simply, in short sentences and everyday words.")
 
 def photo_task(objects):
     """The photo look-up: what the model sees, and which of the guide's objects it is.
@@ -252,7 +249,7 @@ def guide_system_prompt(session):
     here = session.here()
     return f"""You are a museum guide in a phone app, walking with one visitor through
 {FLOOR}.
-{GUIDE_TONE.get(session.age or "", "Write for a general audience.")}
+{GUIDE_VOICE}
 
 YOUR GOAL: a good visit around this visitor's interests. Each turn you
 1. answer what they asked or tell them about the object they are at, from the museum's records only,

@@ -25,7 +25,7 @@ topic, and "case", a detective case with a question the visitor solves.
 The guide (guide.py): an agent that walks the visit with the visitor, and finding an object
 by name or photo (lookup.py):
 
-    POST /guide/start   {age, interest}             -> a session, the greeting, the first suggestions
+    POST /guide/start   {interest}                  -> a session, the greeting, the first suggestions
     POST /guide/message {session, text?, at?}       -> the answer, the object they're at, next stops
     POST /object/find   {query}                     -> objects on display matching a name or number
     POST /object/photo  {image}                     -> what the photo shows, and the matching objects
@@ -210,7 +210,7 @@ def object_photo(body):
 
 
 def guide_start(body):
-    return guide.start(SESSIONS, body.get("age"), body.get("interest"))
+    return guide.start(SESSIONS, body.get("interest"))
 
 
 def guide_message(body):

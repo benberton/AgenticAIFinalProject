@@ -30,7 +30,7 @@ export const clue = (session, object) => post("/story/clue", { session, object }
 export const end = (session, feature) => post("/story/end", { session, feature });
 
 /** The guide: a session, the greeting and first suggestions. */
-export const guideStart = ({ age, interest }) => post("/guide/start", { age, interest });
+export const guideStart = ({ interest }) => post("/guide/start", { interest });
 
 /** Something the visitor says, or the object they are at (or both). */
 export const guideMessage = (session, { text, at }) => post("/guide/message", { session, text, at });
