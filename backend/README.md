@@ -43,7 +43,7 @@ With Docker Desktop open, in this folder:
 docker compose up -d
 ```
 
-To use the full-catalogue search or the older story endpoints, load the museum data once. The two web app modes read their featured objects directly from `rag/data/highlights.json`.
+The first time only, load the museum data (the guide reads the objects on display from it):
 
 ```bash
 docker compose run --rm ingest
@@ -56,10 +56,10 @@ The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1
 The story server serves the app at http://localhost:8000, in the browser on a phone or a computer.
 The visitor picks **Personal Guide** or **Adventure**, a reading level, and optionally an interest.
 
-- **Personal Guide** suggests featured objects and offers observation prompts, materials and dates, historical context, and follow-up questions. Visitors can search the featured collection by name or inventory number. With a model configured, they can also search by photo or ask free-form questions that the guide answers from its collection tools.
-- **Adventure** uses a fictional mission with a different framing for each reading level and a route shaped by the visitor’s interests. At each object the visitor tests a clue and sees the evidence behind it, then chooses the next lead. The visitor selects a clue to feature in the ending.
+- **Personal Guide** covers all 189 objects on display. Twenty featured objects have hand-written facts (`rag/data/highlights.json`) shown without a model call; the others come from the museum database, and the guide answers about them with the model from their catalogue facts and room texts. Visitors can find any object by name or inventory number, search by photo, or ask free-form questions.
+- **Adventure** uses a fictional mission with a different framing for each reading level and a route shaped by the visitor’s interests. At each object the visitor tests a clue and sees the evidence behind it, then chooses the next lead. The visitor selects a clue to feature in the ending. It uses the twenty featured objects only, since it needs their clues and puzzles.
 
-Both modes use the same twenty object records with links to Museum Rietberg and contextual sources. The floor and object placements are a simulated route. Guide facts and the adventure work without a model key.
+The guide needs the museum data loaded (`docker compose run --rm ingest`); without the database it falls back to the featured objects. The floor and object placements are a simulated route. Featured facts and the adventure work without a model key.
 
 The app uses plain HTML, CSS and JavaScript modules in `web/`, with no build step.
 

@@ -15,6 +15,8 @@ import urllib.request
 
 import psycopg
 
+import guide_text
+
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 DB_URL = os.environ.get("DATABASE_URL", "postgresql://storyagent:storyagent@localhost:5433/museum")
 OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434")
@@ -289,6 +291,12 @@ def main():
     # the other rooms use objects collected from the online collection (tools/fetch_rooms.py).
     # The other readers stay here so other collections can be switched on later.
     objects = [o for o in list(read_himmelheber()) + list(read_rooms()) if o.get("image_url")]
+    # Only the objects on the exhibition floor: a visitor can only see those. Objects that
+    # are no longer on the floor are removed below. `--all` loads the whole catalogue.
+    if "--all" not in sys.argv:
+        with open(os.path.join(DATA, "exhibition.json"), encoding="utf-8") as f:
+            on_floor = set(json.load(f)["placement"])
+        objects = [o for o in objects if o["inventory"] in on_floor]
     counts = {}
     for o in objects:
         counts[o["collection"]] = counts.get(o["collection"], 0) + 1
@@ -296,6 +304,13 @@ def main():
 
     ensure_model()
     with psycopg.connect(DB_URL) as conn:
+        guide_text.ensure_columns(conn)
+        # Keep the guide text (tools/build_facts.py) in each object's searchable content.
+        guides = {r[0]: r[1:] for r in conn.execute(
+            "SELECT id, facts, tags, aliases, visual_hint FROM objects WHERE facts IS NOT NULL")}
+        for o in objects:
+            if o["id"] in guides:
+                o["content"] = guide_text.combine(o["content"], *guides[o["id"]])
         removed = conn.execute(
             "DELETE FROM objects WHERE NOT (id = ANY(%s))", ([o["id"] for o in objects],)).rowcount
         if removed:

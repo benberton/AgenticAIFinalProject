@@ -499,6 +499,6 @@ export function findSheet(results, query = "") {
         <button type="button" class="lead" data-action="at" data-arg="${o.id}">
           ${thumb(o.image_url)}
           <span><span class="strong">${o.name}</span><br><span class="caption muted">Room ${o.room} · ${o.room_name}</span></span>
-        </button>`)}</div>` : html`<p class="muted">No featured object matches that.</p>`) : ""}
+        </button>`)}</div>` : html`<p class="muted">No object on display matches that.</p>`) : ""}
     </form>`;
 }

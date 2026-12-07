@@ -17,7 +17,14 @@ CREATE TABLE IF NOT EXISTS objects (
     license     text,
     content     text NOT NULL,
     metadata    jsonb NOT NULL DEFAULT '{}',
-    embedding   vector(1024)               -- bge-m3
+    embedding   vector(1024),              -- bge-m3
+    -- Guide text for objects on the exhibition floor (see rag/guide_text.py)
+    facts        jsonb,                    -- look / context / detail
+    tags         text[],
+    aliases      text[],
+    visual_hint  text,
+    guide_status text,                     -- curated | synthetic
+    priority     int                       -- the museum's must-see objects, 1 first
 );
 
 CREATE INDEX IF NOT EXISTS objects_embedding_idx

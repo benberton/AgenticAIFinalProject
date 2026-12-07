@@ -50,15 +50,15 @@ def summary(o):
 def run_tool(session, name, args):
     if name == "search_collection":
         query, k = str(args.get("query", "")), max(1, min(int(args.get("k") or 5), 8))
-        found = (highlights.search(query, k, require_match=True) if session.mode == "guide"
+        found = (highlights.find_objects(query, k) if session.mode == "guide"
                  else museum.story_objects(query, k, only=exhibition.objects()))
         session.add(found)
         return [summary(o) | {"visited": o["id"] in session.visited} for o in found]
     if name == "get_object":
         # Exact lookup by inventory number, returning the numbered facts.
         inv = str(args.get("inventory", ""))
-        if session.mode == "guide" and inv in highlights.RECORDS:
-            session.add([highlights.object_data(inv)])
+        if session.mode == "guide" and highlights.known(inv):
+            session.add([highlights.get(inv)])
         elif session.mode != "guide" and inv not in session.pool:
             session.add(museum.get_objects([inv]))
         if inv not in session.pool:
@@ -78,10 +78,11 @@ def nearby(session, topic, k=5):
     """Unseen objects on display that match a topic, closest to the visitor first."""
     here = session.here()
     if session.mode == "guide":
-        unseen = [i for i in highlights.RECORDS if i not in session.visited]
-        unseen.sort(key=lambda i: (-highlights.relevance(i, topic),
-                                   exhibition.distance(here, exhibition.room_of(i))))
-        found = [highlights.object_data(i) for i in unseen[:k]]
+        # Best fit first; among equals the featured objects, then the closest.
+        unseen = [o for i, o in highlights.catalogue().items() if i not in session.visited]
+        unseen.sort(key=lambda o: (-highlights.score(o, topic), not highlights.featured(o["id"]),
+                                   exhibition.distance(here, exhibition.room_of(o["id"]))))
+        found = unseen[:k]
         session.add(found)
         return [summary(o) | {"where": exhibition.where_label(here, o["id"])} for o in found]
     found = museum.story_objects(topic, k + len(session.visited) + 4, only=exhibition.objects())

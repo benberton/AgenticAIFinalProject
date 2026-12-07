@@ -35,10 +35,11 @@ def find(query, k=5):
     query = str(query or "").strip()[:200]
     if not query:
         return []
-    named = highlights.named_object(query)
-    if named and highlights.exact_match(query, named):
-        return [card(highlights.object_data(named))]
-    return [card(o) for o in highlights.search(query, k, require_match=True)]
+    by_number = [o for i, o in highlights.catalogue().items() if i.casefold() == query.casefold()]
+    if by_number:                                   # an inventory number, e.g. "RJP 4018.1"
+        return [card(o) for o in by_number]
+    # An exact name first, then other objects whose words match
+    return [card(o) for o in highlights.find_objects(query, k, require_match=True)]
 
 
 def photo(data_url):
@@ -58,17 +59,18 @@ def photo(data_url):
     describe = str(seen.get("describe") or "").strip()[:300]
     if seen.get("museum_object") is False and not label:
         return {"read": describe, "objects": []}
-    picked = [i for i in dict.fromkeys(map(str, seen.get("matches") or [])) if i in highlights.RECORDS][:3]
+    picked = [i for i in dict.fromkeys(map(str, seen.get("matches") or [])) if highlights.known(i)][:3]
     if picked:              # the model's picks first, then word matches to fill up to 4
         more = [o for o in find(label or describe, k=4) if o["id"] not in picked]
         return {"read": describe or label,
-                "objects": [card(highlights.object_data(i)) for i in picked] + more[:4 - len(picked)]}
+                "objects": [card(highlights.get(i)) for i in picked] + more[:4 - len(picked)]}
     return {"read": describe or label, "objects": (find(label, k=4) or find(describe, k=4))}
 
 
 def choices():
-    """The guide's objects, each as one line the model can compare a photo with."""
-    def line(r):
-        details = [r["kind"], r["material"], r["culture"], r["place"].split(" · ")[0]]
-        return f'{r["name"]} ({", ".join(d for d in details if d)})'
-    return [(inv, line(r)) for inv, r in highlights.RECORDS.items()]
+    """The objects on display, each as one line the model can compare a photo with."""
+    def line(o):
+        details = dict.fromkeys([o.get("kind"), highlights.material(o), o.get("culture"),
+                                 (o.get("place") or "").split(" · ")[0]])
+        return f'{o["name"]} ({", ".join(d for d in details if d)})'
+    return [(inv, line(o)) for inv, o in highlights.catalogue().items()]
