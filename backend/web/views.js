@@ -79,7 +79,7 @@ export function welcome() {
     <div class="credit">Photo: Andreas Praefcke, CC BY 3.0</div>
     <div class="col intro">
       <h1 class="title" tabindex="-1">Explore the Smaragd floor your way</h1>
-      <p class="muted">Ask a personal guide about twenty remarkable objects, or follow an adventure and investigate the clues yourself.</p>
+      <p class="muted">Ask a personal guide about the objects on display, or follow an adventure and investigate the clues yourself.</p>
       <button class="btn" data-action="setup">Start</button>
       <p class="caption muted">The adventure is fictional. Object details are drawn from Museum Rietberg’s collection and linked sources.</p>
     </div>`;
