@@ -109,6 +109,12 @@ h1:focus { outline: none; }          /* focused by code on a new step, for scree
   -webkit-mask: url(logo.svg) no-repeat left / contain; mask: url(logo.svg) no-repeat left / contain;
 }
 .logo.small { height: 16px; }
+.source a { display: inline-flex; align-items: center; gap: 6px; }
+.source-mark.logo { height: 11px; background: currentColor; }
+.source-mark.wiki {
+  display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1px solid currentColor;
+  border-radius: 3px; font: 600 10px/1 Georgia, "Times New Roman", serif;
+}
 .logo.white { background: #fff; filter: drop-shadow(0 0 4px rgba(0, 0, 0, .35)); }
 
 /* ---------- welcome ---------- */

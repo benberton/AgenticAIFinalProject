@@ -434,10 +434,17 @@ function message(m, i, g) {
   }
 }
 
+/** Where a fact comes from, with a small mark for the museum or Wikipedia in place of their name. */
 function factSource(fact) {
-  return html`<div class="caption muted">${fact.url
-    ? html`<a href="${safeUrl(fact.url)}" target="_blank" rel="noopener noreferrer">${fact.source}</a>`
-    : fact.source}</div>`;
+  const [, who, rest] = String(fact.source || "").match(/^(Museum Rietberg|Wikipedia) · (.*)$/) || [];
+  const label = who === "Museum Rietberg"
+    ? html`<span class="source-mark logo" role="img" aria-label="Museum Rietberg"></span>${rest}`
+    : who === "Wikipedia"
+    ? html`<span class="source-mark wiki" role="img" aria-label="Wikipedia">W</span>${rest}`
+    : fact.source;
+  return html`<div class="caption muted source">${fact.url
+    ? html`<a href="${safeUrl(fact.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`
+    : label}</div>`;
 }
 
 /** Facts in a row from the same record and of the same kind ("Object record") share one box. */
