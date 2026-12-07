@@ -180,6 +180,10 @@ def check_reply(s, answer, visitor_said=""):
     given = " ".join([visitor_said] + [" ".join(exhibition.room_sentences(r)) for r in rooms])
     shown = {exhibition.room_of(i) for i in s.pool} - {None}     # rooms of objects the agent was given
     errors = checks.check_segments(s, checked.get("answer"), allowed, min_facts=0, also_given=given, rooms=shown)
+    segments = checked.get("answer") if isinstance(checked.get("answer"), list) else []
+    if segments and not (isinstance(segments[0], dict) and "story" in segments[0]):
+        errors.append("Start with your own answer to the question, {\"story\": \"...\"}, in 1 or 2 sentences; "
+                      "the facts come after it to back it up.")
     for key, most in (("next", MAX_NEXT), ("picks", MAX_PICKS)):
         stops = answer.get(key, [])
         if not isinstance(stops, list) or len(stops) > most:

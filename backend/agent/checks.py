@@ -30,6 +30,10 @@ def check_segments(session, segments, allowed_objects, min_facts=0, also_given="
         if not isinstance(segment, dict):
             errors.append(f"Each segment must be an object, got {segment!r}.")
 
+        elif len({"story", "fact", "background"} & set(segment)) > 1:
+            errors.append(f"Segment {segment!r} mixes kinds: give each story, fact and background "
+                          f"its own segment, e.g. {{'story': text}}, {{'fact': id}}.")
+
         elif "fact" in segment:
             facts += 1
             fact_id = str(segment["fact"])
