@@ -203,7 +203,7 @@ function find(state, clue) {
       ${state.plan && clue.room ? html`
         <div class="card way">
           <h2 class="headline">Room ${clue.room}${clue.room_name ? ` · ${clue.room_name}` : ""}</h2>
-          ${floorPlan(state.plan, { from: clue.from_room, to: clue.room, visited: state.visited, frame: "route" })}
+          ${floorPlan(state.plan, { from: clue.from_room, to: clue.room, visited: state.visited })}
           <ol class="steps">${(clue.steps || []).map((s, i) => html`<li><span>${i + 1}</span><span>${s}</span></li>`)}</ol>
           ${why ? html`<p class="caption muted"><b>${sure ? "Likely here" : "Our guess"} ·</b> ${noDot(why)}</p>` : ""}
         </div>` : ""}
@@ -349,7 +349,7 @@ export function mapSheet(state) {
         <h2 class="h3 strong">Collection floor, rooms 1–21</h2>
         <p class="small muted">Smaragd, level −1. You arrive by the stairs in Room 1. China is in rooms 1–8, Japan in 9–12 and Africa in 13–21</p>
       </div>
-      ${floorPlan(state.plan, { from: state.clue?.from_room, to, visited: state.visited, frame: "wing", big: true })}
+      ${floorPlan(state.plan, { from: state.clue?.from_room, to, visited: state.visited, big: true })}
       <div class="legend">
         <span><i class="key-you"></i>You</span>
         <span><i class="key-next"></i>Next room</span>
@@ -541,7 +541,7 @@ export function waySheet(state, n) {
       <div class="item">${thumb(n.image_url)}<div><h2 class="h3 strong">${n.name}</h2>
         <p class="small muted">Room ${n.room} · ${n.room_name} · ${n.near}</p></div></div>
       <p>${n.why}</p>
-      ${floorPlan(state.guide.plan, { from: n.from_room, to: n.room, visited: state.visited, frame: "route" })}
+      ${floorPlan(state.guide.plan, { from: n.from_room, to: n.room, visited: state.visited })}
       <ol class="steps way-steps">${n.steps.map((s, i) => html`<li><span>${i + 1}</span><span>${s}</span></li>`)}</ol>
       <button class="btn" data-action="at" data-arg="${n.id}">I'm here</button>
     </div>`;
@@ -554,7 +554,7 @@ export function guideMapSheet(state) {
         <h2 class="h3 strong">Collection floor, rooms 1–21</h2>
         <p class="small muted">China is in rooms 1–8, Japan in 9–12 and Africa in 13–21. Rooms you've seen something in are shaded</p>
       </div>
-      ${floorPlan(state.guide.plan, { from: state.guide.room, visited: state.visited, frame: "wing", big: true })}
+      ${floorPlan(state.guide.plan, { from: state.guide.room, visited: state.visited, big: true })}
     </div>`;
 }
 

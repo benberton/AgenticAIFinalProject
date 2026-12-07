@@ -245,7 +245,7 @@ a.factfoot:hover .source-name { color: var(--ink); }
 .stars button.on { color: var(--rust); }
 
 /* ---------- floor plan ---------- */
-.plan { width: 100%; height: auto; display: block; max-height: 300px; font-family: var(--sans); }
+.plan { width: 100%; height: auto; display: block; max-height: 440px; font-family: var(--sans); }
 .plan.big { max-height: 560px; }
 .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }

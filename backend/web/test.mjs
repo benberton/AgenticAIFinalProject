@@ -62,8 +62,9 @@ test("union covers all rectangles", () => {
 });
 
 test("floorPlan draws the route and escapes room names", () => {
-  const svg = String(floorPlan(plan, { from: 1, to: 3, frame: "route" }));
-  assert.match(svg, /<polyline points="5,5 10,5 20,5 25,5"/);
+  const svg = String(floorPlan(plan, { from: 1, to: 3 }));
+  // From low in the visitor's room, through the doors, to just inside the stop's door
+  assert.match(svg, /<polyline points="5,7.8\d* 10,5 20,5 21.5,5"/);
   assert.match(svg, /aria-label="Floor plan. Go to room 3, Three &lt;&amp;&gt;."/);
   assert.doesNotMatch(svg, /<&>/);
 });
