@@ -287,9 +287,15 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .msg .answer > * + * { margin-top: 12px; }
 .at .h3 { margin-top: 12px; }
 .nexts { margin-top: 20px; }
-.next > * + * { margin-top: 12px; }
-.row-buttons { display: flex; gap: 8px; }
-.row-buttons > * { flex: 1; text-align: center; }
+.nexts.later { margin-top: 32px; padding-top: 4px; border-top: 1px solid var(--line); }
+.next-row {
+  display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 0; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--line); color: inherit; font: inherit;
+}
+.next-row:last-child { border-bottom: 0; }
+.next-row .thumb { width: 48px; height: 48px; }
+.next-row .chev { margin-left: auto; color: var(--muted); font-size: 20px; }
+.next-row:hover .strong { text-decoration: underline; }
 .btn.small, .btn-line.small { padding: 10px 12px; font-size: 15px; }
 .btn:disabled, .btn-line:disabled, .lead:disabled { opacity: 0.35; cursor: default; }
 .btn-line:disabled:hover { background: transparent; color: inherit; }

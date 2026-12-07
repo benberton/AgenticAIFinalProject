@@ -453,29 +453,29 @@ function guideAnswer(r, latest) {
       ${latest && r.questions?.length ? html`
         <div class="chips">${r.questions.map(q => html`<button class="chip" data-action="ask-prompt" data-arg="${q}">${q}</button>`)}
           <button class="chip own" data-action="ask-own">Ask your own question…</button></div>` : ""}
-      ${r.next.length ? html`
-        <div class="nexts">
-          <h3 class="subhead">Where to go next</h3>
-          <div class="list">${r.next.map(n => html`
-            <div class="next card">
-              <div class="item">${thumb(n.image_url)}<div><div class="strong">${n.name}</div><div class="caption muted">Room ${n.room} · ${n.room_name} · ${n.near}</div></div></div>
-              <p class="small">${n.why}</p>
-              <div class="row-buttons">
-                <button class="btn-line small" data-action="way" data-arg="${n.id}">Show the way</button>
-                <button class="btn small" data-action="at" data-arg="${n.id}" ${latest ? "" : raw("disabled")}>I'm here</button>
-              </div>
-            </div>`)}</div>
+      ${latest && r.next.length ? html`
+        <div class="nexts ${r.questions?.length ? "later" : ""}">
+          <h3 class="subhead">${r.questions?.length ? "When you’re ready to move on" : "Where to start"}</h3>
+          <div class="next-list">${r.next.map(n => html`
+            <button class="next-row" data-action="way" data-arg="${n.id}">
+              ${thumb(n.image_url)}
+              <span><span class="strong">${n.name}</span><br><span class="caption muted">Room ${n.room} · ${n.near}</span></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </button>`)}</div>
         </div>` : ""}
     </div>`;
 }
 
-/** The way to a suggested stop: the floor plan and the steps. */
+/** A suggested stop: why it fits, the way there, and "I'm here" once the visitor has found it. */
 export function waySheet(state, n) {
   return html`
     <div class="stack">
-      <div><h2 class="h3 strong">Room ${n.room} · ${n.room_name}</h2><p class="small muted">${n.name}</p></div>
+      <div class="item">${thumb(n.image_url)}<div><h2 class="h3 strong">${n.name}</h2>
+        <p class="small muted">Room ${n.room} · ${n.room_name} · ${n.near}</p></div></div>
+      <p>${n.why}</p>
       ${floorPlan(state.guide.plan, { from: n.from_room, to: n.room, visited: state.visited, frame: "route" })}
       <ol class="steps way-steps">${n.steps.map((s, i) => html`<li><span>${i + 1}</span><span>${s}</span></li>`)}</ol>
+      <button class="btn" data-action="at" data-arg="${n.id}">I'm here</button>
     </div>`;
 }
 

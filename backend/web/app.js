@@ -243,7 +243,7 @@ const ACTIONS = {
   at: atObject,
   "ask-prompt": ask,
   "ask-own": () => app.querySelector('.composer [name="text"]')?.focus(),
-  way: id => openSheet("The way", views.waySheet(state, state.guide.nexts[id])),
+  way: id => openSheet("Next stop", views.waySheet(state, state.guide.nexts[id])),
   "guide-map": () => openSheet("Floor plan", views.guideMapSheet(state)),
   "guide-retry": () => state.guide.retry?.(),
   find: () => findByName(""),
