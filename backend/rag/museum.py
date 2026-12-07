@@ -93,6 +93,50 @@ MORE_TITLE_KINDS = [("vase", "vase"), ("jar", "jar"), ("bottle", "bottle"), ("di
                     ("tripod", "tripod vessel"), ("ewer", "ewer"), ("box", "box"), ("throne", "throne")]
 
 
+# ---------- places: "Shaanxi Province, China, ?, Henan Province, China, ?" -> readable text
+
+COUNTRIES = {"China", "Japan", "Côte d'Ivoire", "Democratic Republic of the Congo", "Republic of the Congo",
+             "Cameroon", "Liberia", "Mali", "Burkina Faso", "Nigeria", "Ghana", "Gabon"}
+
+
+def place_parts(place):
+    """A catalogue place -> (country, where in it, uncertain). The catalogue marks a doubtful place
+    with "?" after it, and may list alternatives: "Shaanxi Province, China, ?, Henan Province, China, ?"
+    -> ("China", "Shaanxi or Henan Province", True)."""
+    tokens = [t.strip() for t in (place or "").split(",") if t.strip()]
+    uncertain = "?" in tokens
+    entries, entry = [], []                     # the alternatives, each ended by a "?"
+    for t in tokens:
+        if t == "?":
+            entries, entry = entries + [entry] if entry else entries, []
+        else:
+            entry.append(t)
+    if entry:
+        entries.append(entry)
+    countries = list(dict.fromkeys(t for e in entries for t in e if t in COUNTRIES))
+    others = [", ".join(t for t in e if t not in COUNTRIES and t not in countries) for e in entries]
+    others = list(dict.fromkeys(o for o in others if o))
+    if len(others) > 1 and all(o.endswith(" Province") for o in others):   # "Shaanxi, Henan or Gansu Province"
+        others = [o.removesuffix(" Province") for o in others]
+        return " or ".join(countries), join(others, "or") + " Province", uncertain
+    return " or ".join(countries), join(others, "or") if others else "", uncertain
+
+
+def place_label(place):
+    """Short, for under an object's name: "China · Shaanxi or Henan Province (uncertain)"."""
+    country, where, uncertain = place_parts(place)
+    label = " · ".join(x for x in (country, where) if x)
+    return f"{label} (uncertain)" if uncertain and label else label
+
+
+def place_sentence(place):
+    """As a fact: "It probably comes from Shaanxi or Henan Province, China." """
+    country, where, uncertain = place_parts(place)
+    text = where if country and country in where else ", ".join(x for x in (where, country) if x)
+    text = re.sub(r"(?<!the )(?<!Democratic )\b(?:Democratic )?Republic of the Congo", r"the \g<0>", text)
+    return f"It {'probably ' if uncertain else ''}comes from {text}." if text else ""
+
+
 def english(row):
     _id, inv, title, culture, date_label, material, license_, content, meta, image_url, score = row
     meta = meta or {}
@@ -120,7 +164,7 @@ def english(row):
         facts.append(f"The museum attributes it{', with some uncertainty,' if uncertain else ''} "
                      f"to the {name} culture.")
     if place:
-        facts.append(f"It comes from {place.replace('?', '').strip()}{' (probably)' if '?' in place else ''}.")
+        facts.append(place_sentence(place))
     if date_label:
         when = date_label[0].lower() + date_label[1:]
         if when[0].isdigit() or when[0] == "(":
@@ -149,7 +193,7 @@ def english(row):
 
     return {
         "id": inv, "inventory": inv, "name": title, "kind": kind, "shows": looks,
-        "culture": culture, "place": place, "date": date_label or "",
+        "culture": culture, "place": place_label(place), "date": date_label or "",
         "facts": facts, "image_url": image_url,
         "source": f"Museum Rietberg, Hans Himmelheber archive, Inv.-Nr. {inv} "
                   f"(catalogue text translated from German)",
@@ -170,7 +214,7 @@ def english_online(inv, title, date_label, image_url, meta, score):
     if culture:
         facts.append(f"The museum lists its style or culture as {culture}.")
     if place:
-        facts.append(f"It comes from {place}.")
+        facts.append(place_sentence(place))
     if date_label:
         generic = ("Around", "Before", "After", "Probably", "Circa", "Early", "Late", "Mid", "First", "Second",
                    "End", "Beginning", "Middle", "Possibly", "Perhaps")
@@ -199,7 +243,7 @@ def english_online(inv, title, date_label, image_url, meta, score):
 
     return {
         "id": inv, "inventory": inv, "name": title, "kind": kind, "shows": looks,
-        "culture": culture or place, "place": place, "date": date_label or "",
+        "culture": culture or place_label(place), "place": place_label(place), "date": date_label or "",
         "facts": facts, "image_url": image_url,
         "source": f"Museum Rietberg online collection, Inv.-Nr. {inv} (catalogue text translated from German)",
         "room": meta.get("room"),
@@ -213,8 +257,8 @@ def page_url(inventory):
     return f"https://rietberg.ch/sammlungen/{inventory.lower().replace('.', '-').replace(' ', '-')}"
 
 
-def join(items):
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+def join(items, word="and"):
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + f" {word} " + items[-1]
 
 
 # Words a topic stands for, e.g. the app's suggestions "Music" and "Jewellery".
