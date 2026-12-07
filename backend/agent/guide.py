@@ -74,10 +74,12 @@ def message(s, text, at, opening=False):
     if text and not field and llm.configured():     # the visitor's own question
         answer = ask_agent(s, text, current, candidates)
     if answer:
-        segments = render(s, answer["answer"])
+        picks = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("picks") or []]
+        carded = {p["object"] for p in picks}       # objects shown as cards: no facts about them above
+        segments = render(s, [x for x in answer["answer"]
+                              if str(x.get("fact", "")).partition("#")[0] not in carded])
         s.interests = [str(i).strip() for i in answer.get("interests") or s.interests][:5]
         nexts = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("next") or []]
-        picks = [{"object": n["object"], "why": n["why"].strip()} for n in answer.get("picks") or []]
     elif wants:                                     # no model: the closest fits, from the database
         segments = [{"kind": "story", "text": f"Here are objects on this floor for “{asked}”."
                                               if asked else "Here are objects on this floor to look for."}]
