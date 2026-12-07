@@ -115,6 +115,25 @@ def rank(o):
     return (o["priority"] is None, o["priority"] or 0)
 
 
+DYNASTIES = {"shang": -1600, "zhou": -1046, "han": -206, "wei": 386, "qi": 550, "sui": 581, "tang": 618,
+             "song": 960, "yuan": 1271, "ming": 1368, "qing": 1644, "heian": 794, "kamakura": 1185,
+             "muromachi": 1336, "momoyama": 1573, "edo": 1603, "meiji": 1868}
+
+
+def year(o):
+    """About when it was made, as a year (BC negative), from the record's date; None if unknown.
+    Rough: "5th millennium BC" -> -5000, "12th/11th century BC" -> -1200, "early 6th century" -> 500."""
+    date = (o.get("date") or "").casefold()
+    found = []
+    for n, unit, bc in re.findall(r"(\d+)(?:st|nd|rd|th)\s+(millennium|century)(\s+bc)?", date):
+        span = 1000 if unit == "millennium" else 100
+        found.append(-int(n) * span if bc else (int(n) - 1) * span)
+    found += [int(y) for y in re.findall(r"(?<![\d.])(\d{3,4})(?![\d.])", date)]
+    if not found:
+        found = [y for name, y in DYNASTIES.items() if re.search(rf"\b{name}\b", date)]
+    return min(found) if found else None
+
+
 # ---------------------------------------------------------------- searching
 
 def words(text):

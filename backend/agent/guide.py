@@ -68,7 +68,8 @@ def message(s, text, at, opening=False):
     asked = wanted_topic(text) if wants else ""
     # Asking what to see: objects for what they asked about; else for their interests and question
     like = current["name"] if wants and current and not asked else ""     # "anything like this?"
-    candidates = nearby(s, asked or f"{topic} {like} {text}".strip(), 8 if wants else 6)
+    candidates = (by_age(s, AGE.search(text).group(1), 8) if AGE.search(text)
+                  else nearby(s, asked or f"{topic} {like} {text}".strip(), 8 if wants else 6))
 
     answer = None
     if text and not field and llm.configured():     # the visitor's own question
@@ -132,7 +133,26 @@ def arrive(s, inventory):
         s.visited.append(inventory)
 
 
+# "the oldest thing here?": a meaning search can't sort by age, so these are sorted by date
+AGE = re.compile(r"\b(oldest|earliest|most ancient|newest|youngest|latest|most recent)\b", re.I)
+
+
+def by_age(s, word, k):
+    """Unseen objects on display, oldest first (or newest first)."""
+    newest = word.casefold() in ("newest", "youngest", "latest", "most recent")
+    dated = [o for i, o in collection.objects().items() if i not in s.visited and collection.year(o) is not None]
+    dated.sort(key=lambda o: (-collection.year(o) if newest else collection.year(o), collection.rank(o)))
+    found = dated[:k]
+    s.add(found)
+    here = s.here()
+    return [summary(o) | {"where": exhibition.where_label(here, o["id"])} for o in found]
+
+
 def check_reply(s, answer, visitor_said=""):
+    if answer.get("picks"):                 # only the intro's first sentence is shown with cards
+        answer = answer | {"answer": [x | {"story": first_sentence(str(x["story"]))}
+                                      if isinstance(x, dict) and "story" in x else x
+                                      for x in answer.get("answer") or []]}
     rooms = {exhibition.room_of(i) for i in s.read if exhibition.room_of(i)}
     allowed = s.read | {f"room{r}" for r in rooms}
     # Words the guide may use besides the objects' own data: the visitor's question, the room texts it read
@@ -163,7 +183,8 @@ def check_stops(s, nexts, key, most, given):
             continue
         why = str(n.get("why", "")).strip()
         room_text = " ".join(exhibition.room_sentences(exhibition.room_of(inv)))
-        errors += checks.check_text(why, [s.pool[inv]], what="reason", max_words=16, also_given=given + " " + room_text)
+        known = f"{given} {room_text} {s.pool[inv].get('date', '')}"
+        errors += checks.check_text(why, [s.pool[inv]], what="reason", max_words=16, also_given=known)
         errors += checks.check_looks(why, s.pool[inv], what="reason")
     return errors
 
@@ -180,7 +201,7 @@ WHAT_TO_SEE = re.compile(
     r"\b(recommend\w*|suggest\w*|what (else )?(should|can|could|do) i (see|look|visit)|what to (see|look)"
     r"|where (can|do|could) i (find|see)|show me|(is|are) there (any|other|more)|anything (with|about|like|on)"
     r"|(something|objects?|things?) (with|about|like|on)|worth (seeing|a look)|must.?see|look at next|any\b.*\b(see|look at|find)|what else"
-    r"|(other|more|some|similar) (objects?|things?|pieces?|works?)|(objects?|things?) (i|we) (could|can|should|might))\b",
+    r"|(other|more|some|similar) (objects?|things?|pieces?|works?)|(want|like|trying) to (find|see)|(objects?|things?) (i|we) (could|can|should|might))\b",
     re.I)
 ASKING_WORDS = set("recommend recommendation suggest suggestion see look visit find show anything something "
                    "object thing else other more next worth must any here floor museum should could like interested one some similar piece work".split())

@@ -305,7 +305,8 @@ Reply as JSON:
 ("anything with dragons?", "what are the oldest things here?"), and whenever your answer points them
 to objects on display they haven't seen: 1 to {max_picks} of those objects, best fit first, from the
 candidates or find_nearby. The app shows each one as a card with its "why", so then the answer is ONE
-short sentence (max 25 words) introducing them, without naming or describing them one by one, and
+short sentence (max 25 words) introducing them, without naming or describing them one by one or
+comparing them with the object the visitor is at, and
 "next" is []. Otherwise "picks" is []."""
 
 

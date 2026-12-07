@@ -40,7 +40,7 @@ GUIDE_TOOLS = TOOLS + [
 
 def summary(o):
     """What the agent sees of an object before reading its facts."""
-    out = {k: o[k] for k in ("inventory", "name", "kind", "shows", "culture", "place") if o.get(k)}
+    out = {k: o[k] for k in ("inventory", "name", "kind", "shows", "culture", "place", "date") if o.get(k)}
     room = exhibition.room_of(o["id"])
     if room:
         out["room"] = f"Room {room} ({exhibition.ROOMS[room]['name']})"
