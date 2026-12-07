@@ -139,20 +139,43 @@ async function findByName(query) {
   sheet.querySelector("input[name=query]")?.focus();
 }
 
-/** Draws the conversation and brings the newest message into view, from the visitor's question
- *  if it answers one, so the answer reads from its start. Its photos load after the scroll and
- *  push it down, so it is brought back into view as each one arrives. */
+/** Draws the conversation and brings the newest message into view, gliding like a chat. While the
+ *  guide works, the question and the loading line sit just above the question box; the answer then
+ *  reads from the visitor's question down. Photos load after the scroll and push it down, so it is
+ *  brought back into view as each one arrives, unless the visitor has scrolled meanwhile. */
 function renderGuide() {
   render();
   const newest = app.querySelector(".chat > :last-child");
   if (!newest) return;
+  const max = () => document.documentElement.scrollHeight - innerHeight;
+  if (newest.classList.contains("pending")) return glide(max());
   const asked = newest.previousElementSibling;
   const top = asked?.classList.contains("you") ? asked : newest;
-  const show = () => top.scrollIntoView({ block: "start" });
-  show();
+  const place = () => Math.min(max(), scrollY + top.getBoundingClientRect().top - parseFloat(getComputedStyle(top).scrollMarginTop || 0));
+  glide(place());
+  let moved = false;
+  const stop = () => { moved = true; };
+  addEventListener("wheel", stop, { once: true, passive: true });
+  addEventListener("touchmove", stop, { once: true, passive: true });
   for (const img of newest.querySelectorAll("img")) {
-    if (!img.complete) img.addEventListener("load", show, { once: true });
+    if (!img.complete) img.addEventListener("load", () => moved || glide(place(), 0), { once: true });
   }
+}
+
+/** Scrolls to `y` over `ms`, easing out; a newer glide replaces one still running. */
+let gliding = 0;
+function glide(y, ms = 350) {
+  const run = ++gliding;
+  const from = scrollY;
+  if (ms === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return scrollTo(0, y);
+  const start = performance.now();
+  const step = now => {
+    if (run !== gliding) return;
+    const t = Math.min(1, (now - start) / ms);
+    scrollTo(0, from + (y - from) * (1 - (1 - t) ** 3));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // ---------------------------------------------------------------- server calls
