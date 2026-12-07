@@ -83,8 +83,53 @@ def parse_json(text):
     if not text:
         return None
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M)
-    start, end = text.find("{"), text.rfind("}")
-    try:
-        return json.loads(text[start:end + 1]) if start >= 0 else None
-    except json.JSONDecodeError:
+    start = text.find("{")
+    if start < 0:
         return None
+    for candidate in (text[start:text.rfind("}") + 1], repair_json(text[start:])):
+        try:
+            found = json.loads(candidate)
+            return found if isinstance(found, dict) else None
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
+def repair_json(text):
+    """Closes brackets the model left open, the slip it makes most often:
+    {"answer": [{"story": "...", {"fact": "..."}]}  ->  {"answer": [{"story": "..."}, {"fact": "..."}]}
+    Text inside strings is never changed, so a repaired reply says exactly what the model wrote."""
+    out, stack, in_string, escaped, expect_key = [], [], False, False, False
+    closer = {"{": "}", "[": "]"}
+    for ch in text:
+        if in_string:
+            out.append(ch)
+            escaped = ch == "\\" and not escaped
+            in_string = not (ch == '"' and not escaped)
+            continue
+        if ch == '"':
+            in_string, expect_key = True, False
+        elif ch in "{[":
+            if expect_key and stack and stack[-1] == "{":       # an object where a key should be:
+                i = len(out) - 1                                # the one before it wasn't closed
+                while i >= 0 and out[i].isspace():
+                    i -= 1
+                if i >= 0 and out[i] == ",":
+                    out.insert(i, "}")
+                    stack.pop()
+            stack.append(ch)
+            expect_key = ch == "{"
+        elif ch in "}]":
+            while stack and closer[stack[-1]] != ch:            # close what was left open inside
+                out.append(closer[stack.pop()])
+            if not stack:
+                break                                           # anything after the end is not JSON
+            stack.pop()
+            expect_key = False
+        elif ch == ",":
+            expect_key = bool(stack) and stack[-1] == "{"
+        out.append(ch)
+    if in_string:
+        out.append('"')
+    out += [closer[c] for c in reversed(stack)]
+    return "".join(out)

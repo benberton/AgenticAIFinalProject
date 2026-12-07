@@ -4,7 +4,7 @@
     up to MAX_CALLS times:
         ask the model
         it asked for a tool?   run the tool, add the result, ask again
-        it answered?           check the answer
+        it answered?           read it as JSON (unclosed brackets are repaired), check it
             checks pass        done: return the answer
             checks fail        add the errors, ask again
     nothing usable             return None (the step is then written from templates)
@@ -43,8 +43,11 @@ def run(session, task, check, label, tools=TOOLS, max_calls=MAX_CALLS):
         if not llm.configured():
             return None, log
 
+        broken_json = False                 # its last answer wasn't JSON, even repaired
         for n in range(1, max_calls + 1):
-            last_call = n == max_calls      # on the last call: no tools, it must answer
+            # On the last call, or after a reply that wasn't JSON: no tools, and the model must
+            # reply in JSON (the API constrains its output)
+            last_call = n == max_calls or broken_json
             call = {"n": n, "tools_offered": not last_call}
             log["calls"].append(call)
 
@@ -77,7 +80,8 @@ def run(session, task, check, label, tools=TOOLS, max_calls=MAX_CALLS):
             # 3. It answered: check the answer.
             messages.append({"role": "assistant", "content": text})
             call["reply"] = text
-            answer = llm.parse_json(text)
+            answer = llm.parse_json(text)           # repairs unclosed brackets (llm.repair_json)
+            broken_json = answer is None
             errors = check(answer) if answer is not None else ["Reply was not a JSON object."]
             if not errors:
                 call["outcome"] = "passed checks"
