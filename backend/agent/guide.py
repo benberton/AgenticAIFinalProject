@@ -1,26 +1,22 @@
 """The guide: walks through the visit with the visitor, about the objects on display.
 
-Every object has guide text in the museum database (collection.py). The greeting, arriving at an
-object and naming one are answered from it, with no model call. The visitor's own
-questions go to an agent run, whose goal is a good visit around the visitor's interests:
+Code answers what it can without a model, from the museum database (collection.py):
+  - the greeting, arriving at an object, and naming one ("tell me about the jade turtle pendant")
+    show the object's stored text;
+  - "I see a turtle bowl" shows the objects that fit, as photo cards: the visitor picks one.
 
-  - reads what it needs with tools (search the collection, read an object's facts and room
-    text, find unseen objects near the visitor),
-  - answers from the museum's records, as story text and fact references; when a question goes
-    beyond them (history, religion, techniques), from Wikipedia, in a separate background box
-    that cites the page (wikipedia.py),
-  - updates what it remembers about the visitor's interests,
-  - suggests up to 2 objects to see next, close by, with a reason,
-  - or, when the visitor asks what to see ("anything with dragons?"), recommends up to 4 objects,
-    shown as cards in the answer.
+Everything else goes to one agent run (agent.py), with the prompt in prompts.guide_system_prompt.
+The agent reads what it needs with tools, answers from the museum's records as story text and
+fact references (Wikipedia background in its own box when the records don't cover a question),
+updates the visitor's interests, and suggests what to see: up to 2 next stops, or up to 4
+recommendation cards when the visitor asks what to see.
 
-Code checks every reply: facts only from objects the agent read this visit, suggestions only to
-objects on display the visitor hasn't seen, short text with no invented details. A reply that
-fails goes back to the agent with the errors (agent.py); if it keeps failing, or there is no
-model, the object's stored text answers.
+Code checks every reply (check_reply): facts only from objects the agent read, suggestions only
+of unseen objects on display, short own text with no invented details. A reply that fails goes
+back to the agent with the errors; if it keeps failing, or there is no model, the stored text answers.
 
-    start(age, interest)            -> a session, the greeting and first suggestions
-    message(session, text, at)      -> the answer, what the visitor is looking at, and next stops
+    start(sessions, interest)       -> a session, the greeting and first suggestions
+    message(session, text, at)      -> the answer, the object the visitor is at, and what to see
 """
 
 import difflib
@@ -136,7 +132,7 @@ def ask_agent(s, text, current, candidates):
         room = exhibition.room_of(current["id"])
         looking = summary(current) | {"facts": s.facts(current["id"]), "room_text": s.room_facts(room)}
     s.searches = 0                    # Wikipedia searches in this answer (tools.MAX_SEARCHES)
-    task = prompts.guide_task(text, looking, candidates, MAX_PICKS)
+    task = prompts.guide_task(text, looking, candidates)
     answer, log = agent.run(s, task, lambda a: check_reply(s, a, visitor_said=text),
                             f"Visitor: {text}", tools=GUIDE_TOOLS, max_calls=MAX_CALLS)
     return answer | {"agent": agent.info(log)} if answer else None
@@ -182,7 +178,8 @@ def check_reply(s, answer, visitor_said=""):
     allowed = s.read | {f"room{r}" for r in rooms}
     # Words the guide may use besides the objects' own data: the visitor's question, the room texts it read
     given = " ".join([visitor_said] + [" ".join(exhibition.room_sentences(r)) for r in rooms])
-    errors = checks.check_segments(s, checked.get("answer"), allowed, min_facts=0, also_given=given)
+    shown = {exhibition.room_of(i) for i in s.pool} - {None}     # rooms of objects the agent was given
+    errors = checks.check_segments(s, checked.get("answer"), allowed, min_facts=0, also_given=given, rooms=shown)
     for key, most in (("next", MAX_NEXT), ("picks", MAX_PICKS)):
         stops = answer.get(key, [])
         if not isinstance(stops, list) or len(stops) > most:
@@ -217,7 +214,7 @@ GREETING = ("Choose a stop below, or ask me about any object on this floor: wher
 # Asking what to see, e.g. "anything with dragons?", "what should I look at next?"
 WHAT_TO_SEE = re.compile(
     r"\b(recommend\w*|suggest\w*|what (else )?(should|can|could|do) i (see|look|visit)|what to (see|look)"
-    r"|where (can|do|could) i (find|see)|show me|(is|are) there (any|other|more)|anything (with|about|like|on)"
+    r"|where (can|do|could) i (find|see)|where (are|is) the|show me|(is|are) there (any|other|more)|anything (with|about|like|on)"
     r"|(something|objects?|things?) (with|about|like|on)|\bwant\w* (?:to see )?\w+ (with|about|like|showing)|worth (seeing|a look)|must.?see|look at next|any\b.*\b(see|look at|find)|what else"
     r"|(other|more|some|similar) (objects?|things?|pieces?|works?)|(want|like|trying) to (find|see)|(objects?|things?) (i|we) (could|can|should|might))\b",
     re.I)

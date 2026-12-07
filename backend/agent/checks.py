@@ -19,10 +19,10 @@ COLOUR_WORDS = re.compile(
     r"indigo|violet|gold|golden|silver|bronze|brass|copper|iron|ivory|glass)\b", re.I)
 
 
-def check_segments(session, segments, allowed_objects, min_facts=0, also_given=""):
+def check_segments(session, segments, allowed_objects, min_facts=0, also_given="", rooms=None):
     """Narration is a list of {"story": text} and {"fact": id} segments."""
     if not isinstance(segments, list) or not segments:
-        return ["'narration' must be a non-empty list of segments."]
+        return ["The text must be a non-empty list of segments."]
 
     errors = []
     facts = 0
@@ -42,7 +42,7 @@ def check_segments(session, segments, allowed_objects, min_facts=0, also_given="
 
         elif isinstance(segment.get("story"), str) and segment["story"].strip():
             objects = [session.pool[i] for i in allowed_objects if i in session.pool]
-            errors += check_text(segment["story"], objects, max_words=45, also_given=also_given)
+            errors += check_text(segment["story"], objects, max_words=45, also_given=also_given, rooms=rooms)
 
         else:
             errors.append(f"Segment {segment!r} must be {{'story': text}} or {{'fact': id}}.")
@@ -97,7 +97,10 @@ DETAILS = re.compile(r"\b(eyes?|mouth|lips|nose|teeth|ears?|forehead|cheeks?|chi
                      r"polished|carved|painted|dyed|calm|serene|broad|narrow|fierce|proud|gentle|stern|sad|smil\w*|gaz\w*|star(e|ing)|frown\w*)\b", re.I)
 
 
-def check_text(text, objects=(), what="story text", max_words=None, also_given=""):
+ROOM_NUMBER = re.compile(r"\b(?:room|gallery) (\d+)", re.I)
+
+
+def check_text(text, objects=(), what="story text", max_words=None, also_given="", rooms=None):
     """Own text (story, clue, deduction): no dates or room numbers, no clichés, no invented
     details in statements (questions may ask about anything), and short. `also_given` is other
     text the details may come from, e.g. the visitor's own question or a room text."""
@@ -106,6 +109,14 @@ def check_text(text, objects=(), what="story text", max_words=None, also_given="
         return [f"The {what} is missing."]
     text = str(text)
     found = FORBIDDEN_IN_STORY.search(text)
+    if found and rooms is not None and ROOM_NUMBER.fullmatch(found.group(0)):
+        # The guide may say where things are: only rooms it was given, checked one by one
+        found = None
+        wrong = sorted({n for n in ROOM_NUMBER.findall(text) if int(n) not in rooms})
+        if wrong:
+            errors.append(f"The {what} names Room {', '.join(wrong)}, but none of the objects you were "
+                          f"given is there. Name only rooms from the task or your tools.")
+        found = FORBIDDEN_IN_STORY.search(ROOM_NUMBER.sub("", text))
     if found:
         errors.append(f"The {what} contains '{found.group(0)}': dates, sizes and rooms may only come from facts.")
     cliche = CLICHES.search(text)
