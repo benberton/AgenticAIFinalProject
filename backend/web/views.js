@@ -53,6 +53,7 @@ const ICONS = {
   send: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>'),
   search: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>'),
   back: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'),
+  out: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6L6 18"/></svg>'),
 };
 
 const logo = (extra = "") => html`<span class="logo ${extra}" role="img" aria-label="Museum Rietberg"></span>`;
@@ -434,28 +435,47 @@ function message(m, i, g) {
   }
 }
 
-/** Where a fact comes from, with a small mark for the museum or Wikipedia in place of their name. */
 function factSource(fact) {
-  const [, who, rest] = String(fact.source || "").match(/^(Museum Rietberg|Wikipedia) · (.*)$/) || [];
-  const label = who === "Museum Rietberg"
-    ? html`<span class="source-mark logo" role="img" aria-label="Museum Rietberg"></span>${rest}`
-    : who === "Wikipedia"
-    ? html`<span class="source-mark wiki" role="img" aria-label="Wikipedia">W</span>${rest}`
-    : fact.source;
-  return html`<div class="caption muted source">${fact.url
-    ? html`<a href="${safeUrl(fact.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`
-    : label}</div>`;
+  return html`<div class="caption muted">${fact.url
+    ? html`<a href="${safeUrl(fact.url)}" target="_blank" rel="noopener noreferrer">${fact.source}</a>`
+    : fact.source}</div>`;
 }
 
-/** Facts in a row from the same record and of the same kind ("Object record") share one box. */
+/** Facts in a row from one source share a card: a section per label ("Look closely", "Why it
+ *  matters"), and facts with the same label ("Object record") a list in their section. */
 function grouped(segments) {
   const out = [];
   for (const s of segments) {
-    const last = out.at(-1);
-    if (s.kind === "fact" && last?.kind === "facts" && last.label === s.label && last.source === s.source) last.texts.push(s.text);
-    else out.push(s.kind === "fact" ? { ...s, kind: "facts", texts: [s.text] } : s);
+    const card = out.at(-1);
+    if (s.kind !== "fact") { out.push(s); continue; }
+    if (card?.kind !== "card" || card.source !== s.source) {
+      out.push({ kind: "card", source: s.source, url: s.url, sections: [] });
+    }
+    const sections = out.at(-1).sections;
+    const label = s.label || "Museum context";
+    if (sections.at(-1)?.label === label) sections.at(-1).texts.push(s.text);
+    else sections.push({ label, texts: [s.text] });
   }
   return out;
+}
+
+/** A card of museum facts or Wikipedia background, with its source at the foot. */
+function factCard(sections, source, url, background = false) {
+  const [, who, rest] = String(source || "").match(/^(Museum Rietberg|Wikipedia) · (.*)$/) || [];
+  const mark = who === "Museum Rietberg" ? html`<span class="source-mark logo" role="img" aria-label="Museum Rietberg"></span>`
+    : who === "Wikipedia" ? html`<span class="source-mark wiki" role="img" aria-label="Wikipedia">W</span>` : "";
+  const foot = html`${mark}<span class="source-name">${who ? rest : source}</span>${url ? html`<span class="out">${ICONS.out}</span>` : ""}`;
+  return html`
+    <div class="factcard ${background ? "background" : ""}">
+      ${sections.map(sec => html`
+        <div class="factsec">
+          <div class="factlabel">${sec.label}</div>
+          ${sec.texts.length === 1 ? html`<p>${sec.texts[0]}</p>`
+            : html`<ul class="record">${sec.texts.map(t => html`<li>${t}</li>`)}</ul>`}
+        </div>`)}
+      ${url ? html`<a class="factfoot" href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${foot}</a>`
+        : html`<div class="factfoot">${foot}</div>`}
+    </div>`;
 }
 
 function guideAnswer(r, latest) {
@@ -468,11 +488,10 @@ function guideAnswer(r, latest) {
           <h2 class="h3 strong">${at.name}</h2>
           <div class="caption muted">${[at.place, tidyDate(at.date), `Room ${at.room} · ${at.room_name}`].filter(Boolean).join(" · ")}</div>
         </div>` : ""}
-      <div class="stack answer">${grouped(r.answer).map(s => s.kind === "facts"
-        ? html`<div class="evidence"><div class="label">${s.label || "Museum context"}</div>${s.texts.length === 1
-            ? html`<p>${s.texts[0]}</p>` : html`<ul class="record">${s.texts.map(t => html`<li>${t}</li>`)}</ul>`}${factSource(s)}</div>`
+      <div class="stack answer">${grouped(r.answer).map(s => s.kind === "card"
+        ? factCard(s.sections, s.source, s.url)
         : s.kind === "background"
-        ? html`<div class="evidence background"><div class="label">Background from Wikipedia</div><p>${s.text}</p>${factSource(s)}</div>`
+        ? factCard([{ label: "Background from Wikipedia", texts: [s.text] }], s.source, s.url, true)
         : html`<p class="body-serif">${s.text}</p>`)}</div>
       ${r.picks?.length ? recommended(r.picks) : ""}
       ${latest && r.questions?.length ? html`
