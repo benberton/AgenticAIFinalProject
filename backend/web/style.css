@@ -6,6 +6,7 @@
   --ink: #000000;
   --muted: #6B6B68;
   --line: #EBEBE6;
+  --success: #20663D;
   --rust: #B65332;
   --rust-soft: rgba(182, 83, 50, 0.12);
   --visited: rgba(0, 0, 0, 0.07);
@@ -17,6 +18,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #121211; --card: #1C1C1B; --ink: #F2F0EA; --muted: #A0A0A0; --line: #33332F;
+    --success: #85D5A2;
     --rust: #E0896A; --rust-soft: rgba(224, 137, 106, 0.14); --visited: rgba(242, 240, 234, 0.08);
   }
 }
@@ -217,11 +219,13 @@ a.factfoot:hover .source-name { color: var(--ink); }
 /* the guess */
 #guess { scroll-margin-top: 96px; }     /* below the sticky header */
 #guess .h3 { margin: 6px 0 12px; }
+.adventure-stop #guess, .adventure-stop .adventure-scene { margin-top: 20px; }
 .opt-done {
   display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: var(--card);
   border: 1px solid var(--line); color: var(--muted);
 }
-.opt-done.right { color: var(--rust); border: 1.5px solid var(--rust); font-weight: 500; }
+.opt-done.right { border: 2px solid var(--success); color: var(--success); font-weight: 500; }
+.opt-done.right .mark { color: var(--success); }
 .opt-done.wrong span:nth-child(2) { text-decoration: line-through; }
 .opt-done .mark { width: 18px; text-align: center; }
 .skip { text-align: right; margin-top: 12px; }

@@ -46,6 +46,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from adventure import Adventure
+from adventure_story import StoryUnavailable
 import exhibition
 import guide
 import llm
@@ -80,10 +81,17 @@ def remember(s, narration):
 def start(body):
     count = max(1, min(int(body.get("count") or 3), 12))
     if body.get("mode") == "adventure":
-        s = Adventure(str(body.get("interest") or "").strip()[:100], body.get("age"), min(count, 8))
+        interest = body.get("interest")
+        if not isinstance(interest, str) or not interest.strip():
+            raise ValueError("Choose or enter an interest to start the adventure.")
+        recent = body.get("recent", [])
+        if not isinstance(recent, list) or not all(isinstance(i, str) for i in recent):
+            raise ValueError("Recent objects must be a list of inventory numbers.")
+        s = Adventure(interest.strip()[:100], body.get("age"), min(count, 8), recent[-24:])
         response = s.start()
         SESSIONS[s.id] = s
-        return response
+        # Questions and photos at a stop go to the guide, which needs a configured model for photos.
+        return response | {"photo_available": guide.llm.configured()}
     mode = "case" if body.get("mode") == "case" else "tour"
     s = Session(str(body.get("interest") or "").strip(), body.get("age"), count, mode)
     SESSIONS[s.id] = s
@@ -167,7 +175,7 @@ def clue(body):
 def end(body):
     s = SESSIONS[body["session"]]
     if isinstance(s, Adventure):
-        return s.finish(body.get("feature")) | {"explore": explore(s)}
+        return s.finish() | {"explore": explore(s)}
     r = s.take(("end",), story.write_ending)
     remember(s, r["narration"])
     return {"question": s.case, "narration": r["narration"], "next_question": r["next_question"],
@@ -192,11 +200,19 @@ def explore(s):
     return {"found": found, "still_to_discover": still, "rooms_not_visited": unseen}
 
 
-def adventure_answer(body):
+def adventure_session(body):
     s = SESSIONS[body["session"]]
     if not isinstance(s, Adventure):
         raise ValueError("This session is not an adventure.")
-    return s.answer(str(body["object"]), body["choice"])
+    return s
+
+
+def adventure_answer(body):
+    return adventure_session(body).answer(str(body["object"]), body["choice"])
+
+
+def adventure_hint(body):
+    return adventure_session(body).hint(str(body["object"]))
 
 
 # ---------------------------------------------------------------- one object: look up and ask
@@ -221,7 +237,7 @@ def guide_message(body):
 
 
 ROUTES = {"/story/start": start, "/story/arrive": arrive, "/story/clue": clue, "/story/end": end,
-          "/story/answer": adventure_answer,
+          "/story/answer": adventure_answer, "/story/hint": adventure_hint,
           "/object/find": object_find, "/object/photo": object_photo,
           "/guide/start": guide_start, "/guide/message": guide_message}
 
@@ -269,6 +285,8 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 print(f"{path} answered in {time.time() - started:.1f}s", flush=True)
             self.send(200, result)
+        except StoryUnavailable as e:
+            self.send(503, {"error": str(e)})
         except KeyError as e:
             self.send(400, {"error": f"unknown session or object: {e}"})
         except ValueError as e:

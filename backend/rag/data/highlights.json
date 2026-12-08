@@ -22,37 +22,77 @@
     ],
     "facts": {
       "look": {
-        "text": "Two fish are painted on the bowl. Follow each one from its head to its tail."
+        "text": "Two fish were painted in black on a bowl of earthenware. The bowl measures 22 centimetres across."
       },
       "context": {
-        "text": "The museum dates this to the Banpo phase of the Yangshao culture. It lists Shaanxi, Henan and Gansu as possible places of manufacture."
+        "text": "Fish are a recurring motif on painted pottery of the Banpo phase of the Yangshao culture in Neolithic China.",
+        "source": "National Museum of China · Banpo painted pottery",
+        "url": "https://en.chnmuseum.cn/collections_577/collection_highlights_608/archaeological_discoveries_609/201911/t20191121_172534.html"
       },
       "detail": {
-        "text": "The black design is painted onto earthenware. The catalogue gives the bowl’s diameter as 22 centimetres, about the width of a small dinner plate."
+        "text": "Museum Rietberg lists Shaanxi, Henan and Gansu as possible places of manufacture. The exact province is uncertain."
       }
     },
     "clue": "Find a bowl with a pair of swimming shapes in black.",
-    "token": "painted fish",
     "puzzles": {
-      "child": [
-        "Someone drew a swimming pair on the clue. Which pair belongs here?",
-        [
-          "Two fish",
-          "Two frogs",
-          "Two birds"
+      "child": {
+        "question": "What did the potter paint?",
+        "options": [
+          "Fish",
+          "Birds",
+          "Frogs"
         ],
-        "look"
-      ],
-      "older": [
-        "The label printer demanded a province. What could you responsibly enter?",
-        [
-          "China; exact province uncertain",
-          "Definitely Shaanxi",
-          "Definitely Gansu"
+        "hint": "Trace a shape from end to end. Look for a fin and a tail."
+      },
+      "older": {
+        "question": "How precisely can we say where the bowl was made?",
+        "options": [
+          "China, with the province still uncertain",
+          "Shaanxi, for certain",
+          "Henan, for certain"
         ],
-        "context"
-      ]
-    }
+        "hint": "When a catalogue lists several possibilities, there isn’t enough evidence to pick just one."
+      }
+    },
+    "trail_clue": "Look for a shallow clay bowl with a dark painted pattern.",
+    "guide": {
+      "origin": "It comes from China. The museum isn’t sure which part.",
+      "look": {
+        "child": "The potter painted two fish in black on this clay bowl. It is 22 centimetres across.",
+        "teen": "Two fish in black paint decorate the earthenware bowl.",
+        "topics": [
+          "animals",
+          "fish",
+          "patterns",
+          "painting"
+        ]
+      },
+      "detail": {
+        "child": "We know the bowl was made in China. The museum lists three places it might have come from.",
+        "teen": "The Banpo attribution describes the style and period. It does not identify the workshop or province.",
+        "topics": [
+          "clay",
+          "pottery",
+          "making",
+          "materials"
+        ]
+      },
+      "context": {
+        "child": "Fish appear on many clay pots made in China during this period, more than six thousand years ago.",
+        "teen": "Fish recur in the designs of Banpo-phase potters, one of the early painted-pottery traditions of Neolithic China.",
+        "topics": [
+          "history",
+          "china",
+          "travel"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A bowl with a black pattern",
+      "child": "This clay bowl is 22 centimetres across. Two black shapes are painted inside it, each with a tail and fins.",
+      "older": "The two black fish are part of a style of painted pottery that flourished in early farming communities in China. The museum lists three possible provinces where it was made: Shaanxi, Henan and Gansu."
+    },
+    "catalogue_title": "Bowl with double fish decor"
   },
   "H 58": {
     "name": "Jade turtle pendant",
@@ -77,39 +117,75 @@
     ],
     "facts": {
       "look": {
-        "text": "Look for the compact body and shell outline of a turtle. The whole pendant is only 3.5 centimetres long."
+        "text": "This pendant takes the form of a turtle, with a rounded shell and a projecting head. It is carved from jade."
       },
       "context": {
-        "text": "In Bronze Age China, jade objects could be used in ceremonies, burials and at court. Those uses give context, while this catalogue identifies this object specifically as a pendant.",
-        "source": "The Met · Shang and Zhou bronzes",
+        "text": "Jade served many purposes in Bronze Age China, including in court ceremonies and burials. This piece is catalogued as a pendant.",
+        "source": "The Met · Shang and Zhou dynasties",
         "url": "https://www.metmuseum.org/es/essays/shang-and-zhou-dynasties-the-bronze-age-of-china"
       },
       "detail": {
-        "text": "The maker shaped a small piece of stone into a recognizable animal. Think about which features you would keep if you had only 3.5 centimetres to work with."
+        "text": "The pendant is 3.5 centimetres long and 2.1 centimetres wide."
       }
     },
     "clue": "Look for a turtle small enough to fit across two fingers.",
-    "token": "pocket-sized turtle",
     "puzzles": {
-      "child": [
-        "Which animal should you sketch on the pocket-sized card?",
-        [
+      "child": {
+        "question": "Which animal did the carver make?",
+        "options": [
           "A turtle",
           "A fish",
-          "A camel"
+          "A lizard"
         ],
-        "look"
-      ],
-      "older": [
-        "Which label keeps the broader history and this object’s identity straight?",
-        [
-          "A jade pendant from a culture that also used jade in ceremonies",
-          "A proven royal burial gift",
-          "A bronze tool shaped like a turtle"
+        "hint": "Look for a hard, rounded shell with a head poking out."
+      },
+      "older": {
+        "question": "What does the catalogue establish about this particular piece?",
+        "options": [
+          "It was made as an ornament to hang",
+          "It came from a royal tomb",
+          "It was used to make offerings"
         ],
-        "context"
-      ]
-    }
+        "hint": "A pendant is a kind of object. Its material alone can’t tell you where it was used."
+      }
+    },
+    "trail_clue": "Find a piece of carved stone small enough to fit in your palm.",
+    "guide": {
+      "origin": "It comes from China.",
+      "look": {
+        "child": "A carver made this little turtle from jade, a hard stone. Its shell gives the pendant its rounded shape.",
+        "teen": "A rounded shell and projecting head identify the animal carved in this jade pendant.",
+        "topics": [
+          "animals",
+          "turtle",
+          "jewellery"
+        ]
+      },
+      "detail": {
+        "child": "The turtle is only 3.5 centimetres long. It could fit in the palm of your hand.",
+        "teen": "The pendant measures 3.5 by 2.1 centimetres.",
+        "topics": [
+          "stone",
+          "making",
+          "carving"
+        ]
+      },
+      "context": {
+        "child": "In Bronze Age China, people made ornaments and objects for ceremonies from jade. This piece is a pendant, an ornament made to hang.",
+        "teen": "Jade was used in Bronze Age burials and ceremonies. This object is catalogued as an ornament made to hang.",
+        "topics": [
+          "history",
+          "china",
+          "ritual"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A tiny jade pendant",
+      "child": "A carver made this pendant from jade, a hard stone. It’s small enough to hide in your hand. A little head pokes out from under a rounded shell.",
+      "older": "The carver shaped this 3.5-centimetre ornament like a turtle. In Bronze Age China, jade was used for jewellery, ceremonies and burials. The catalogue identifies this particular carving as a pendant."
+    },
+    "catalogue_title": "Pendant in the shape of a turtle"
   },
   "2010.33": {
     "name": "Bronze ritual wine vessel",
@@ -134,39 +210,76 @@
     ],
     "facts": {
       "look": {
-        "text": "Look at the lid and body as separate shapes. Even a small lid changes how you can use a container."
+        "text": "This small bronze container has a fitted lid. Its shape is known as zhi, a type of Chinese wine vessel."
       },
       "context": {
-        "text": "The museum identifies this as a bronze zhi, a type of ritual wine vessel. In Shang and early Zhou rituals, vessels containing food or wine could be set out as offerings.",
+        "text": "In late Shang and early Zhou China, bronze vessels held wine or food presented to ancestors in ceremonies.",
         "source": "The Met · Ritual altar set",
         "url": "https://www.metmuseum.org/art/collection/search/76974"
       },
       "detail": {
-        "text": "At 18.5 centimetres high, this vessel is shorter than a standard sheet of paper. Its role in a ritual did not depend on being large."
+        "text": "The vessel stands 18.5 centimetres high. Museum Rietberg received it through the bequest of Charlotte Holliger-Hasler."
       }
     },
     "clue": "Find the lidded bronze vessel made to hold wine.",
-    "token": "lidded wine vessel",
     "puzzles": {
-      "child": [
-        "Which part of the vessel would you lift to look inside?",
-        [
+      "child": {
+        "question": "Which part could you lift to look inside?",
+        "options": [
           "The lid",
           "The base",
-          "The rim and whole body together"
+          "The foot"
         ],
-        "look"
-      ],
-      "older": [
-        "Which scene fits the evidence for this type of vessel?",
-        [
-          "Wine set out as an offering",
-          "Ink stored beside a painter’s brush",
-          "Grain measured at a market"
+        "hint": "Find the seam where the top piece meets the body."
+      },
+      "older": {
+        "question": "What would best fit this vessel at a ceremony?",
+        "options": [
+          "Wine presented to ancestors",
+          "Water for rinsing brushes",
+          "Grain measured for a sale"
         ],
-        "context"
-      ]
-    }
+        "hint": "Match what the vessel held with whom people made offerings to."
+      }
+    },
+    "trail_clue": "Look for a tall bronze container narrow enough to hold in one hand.",
+    "guide": {
+      "origin": "It comes from China.",
+      "look": {
+        "child": "The bronze container has a lid that lifts off. Vessels of this shape were made to hold wine.",
+        "teen": "A separate lid closes this bronze zhi, a type of wine vessel.",
+        "topics": [
+          "metal",
+          "container",
+          "making"
+        ]
+      },
+      "detail": {
+        "child": "The vessel is 18.5 centimetres tall, about the length of a pencil.",
+        "teen": "The 18.5-centimetre vessel entered the collection through Charlotte Holliger-Hasler’s bequest.",
+        "topics": [
+          "size",
+          "food",
+          "making"
+        ]
+      },
+      "context": {
+        "child": "In ancient China, people offered food and wine to their ancestors. Bronze vessels like this one could hold those offerings.",
+        "teen": "Bronze vessels for food and drink played a role in ceremonies honouring ancestors during the Shang and early Zhou periods.",
+        "topics": [
+          "history",
+          "china",
+          "ritual",
+          "ancestors"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A bronze wine vessel",
+      "child": "This bronze pot was made in China to hold a drink for a ceremony. A line runs around the pot near the top where two pieces fit together.",
+      "older": "This type of vessel is called a zhi. It was made to hold wine. In ancient China, people used bronze vessels like this to offer food and drink to their ancestors."
+    },
+    "catalogue_title": "Ritual wine vessel with lid of the zhi type"
   },
   "MYT 1138a-d": {
     "name": "Four liubo players",
@@ -190,39 +303,75 @@
     ],
     "facts": {
       "look": {
-        "text": "The museum groups four clay figures as liubo players. Pick a pose and imagine what happened just before the maker froze it in clay."
+        "text": "These four earthenware figures are identified as players of liubo, a board game popular in Han China."
       },
       "context": {
-        "text": "Liubo was played in Han China. A game used a marked board and pieces, so figures of players can be compared with surviving equipment.",
-        "source": "The Met · Liubo game player",
+        "text": "Liubo used a marked board and movable pieces. Archaeologists study surviving sets alongside depictions of the game.",
+        "source": "The Met · Weight in the shape of a liubo player",
         "url": "https://www.metmuseum.org/art/collection/search/72299"
       },
       "detail": {
-        "text": "The four figures in this museum group tell you how many figures survive together. They cannot by themselves tell you how many people played one game."
+        "text": "The four figures are grouped under one catalogue entry. The group alone cannot establish how many people played a game or how a turn worked."
       }
     },
     "clue": "Find four clay figures that have been catalogued as board-game players.",
-    "token": "half-finished board game",
     "puzzles": {
-      "child": [
-        "What are these four clay figures known for doing?",
-        [
-          "Playing a board game",
-          "Ringing bells",
-          "Watching a mountain"
+      "child": {
+        "question": "What are the four figures doing?",
+        "options": [
+          "Playing a game",
+          "Serving dinner",
+          "Listening to music"
         ],
-        "look"
-      ],
-      "older": [
-        "What would help you reconstruct how a move was made?",
-        [
-          "Compare the figures with boards, pieces and written evidence",
-          "Assume every figure in the group played at once",
-          "Count the figures and treat the count as a rule"
+        "hint": "Think of something you do at a table, taking turns and moving pieces."
+      },
+      "older": {
+        "question": "What would best help you work out how a turn was played?",
+        "options": [
+          "Compare the figures with game boards, pieces and written accounts",
+          "Count the figures and assume that count was a rule",
+          "Measure the biggest figure"
         ],
-        "detail"
-      ]
-    }
+        "hint": "The group tells you how many clay figures survive. Look for evidence about what players did with their hands."
+      }
+    },
+    "trail_clue": "Look for a group of four people made from clay.",
+    "guide": {
+      "origin": "They come from northern China.",
+      "look": {
+        "child": "These four clay people are playing liubo, a board game people enjoyed in Han China.",
+        "teen": "The group represents people playing liubo, an ancient Chinese board game.",
+        "topics": [
+          "games",
+          "people",
+          "poses"
+        ]
+      },
+      "detail": {
+        "child": "There are four figures here, but that alone doesn’t tell us how many people played at once. Researchers can also study old game boards and pieces.",
+        "teen": "The number of figures in the display does not establish the number of players or the rules of the game.",
+        "topics": [
+          "games",
+          "puzzles",
+          "mystery"
+        ]
+      },
+      "context": {
+        "child": "Players took turns moving pieces on a board marked with lines. Some boards and pieces have survived.",
+        "teen": "Surviving boards and pieces help researchers interpret depictions of liubo.",
+        "topics": [
+          "history",
+          "china",
+          "board"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "Four figures made of clay",
+      "child": "Four clay figures sit around a board. They were made in China during the Han dynasty. The lines on liubo boards marked out places for small pieces.",
+      "older": "These figures depict a game called liubo, popular during the Han dynasty. They show people playing, but no single figure records an entire move. Real boards and pieces have also survived."
+    },
+    "catalogue_title": "Four liubo players"
   },
   "MYT 129": {
     "name": "Mythical beast water dropper",
@@ -248,37 +397,76 @@
     ],
     "facts": {
       "look": {
-        "text": "This amber-glazed clay creature is a water dropper. Imagine holding it steady to let out a little water at a time."
+        "text": "A mythical creature forms the body of this earthenware water dropper. The vessel is designed to release small amounts of water."
       },
       "context": {
-        "text": "The catalogue dates the dropper to the third century, around the end of the Eastern Han or the Three Kingdoms period. Its animal form and practical purpose share the same small object."
+        "text": "In Chinese writing and painting, water droppers could supply a few drops at a time for preparing ink on an inkstone.",
+        "source": "The Met · Water dropper in the shape of a toad",
+        "url": "https://www.metmuseum.org/art/collection/search/850412"
       },
       "detail": {
-        "text": "The whole beast is 12 centimetres long. The amber colour describes its glaze, the coating fired onto the clay."
+        "text": "The dropper is 12 centimetres long. The amber colour comes from the glaze fired onto its earthenware body."
       }
     },
     "clue": "Find the little amber-glazed creature that dispenses water.",
-    "token": "water-dropping beast",
     "puzzles": {
-      "child": [
-        "What would you put into the little beast to use it as intended?",
-        [
+      "child": {
+        "question": "What liquid would a painter put inside the little creature?",
+        "options": [
           "Water",
-          "Glass beads",
-          "Dry pebbles"
+          "Sand",
+          "Pebbles"
         ],
-        "look"
-      ],
-      "older": [
-        "Which detail describes the finish on the clay?",
-        [
-          "Amber glaze",
-          "Jade shell",
-          "Amber carved as a solid block"
+        "hint": "You need something you can pour one drop at a time."
+      },
+      "older": {
+        "question": "If a chip exposed the clay beneath the shiny amber coating, what might you notice?",
+        "options": [
+          "The clay underneath could be a different colour",
+          "The whole creature would turn transparent",
+          "The chipped spot would turn into metal"
         ],
-        "detail"
-      ]
-    }
+        "hint": "The amber colour describes the outer coating. Think about what is underneath that coating."
+      }
+    },
+    "trail_clue": "Find the small clay creature with a shiny amber surface.",
+    "guide": {
+      "origin": "It comes from northern China.",
+      "look": {
+        "child": "This clay creature is a water dropper. It was made to let out a little water at a time.",
+        "teen": "The clay creature serves as a water vessel designed to dispense water in small amounts.",
+        "topics": [
+          "water",
+          "animals",
+          "dragons",
+          "tools"
+        ]
+      },
+      "detail": {
+        "child": "The creature is 12 centimetres long. The amber colour comes from a coating baked onto the clay.",
+        "teen": "Amber describes the colour of the fired glaze. The body of the 12-centimetre vessel is clay.",
+        "topics": [
+          "making",
+          "clay",
+          "glaze",
+          "size"
+        ]
+      },
+      "context": {
+        "child": "To prepare ink for a brush, a writer could add a few drops of water to an inkstone. A dropper helped control how much water went in.",
+        "teen": "A water dropper helped regulate how much water was added to an inkstone when preparing ink.",
+        "topics": [
+          "history",
+          "china"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A little amber-coloured beast",
+      "child": "This clay creature is small enough to rest in your palm. It lets out just a few drops at a time. A painter could use it to wet a block of ink and make the ink runny enough for a brush.",
+      "older": "This 12-centimetre water dropper was made from fired clay. Its glossy coating is a glaze, which the potter fired onto the surface. The catalogue describes that finish as amber."
+    },
+    "catalogue_title": "Water dropper in the shape of a mythical creature"
   },
   "MYT 1176": {
     "name": "Two resting camels",
@@ -304,41 +492,76 @@
     ],
     "facts": {
       "look": {
-        "text": "Both camels are resting rather than standing. Imagine where their legs would go if you drew them getting up."
+        "text": "Two camels are shown resting with their legs folded beneath them. Both are made of earthenware with an amber-coloured glaze."
       },
       "context": {
-        "text": "Two-humped camels appear in Tang funerary art. Comparable figures were placed in wealthy tombs in northern China, where the animals evoke travel and transport.",
+        "text": "Comparable camel figures were placed in wealthy tombs in northern China during the Tang dynasty. Camels carried goods and people along overland routes.",
         "source": "Ashmolean Museum · Tang camel tomb figure",
         "url": "https://www.ashmolean.org/camel-tang-dynasty"
       },
       "detail": {
-        "text": "A living camel stores fat in its humps and can use it for energy when food is scarce. Trace the backs of the clay camels and see how the potter gave the humps a recognizable shape.",
-        "source": "San Diego Zoo Wildlife Alliance · Camels",
-        "url": "https://animals.sandiegozoo.org/animals/camel"
+        "text": "The camels measure 18 and 18.6 centimetres in length. The catalogue lists Shaanxi and Henan as possible places of manufacture."
       }
     },
     "clue": "Find two clay travellers taking a break on folded legs.",
-    "token": "resting camels",
     "puzzles": {
-      "child": [
-        "Which pose matches the two travellers?",
-        [
-          "Both resting low to the ground",
-          "Both galloping",
-          "One standing up on its hind legs"
+      "child": {
+        "question": "How has the potter posed the camels?",
+        "options": [
+          "Resting on the ground",
+          "Running",
+          "Standing on all four feet"
         ],
-        "look"
-      ],
-      "older": [
-        "What can you say about their historical context?",
-        [
-          "Other Tang camel figures have been found in tombs",
-          "Their exact burial is known from their size",
-          "The pair proves that their owner kept camels"
+        "hint": "Follow the legs. Can you see them stretched down to hold the bodies up?"
+      },
+      "older": {
+        "question": "What can the discovery of similar camels in Tang tombs tell us about this pair?",
+        "options": [
+          "Tomb finds help explain why Tang potters made camels",
+          "These two came from a named emperor’s tomb",
+          "Their owner definitely travelled with a caravan"
         ],
-        "context"
-      ]
-    }
+        "hint": "Other finds give historical context. They don’t identify who owned this pair."
+      }
+    },
+    "trail_clue": "Find two amber-coloured clay animals with long necks.",
+    "guide": {
+      "origin": "They come from China, possibly Shaanxi or Henan.",
+      "look": {
+        "child": "The potter made both clay camels with their legs tucked underneath. They’re taking a rest.",
+        "teen": "The two glazed clay camels are modelled at rest, with their legs drawn under their bodies.",
+        "topics": [
+          "animals",
+          "camels",
+          "pose"
+        ]
+      },
+      "detail": {
+        "child": "The two camels look like a pair, but one is slightly longer. The museum isn’t sure which part of China they were made in.",
+        "teen": "The two figures differ in length by six millimetres. Their precise place of manufacture is uncertain.",
+        "topics": [
+          "animals",
+          "camels",
+          "biology"
+        ]
+      },
+      "context": {
+        "child": "Camels carried goods on long journeys. During the Tang dynasty, some families placed clay camels in tombs.",
+        "teen": "Tang tombs in northern China have yielded comparable camel figures. The real animals were important to overland transport.",
+        "topics": [
+          "history",
+          "china",
+          "travel",
+          "trade"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A pair of clay camels",
+      "child": "The potter tucked the camels’ legs under their bodies. On long journeys, camels carried people and goods. These two small figures are made of clay.",
+      "older": "These two camels are modelled with their legs tucked beneath them. Similar Tang figures have been found in tombs in northern China. The catalogue does not identify a specific tomb for this pair."
+    },
+    "catalogue_title": "Two recumbent camels"
   },
   "MYT 1194": {
     "name": "Rider playing a flute",
@@ -363,39 +586,95 @@
     ],
     "facts": {
       "look": {
-        "text": "The rider is playing a flute. Look near the player’s mouth for the detail that turns a riding figure into a musician."
+        "text": "A musician raises a flute to their lips while seated on horseback. The clay figure stands 44.3 centimetres high."
       },
       "context": {
-        "text": "The rider belongs to the Tang dynasty. Horses and riders also appear among Tang tomb figures, while this catalogue title singles out what the rider is doing.",
-        "source": "Ashmolean Museum · Tang camel tomb figure",
-        "url": "https://www.ashmolean.org/camel-tang-dynasty"
+        "text": "Mounted musicians also appear among figures excavated from Tang tombs. Such groups could include riders, attendants and entertainers.",
+        "source": "The Met · Spirit and Ritual, Tang equestrian figures",
+        "url": "https://resources.metmuseum.org/resources/metpublications/pdf/Spirit_and_Ritual_The_Morse_Collection_of_Ancient_Chinese_Art.pdf#page=64"
       },
       "detail": {
-        "text": "The flute is silent in fired clay. The maker made an action recognizable through a relationship between the face, hands and instrument."
+        "text": "The sculptor modelled the horse and rider in earthenware. Glazes of several colours were fired onto the clay."
       }
     },
     "clue": "Find a rider who is making music on the move.",
-    "token": "travelling flute player",
     "puzzles": {
-      "child": [
-        "Which instrument should we add to this scene?",
-        [
-          "Flute",
-          "Double bell",
-          "Drum"
+      "child": {
+        "question": "Which instrument is the rider holding?",
+        "options": [
+          "A flute",
+          "A drum",
+          "A bell"
         ],
-        "look"
-      ],
-      "older": [
-        "What is your best evidence that the maker meant to show sound?",
-        [
-          "The way the rider holds an instrument to play it",
-          "The colour of the glaze alone",
-          "A surviving recording of the rider"
+        "hint": "Look for a narrow instrument held up to the lips."
+      },
+      "older": {
+        "question": "Which detail tells us the rider is playing an instrument?",
+        "options": [
+          "The hands hold an instrument to the mouth",
+          "The horse is wearing a saddle",
+          "The clay has more than one glaze colour"
         ],
-        "detail"
-      ]
-    }
+        "hint": "Look at where the hands, mouth and instrument meet."
+      }
+    },
+    "trail_clue": "Find a glazed clay rider with both hands lifted.",
+    "guide": {
+      "origin": "It comes from China. The museum thinks it may have been made in Shaanxi or Henan.",
+      "look": {
+        "child": "The rider holds a flute to their lips while sitting on a horse. The whole clay figure is about 44 centimetres tall.",
+        "teen": "The flute held to the lips identifies this mounted figure as a musician.",
+        "topics": [
+          "music",
+          "flute",
+          "instruments",
+          "sound",
+          "performance"
+        ]
+      },
+      "detail": {
+        "child": "The horse and rider are made from baked clay. Several colours of glaze were fired onto the surface.",
+        "teen": "The sculpture is earthenware with multicoloured glaze. The glaze supplies colour to the surface of the fired clay.",
+        "topics": [
+          "music",
+          "clay",
+          "making",
+          "sculpture",
+          "glaze",
+          "ceramics"
+        ],
+        "alternatives": [
+          {
+            "topics": [
+              "making",
+              "glaze",
+              "ceramics",
+              "clay",
+              "materials"
+            ],
+            "child": "The potter added several colours of glaze to the clay horse and rider. The kiln’s heat fixed the colours to the surface.",
+            "teen": "The figure is earthenware with multicoloured glaze. The glaze was fired onto the clay surface.",
+            "adult": "The rider and horse are modelled in earthenware and finished with multicoloured glaze."
+          }
+        ]
+      },
+      "context": {
+        "child": "Archaeologists have found clay riders and musicians in tombs from the Tang dynasty in China. Some figures show musicians playing on horseback.",
+        "teen": "Mounted musicians are known from Tang tomb groups, where they appear alongside other riders and attendants.",
+        "topics": [
+          "history",
+          "horses",
+          "travel",
+          "china"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A musician on horseback",
+      "child": "This clay figure is about 44 centimetres tall. The rider sits on a horse and holds a narrow tube to their lips with both hands.",
+      "older": "This clay figure stands about 44 centimetres tall. While the horse carries its passenger, the rider lifts a narrow tube to their lips with both hands. Figures of mounted musicians have also been found in Tang tombs."
+    },
+    "catalogue_title": "Rider playing flute"
   },
   "MYT 1424": {
     "name": "Sounding alms bowl with lion masks",
@@ -422,37 +701,76 @@
     ],
     "facts": {
       "look": {
-        "text": "Look for the lion faces on the bowl. The faces are part of a vessel, so look at how they fit its shape."
+        "text": "Lion faces decorate this sounding alms bowl. It was made of Xing stoneware in Hebei."
       },
       "context": {
-        "text": "This is Xing ware, a ceramic tradition associated with northern China. The museum gives Hebei as its place of origin and calls it a sounding alms bowl."
+        "text": "In Buddhist practice, bowls of this type could be used to receive alms or to hold water on an altar.",
+        "source": "British Museum · Chinese Ceramics gallery guide",
+        "url": "https://www.britishmuseum.org/sites/default/files/2021-05/large_print_guide_room_95_chinese_ceramics.pdf#page=57"
       },
       "detail": {
-        "text": "The glaze is transparent, so the ceramic surface can show through it. That is a different way of finishing a bowl from painting two fish in black."
+        "text": "A transparent glaze covers the stoneware. The finish leaves the surface of the clay visible."
       }
     },
     "clue": "Find the pale ceramic bowl whose catalogue title mentions both sound and lions.",
-    "token": "bowl with lion faces",
     "puzzles": {
-      "child": [
-        "Which animal’s face should go in your drawing?",
-        [
-          "Lion faces",
-          "Elephant faces",
-          "Monkey faces"
+      "child": {
+        "question": "Which part makes this bowl useful for keeping food gifts together?",
+        "options": [
+          "The hollow middle",
+          "The little faces on the outside",
+          "The flat base"
         ],
-        "look"
-      ],
-      "older": [
-        "What can you put on a material label with confidence?",
-        [
-          "Stoneware with a transparent glaze",
-          "Solid silver with an opaque white coating",
-          "A wooden instrument covered in beads"
+        "hint": "Look for the part you could put the food into."
+      },
+      "older": {
+        "question": "How would a cloudy glaze change the look of a bowl like this?",
+        "options": [
+          "It could hide the clay surface",
+          "It would make the clay transparent",
+          "It would remove the raised faces"
         ],
-        "detail"
-      ]
-    }
+        "hint": "Imagine looking through a misted window instead of a clear one."
+      }
+    },
+    "trail_clue": "Look for a pale ceramic bowl with little faces around its side.",
+    "guide": {
+      "origin": "It comes from Hebei, in northern China.",
+      "look": {
+        "child": "Lion faces decorate this stoneware bowl, made in northern China.",
+        "teen": "Lion masks decorate the bowl, a piece of Xing stoneware from Hebei.",
+        "topics": [
+          "animals",
+          "lions",
+          "masks"
+        ]
+      },
+      "detail": {
+        "child": "A clear, shiny glaze covers the bowl. You can still see the clay beneath it.",
+        "teen": "The transparent glaze leaves the stoneware beneath visible.",
+        "topics": [
+          "glaze",
+          "clay",
+          "making",
+          "pottery"
+        ]
+      },
+      "context": {
+        "child": "Buddhist communities used bowls like this to receive gifts such as food. Some were also used to hold water on an altar.",
+        "teen": "Comparable Xing bowls served as Buddhist alms bowls or held water for an altar.",
+        "topics": [
+          "history",
+          "china",
+          "sound"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A pale bowl with animal faces",
+      "child": "Small faces stick out around this bowl. Museum Rietberg calls them lion masks. In Buddhist communities, bowls like this could hold gifts of food.",
+      "older": "Museum Rietberg identifies the raised faces as lion masks. A clear glaze covers the stoneware and leaves the clay surface visible."
+    },
+    "catalogue_title": "Sounding alms bowl with lion masks"
   },
   "U 144": {
     "name": "Incense burner with a sleeping elephant",
@@ -478,41 +796,76 @@
     ],
     "facts": {
       "look": {
-        "text": "A sleeping elephant sits on the lid of this incense burner. Find the animal first, then trace where the lid meets the vessel."
+        "text": "A sleeping elephant rests on the lid of this incense burner. The burner is 19 centimetres high."
       },
       "context": {
-        "text": "The burner was made in late Ming China. Its cloisonné decoration uses small compartments formed by thin metal strips or wires, filled with coloured enamel.",
-        "source": "The Met · Chinese cloisonné",
-        "url": "https://www.metmuseum.org/pt/essays/chinese-cloisonne"
+        "text": "The burner was made in China during the late Ming dynasty. It was designed to hold incense, which releases scented smoke when burned."
       },
       "detail": {
-        "text": "Think of the colours as powdered glass held in tiny fenced areas before firing. Look for the lines separating patches of colour.",
+        "text": "In cloisonné, thin metal partitions form cells on the surface. Coloured glass enamel fills the cells and is fused by firing.",
         "source": "The Met · Chinese cloisonné",
         "url": "https://www.metmuseum.org/pt/essays/chinese-cloisonne"
       }
     },
     "clue": "Find an elephant that has fallen asleep on the lid of a vessel.",
-    "token": "sleeping elephant",
     "puzzles": {
-      "child": [
-        "Where is the little elephant taking its nap?",
-        [
+      "child": {
+        "question": "Where is the elephant taking its nap?",
+        "options": [
           "On the lid",
-          "Under the vessel",
-          "Painted inside the bowl"
+          "On a handle",
+          "Under the vessel"
         ],
-        "look"
-      ],
-      "older": [
-        "How could the maker keep adjacent enamel colours apart?",
-        [
-          "Use thin metal dividers",
-          "Stir the colours together before filling",
-          "Carve the whole pattern from one piece of jade"
+        "hint": "Find the seam where the top can lift away."
+      },
+      "older": {
+        "question": "What might happen if the maker left out the metal strips before heating the glass?",
+        "options": [
+          "The colours could run into each other",
+          "The vessel would turn into wood",
+          "The colours would form smaller compartments"
         ],
-        "context"
-      ]
-    }
+        "hint": "The strips act like little walls between areas of colour."
+      }
+    },
+    "trail_clue": "Find a colourful vessel with a tiny elephant on it.",
+    "guide": {
+      "origin": "It comes from China.",
+      "look": {
+        "child": "A small sleeping elephant sits on the lid of this incense burner.",
+        "teen": "A sleeping elephant forms the ornament on the lid of the 19-centimetre incense burner.",
+        "topics": [
+          "animals",
+          "elephant"
+        ]
+      },
+      "detail": {
+        "child": "Thin strips of metal divide the colours into tiny spaces. The maker filled each space with coloured glass and fired it.",
+        "teen": "Thin metal strips separate the enamel colours. The coloured glass is fused into place in the kiln.",
+        "topics": [
+          "metal",
+          "making",
+          "patterns",
+          "colour",
+          "enamel"
+        ]
+      },
+      "context": {
+        "child": "The vessel was made to hold incense. When incense burns, it gives off scented smoke.",
+        "teen": "Made in late Ming China, the vessel is an incense burner with a removable lid.",
+        "topics": [
+          "history",
+          "china",
+          "incense"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "An incense burner with an elephant",
+      "child": "A little elephant takes a nap on top of this incense burner. The piece it rests on can lift right off. When incense burned inside, it gave off scented smoke.",
+      "older": "This incense burner is decorated with powdered glass that was heated until it fused to the surface. Thin metal strips form tiny compartments that hold the different colours in place during firing."
+    },
+    "catalogue_title": "Incense burner with a sleeping elephant on the lid"
   },
   "2022.201.1": {
     "name": "One Hundred Views of Mount Fuji",
@@ -538,41 +891,81 @@
     ],
     "facts": {
       "look": {
-        "text": "Hokusai gave one mountain many views. Look at how much space the mountain takes up on the page you can see."
+        "text": "Mount Fuji is the recurring subject of this illustrated book. Hokusai presents the mountain from changing viewpoints.",
+        "source": "National Diet Library of Japan · One Hundred Views of Mount Fuji",
+        "url": "https://www.ndl.go.jp/en/imagebank/theme/fugaku100"
       },
       "context": {
-        "text": "Hokusai’s One Hundred Views of Mount Fuji was published in several woodblock-printed volumes. Museum Rietberg dates this part to 1834.",
-        "source": "Art Institute of Chicago · Hokusai’s woodblock-printed books",
-        "url": "https://publications.artic.edu/roman/sites/publications.artic.edu.roman/files/file_assets/Annual%20Report_Acquisitions_2007-2008_31.pdf#page=15"
+        "text": "Hokusai’s One Hundred Views of Mount Fuji was published in three volumes in monochrome. The first volume appeared in 1834.",
+        "source": "National Diet Library of Japan · One Hundred Views of Mount Fuji",
+        "url": "https://www.ndl.go.jp/en/imagebank/theme/fugaku100"
       },
       "detail": {
-        "text": "Printing from a carved block lets the same design be put on more than one sheet. Turning pages lets a reader discover successive views instead of seeing them all at once.",
-        "source": "Art Institute of Chicago · Hokusai’s woodblock-printed books",
-        "url": "https://publications.artic.edu/roman/sites/publications.artic.edu.roman/files/file_assets/Annual%20Report_Acquisitions_2007-2008_31.pdf#page=15"
+        "text": "The pictures were printed from carved woodblocks. Printers could ink a block again to produce more impressions of the same design.",
+        "source": "Tokyo Fuji Art Museum · One Hundred Views of Mount Fuji",
+        "url": "https://www.fujibi.or.jp/en/collection/artwork/06900/"
       }
     },
     "clue": "Search for the printed book in which a mountain keeps reappearing.",
-    "token": "mountain seen again",
     "puzzles": {
-      "child": [
-        "What keeps coming back as the pages change?",
-        [
-          "Mount Fuji",
-          "The same royal stool",
-          "A sleeping elephant"
+      "child": {
+        "question": "What kind of landscape feature appears across these pages?",
+        "options": [
+          "A mountain",
+          "A palace",
+          "A waterfall"
         ],
-        "look"
-      ],
-      "older": [
-        "Which format lets readers compare changing viewpoints of one subject?",
-        [
-          "A series of woodblock-printed pages",
-          "One carved figure viewed straight on",
-          "One label with the height of the mountain"
+        "hint": "Look for a high slope rising to a peak."
+      },
+      "older": {
+        "question": "What did the printing process let people do?",
+        "options": [
+          "Make multiple copies of a page",
+          "Use the same carving to show every viewpoint",
+          "Print a new design by turning one sheet over"
         ],
-        "context"
-      ]
-    }
+        "hint": "Think of a stamp. Once it’s carved, how many times can you ink it and press it onto paper?"
+      }
+    },
+    "trail_clue": "Find an ink-printed book small enough to hold in two hands.",
+    "guide": {
+      "origin": "It comes from Japan.",
+      "look": {
+        "child": "Hokusai drew Mount Fuji from many different places. The same mountain keeps appearing as the view changes.",
+        "teen": "Fuji recurs across the book, changing size and position as the viewpoint shifts.",
+        "topics": [
+          "travel",
+          "mountains",
+          "landscape",
+          "drawing"
+        ]
+      },
+      "detail": {
+        "child": "A printer inked a carved wooden block and pressed it onto paper. The same carving could print another copy.",
+        "teen": "A carved block could be inked repeatedly to print the same page in multiple copies.",
+        "topics": [
+          "printing",
+          "making",
+          "patterns",
+          "books"
+        ]
+      },
+      "context": {
+        "child": "These pictures were printed in black and shades of grey. The first of the three books came out in 1834.",
+        "teen": "The monochrome woodblock series ran to three volumes. The first appeared in 1834.",
+        "topics": [
+          "history",
+          "japan",
+          "hokusai"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A book of pictures printed in ink",
+      "child": "Hokusai drew the same peak from many places for this Japanese book. In some pictures its slopes fill the page. In others they rise in the distance.",
+      "older": "Hokusai’s illustrated book shows Mount Fuji from many viewpoints. Printers inked a carved block and pressed it against paper. They could lift the paper and ink the same block again."
+    },
+    "catalogue_title": "One Hundred Views of Mount Fuji"
   },
   "RJP 18": {
     "name": "Eleven-headed Kannon",
@@ -597,39 +990,77 @@
     ],
     "facts": {
       "look": {
-        "text": "Look above the main face for smaller heads. Start at the big face, then let your eyes climb."
+        "text": "Smaller heads are arranged above the principal face of this wooden figure. They identify the eleven-headed form of Kannon."
       },
       "context": {
-        "text": "Kannon is a bodhisattva associated with compassion. The eleven-headed form is important in Esoteric Buddhism. Rietberg dates this figure to the late Heian period.",
+        "text": "Kannon is a bodhisattva associated with compassion. The eleven-headed form is important in Esoteric Buddhism.",
         "source": "The Met · Eleven-headed Kannon",
         "url": "https://www.metmuseum.org/art/collection/search/44893"
       },
       "detail": {
-        "text": "With its base, the figure is roughly 1.35 metres tall. Details high above the main face reward a visitor who takes time to look up."
+        "text": "Carved from wood, the figure measures 134.5 centimetres including its base. The museum dates it to the Heian period."
       }
     },
     "clue": "Find a wooden figure with more faces above its main face.",
-    "token": "many faces of compassion",
     "puzzles": {
-      "child": [
-        "Where would you look for the little faces?",
-        [
+      "child": {
+        "question": "Where are the smaller heads on this figure?",
+        "options": [
           "Above the main face",
-          "Under the base",
-          "Inside the hands"
+          "Below the feet",
+          "In the hands"
         ],
-        "look"
-      ],
-      "older": [
-        "Which interpretation follows the documented identity of the figure?",
-        [
-          "A form of Kannon associated with compassion",
-          "A portrait of eleven court officials",
-          "A theatre mask for one performer"
+        "hint": "Start at the eyes, then look up."
+      },
+      "older": {
+        "question": "Which quality is Kannon especially associated with?",
+        "options": [
+          "Compassion",
+          "Military power",
+          "Sporting skill"
         ],
-        "context"
-      ]
-    }
+        "hint": "Which choice is about noticing others’ suffering and wanting to help?"
+      }
+    },
+    "trail_clue": "Find a tall wooden figure. Look all the way from the base to the crown.",
+    "guide": {
+      "origin": "It comes from Japan.",
+      "look": {
+        "child": "The woodcarver placed small heads above the large face. Together they identify the figure as Eleven-headed Kannon.",
+        "teen": "A group of small heads crowns the main face and identifies this form of Kannon.",
+        "topics": [
+          "faces",
+          "wood",
+          "sculpture",
+          "carving"
+        ]
+      },
+      "detail": {
+        "child": "The wooden figure stands about 1.35 metres tall with its base. It was carved in Japan during the Heian period.",
+        "teen": "The Heian-period carving is 134.5 centimetres high, including the base.",
+        "topics": [
+          "size",
+          "carving",
+          "making"
+        ]
+      },
+      "context": {
+        "child": "In Buddhism, Kannon is associated with compassion, the wish to help people who suffer.",
+        "teen": "The eleven-headed image represents Kannon, a bodhisattva associated with compassion in Buddhism.",
+        "topics": [
+          "belief",
+          "buddhism",
+          "japan",
+          "history"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A tall figure carved in wood",
+      "child": "This wooden figure was carved in Japan. It stands about 1.35 metres high on its base and has one large face and several smaller heads.",
+      "older": "This wooden figure represents Kannon, a bodhisattva in Buddhism. Kannon is associated with noticing when others suffer and wanting to help them."
+    },
+    "catalogue_title": "Jūichimen Kannon, Eleven-Headed Bodhisattva Kannon"
   },
   "2009.1235": {
     "name": "Rooster with Shovel",
@@ -654,37 +1085,75 @@
     ],
     "facts": {
       "look": {
-        "text": "The two named subjects are a rooster and a shovel. Look at how an animal and a familiar tool share the page."
+        "text": "A rooster stands beside a shovel in this ink painting. The broad blade and straight handle place a familiar tool alongside the bird."
       },
       "context": {
-        "text": "Itō Jakuchū painted this in Japan’s Edo period. This work is ink on paper and is mounted for hanging."
+        "text": "Itō Jakuchū painted this in ink on paper during Japan’s Edo period. It is mounted as a hanging scroll."
       },
       "detail": {
-        "text": "The sheet carrying the painted image is about 109 centimetres tall. With its mounting, the hanging work is about 192 centimetres tall."
+        "text": "The painted area is about 109 centimetres high, while the full mounted scroll is about 192 centimetres high."
       }
     },
     "clue": "Find a bird that has wandered into a picture with a human tool.",
-    "token": "rooster and shovel",
     "puzzles": {
-      "child": [
-        "Which tool is in the picture with the rooster?",
-        [
+      "child": {
+        "question": "What tool is beside the rooster?",
+        "options": [
           "A shovel",
-          "A flute",
-          "A paint roller"
+          "A rake",
+          "A broom"
         ],
-        "look"
-      ],
-      "older": [
-        "A technician measures the mounted scroll. Why is it taller than the picture?",
-        [
-          "The mounting extends beyond the painted sheet",
-          "The rooster was painted on several hidden pages",
-          "The ink expanded after the work was measured"
+        "hint": "Look for one broad blade that could scoop up soil."
+      },
+      "older": {
+        "question": "Why are those two measurements different?",
+        "options": [
+          "The mounting extends beyond the painted area",
+          "The painted area is split across two pages",
+          "The ink stretches the paper when it dries"
         ],
-        "detail"
-      ]
-    }
+        "hint": "Compare the edge of the picture with the top and bottom edges of the whole scroll."
+      }
+    },
+    "trail_clue": "Look for an ink painting with a bird next to a tool.",
+    "guide": {
+      "origin": "It comes from Japan.",
+      "look": {
+        "child": "Itō Jakuchū painted a rooster next to a shovel. The shovel has a long handle and one wide blade.",
+        "teen": "A broad-bladed shovel shares the composition with a rooster.",
+        "topics": [
+          "animals",
+          "birds",
+          "rooster",
+          "tools"
+        ]
+      },
+      "detail": {
+        "child": "The picture itself is 109 centimetres tall. The material above and below it makes the whole scroll much longer.",
+        "teen": "The painted sheet measures 109 centimetres high. Its mounting brings the total height to 192 centimetres.",
+        "topics": [
+          "size",
+          "making",
+          "paper",
+          "materials"
+        ]
+      },
+      "context": {
+        "child": "Itō Jakuchū painted with ink on paper. The picture was mounted on a scroll so it could hang on a wall.",
+        "teen": "Jakuchū’s Edo-period ink painting is mounted for display as a hanging scroll.",
+        "topics": [
+          "history",
+          "painting",
+          "japan"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "An ink painting of a rooster",
+      "child": "Itō Jakuchū painted a rooster beside a tool with a long handle and a wide, flat blade. The picture is painted in ink and hangs as a scroll.",
+      "older": "The ink painting is about 109 centimetres tall. It was mounted as a hanging scroll, which reaches about 192 centimetres from end to end. The painting occupies only part of the mounted scroll."
+    },
+    "catalogue_title": "Rooster with Shovel"
   },
   "2016.46": {
     "name": "Dance portrait of Bandō Tamasaburō",
@@ -709,37 +1178,73 @@
     ],
     "facts": {
       "look": {
-        "text": "This is a dance portrait. Pick one line or shape that tells you how the performer might move next."
+        "text": "Ichimaru Setsuko depicts the kabuki actor Bandō Tamasaburō in a dance pose. The portrait is executed in ink and colours on paper."
       },
       "context": {
-        "text": "Ichimaru Setsuko painted the kabuki actor Bandō Tamasaburō in 2014. The museum also calls the work Nihonga, a term for a Japanese painting tradition."
+        "text": "The painting was made in 2014. Museum Rietberg catalogues it under the term Nihonga, a Japanese painting tradition."
       },
       "detail": {
-        "text": "The work is about two metres tall. Step back to take in the pose, then look closer for how a line on paper suggests movement."
+        "text": "The work measures 205 by 141 centimetres. Its scale is close to that of a standing performer."
       }
     },
     "clue": "Look for a painted performer nearly as tall as a doorway.",
-    "token": "dancer in mid-motion",
     "puzzles": {
-      "child": [
-        "What is the person doing in this portrait?",
-        [
+      "child": {
+        "question": "What do you think the performer is doing?",
+        "options": [
           "Dancing",
-          "Playing a board game",
-          "Pouring water into a pot"
+          "Sitting for dinner",
+          "Sleeping"
         ],
-        "look"
-      ],
-      "older": [
-        "Which label keeps the performance and the artwork distinct?",
-        [
-          "A 2014 painting of a kabuki actor",
-          "A 2014 photograph of a Nō mask",
-          "An Edo-period costume worn by the painter"
+        "hint": "Imagine moving your arms and feet in time with the music."
+      },
+      "older": {
+        "question": "What can this portrait tell you that a list of the performers’ names cannot?",
+        "options": [
+          "How the dancer held their body in a pose",
+          "What the music sounded like",
+          "Who bought tickets for the performance"
         ],
-        "context"
-      ]
-    }
+        "hint": "A portrait shows what the artist could see."
+      }
+    },
+    "trail_clue": "Find the painting of a performer that’s nearly as tall as a doorway.",
+    "guide": {
+      "origin": "It comes from Japan.",
+      "look": {
+        "child": "Ichimaru Setsuko painted the kabuki actor Bandō Tamasaburō in the middle of a dance.",
+        "teen": "The portrait depicts the kabuki actor Bandō Tamasaburō in a dance pose.",
+        "topics": [
+          "dance",
+          "performance",
+          "theatre"
+        ]
+      },
+      "detail": {
+        "child": "The painted sheet is a little over two metres tall. The artist made the portrait large enough to see from across a room.",
+        "teen": "At 205 centimetres high, the painting has the scale of a stage figure rather than a small portrait.",
+        "topics": [
+          "size",
+          "painting",
+          "making"
+        ]
+      },
+      "context": {
+        "child": "The artist made this portrait in 2014. Kabuki is a kind of Japanese theatre, and the person in the painting is a kabuki actor.",
+        "teen": "Ichimaru’s 2014 portrait is catalogued as Nihonga. Its subject is a performer from Japan’s kabuki theatre.",
+        "topics": [
+          "history",
+          "japan",
+          "kabuki"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A portrait of a performer",
+      "child": "Ichimaru Setsuko painted Bandō Tamasaburō, a Japanese actor, in the middle of a movement. The sheet of paper is over two metres tall.",
+      "older": "Ichimaru Setsuko used ink and colour on paper to show the kabuki actor Bandō Tamasaburō in a dance pose. The painted sheet is a little over two metres tall."
+    },
+    "catalogue_title": "Dance portrait of the Kabuki actor Bandô Tamasaburô"
   },
   "RJP 4018.1": {
     "name": "Kurohige, dragon-king Nō mask",
@@ -766,39 +1271,77 @@
     ],
     "facts": {
       "look": {
-        "text": "This carved face represents a dragon king. Look from the mouth to the brows and decide where the strongest expression comes from."
+        "text": "This cypress mask represents Kurohige, a dragon king in Japanese Nō theatre. The mask identifies the actor’s role."
       },
       "context": {
-        "text": "Masks in Japanese Nō theatre can identify a character and change expression through movement. A slight tilt shifts shadows on a face whose features are carved in wood.",
-        "source": "Japan Cultural Expo · Noh and Kyogen",
+        "text": "A Nō performer can change how a fixed expression appears by tilting the mask. The movement shifts the light and shadow across the carved face.",
+        "source": "Japan Cultural Expo · Nō and Kyogen",
         "url": "https://japanculturalexpo.ntj.jac.go.jp/en/article/howto/202507_1/"
       },
       "detail": {
-        "text": "This mask is carved from hinoki, Japanese cypress. The museum weighed it at about 250 grams, roughly a quarter of a kilogram."
+        "text": "The mask is carved from hinoki, or Japanese cypress. It is about 20 centimetres high and weighs about 250 grams."
       }
     },
     "clue": "Find the cypress mask of a ruler who is also a dragon.",
-    "token": "dragon king’s face",
     "puzzles": {
-      "child": [
-        "Who does this mask help an actor become?",
-        [
-          "A dragon king",
-          "A rooster",
-          "A fisherman with a shovel"
+      "child": {
+        "question": "How could the actor make the king’s face look different while wearing the same mask?",
+        "options": [
+          "Tip their head towards the light",
+          "Wiggle the wooden eyebrows",
+          "Open the wooden mouth wider"
         ],
-        "look"
-      ],
-      "older": [
-        "How can a performer change the expression of a fixed wooden face?",
-        [
-          "Tilt it and let the light shift",
-          "Move its carved eyebrows by hand",
-          "Change the material while wearing it"
+        "hint": "The carved parts stay still. Think about what the actor can move."
+      },
+      "older": {
+        "question": "How could a performer change the expression the audience sees during a scene?",
+        "options": [
+          "Tilt the mask so the shadows move",
+          "Raise the carved eyebrows",
+          "Swap the mask’s painted mouth"
         ],
-        "context"
-      ]
-    }
+        "hint": "Try tilting your own head. Which angle would change where the light falls?"
+      }
+    },
+    "trail_clue": "Look for a carved cypress mask with a fierce expression.",
+    "guide": {
+      "origin": "It comes from Japan.",
+      "look": {
+        "child": "An actor in a Nō play could use this carved mask to play a dragon king called Kurohige.",
+        "teen": "The wooden face identifies Kurohige, a dragon-king role in Nō theatre.",
+        "topics": [
+          "dragons",
+          "mask",
+          "character"
+        ]
+      },
+      "detail": {
+        "child": "The carver used a wood called Japanese cypress. The face is about 20 centimetres tall.",
+        "teen": "Carved from hinoki cypress, the mask is 20.1 centimetres high and weighs approximately 250 grams.",
+        "topics": [
+          "wood",
+          "carving",
+          "materials",
+          "making"
+        ]
+      },
+      "context": {
+        "child": "A Nō actor can tilt a wooden mask so light falls differently on its face. The expression can seem to change.",
+        "teen": "By tilting a fixed wooden mask, a Nō performer changes the shadows and the expression seen by the audience.",
+        "topics": [
+          "theatre",
+          "acting",
+          "performance",
+          "history"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A mask carved from cypress",
+      "child": "An actor wears this mask to play Kurohige, a dragon king in Japanese Nō theatre. The face is carved from cypress wood. Its mouth stays still, but light and shadow can change how it looks.",
+      "older": "An actor wears this rigid cypress mask to play Kurohige in Japanese Nō theatre. A small shift in how the face points can move the shadows across its carved features."
+    },
+    "catalogue_title": "Kurohige, Nō mask of a dragon king"
   },
   "RJP 4015.1": {
     "name": "Waraijō, laughing old man Nō mask",
@@ -824,39 +1367,76 @@
     ],
     "facts": {
       "look": {
-        "text": "This mask represents a laughing old man. Try making his expression with your own face and notice what changes around your cheeks."
+        "text": "Waraijō is a Nō mask representing a laughing older man. The expression is carved in Japanese cypress."
       },
       "context": {
-        "text": "Nō performers can use small head movements to alter how a carved mask reads. Try looking from slightly above and below while keeping a safe distance.",
-        "source": "Japan Cultural Expo · Noh and Kyogen",
+        "text": "A performer can alter the appearance of a fixed Nō mask through small changes in angle. Light and shadow emphasise different parts of the face.",
+        "source": "Japan Cultural Expo · Nō and Kyogen",
         "url": "https://japanculturalexpo.ntj.jac.go.jp/en/article/howto/202507_1/"
       },
       "detail": {
-        "text": "The mask is made of Japanese cypress and weighs about 191 grams. Its expression is held in a light, rigid piece of carved wood."
+        "text": "This example weighs about 191 grams. It is approximately 20 centimetres high and 15.5 centimetres wide."
       }
     },
     "clue": "Find a wooden face whose laugh can be seen without being heard.",
-    "token": "silent laugh",
     "puzzles": {
-      "child": [
-        "Which character is the carver showing?",
-        [
-          "A laughing old man",
-          "A dragon king",
-          "A rider playing a flute"
+      "child": {
+        "question": "What does the man look as if he’s doing?",
+        "options": [
+          "Laughing",
+          "Yawning",
+          "Trying to whistle"
         ],
-        "look"
-      ],
-      "older": [
-        "What could you vary to test how the mask’s expression changes?",
-        [
-          "Your viewing angle",
-          "The wood the mask is made from",
-          "The century on its label"
+        "hint": "Try copying the shape of his mouth. Do your cheeks lift?"
+      },
+      "older": {
+        "question": "How could you see a different expression on the same mask without touching it?",
+        "options": [
+          "The angle you look from",
+          "The material of the mask",
+          "The expression carved into the wood"
         ],
-        "context"
-      ]
-    }
+        "hint": "Move your own viewpoint slightly up or down and watch the shadows."
+      }
+    },
+    "trail_clue": "Look for a cypress mask with deeply carved cheeks.",
+    "guide": {
+      "origin": "It comes from Japan.",
+      "look": {
+        "child": "The wide smile belongs to Waraijō, an older man in Japanese Nō theatre. His face was carved from cypress wood.",
+        "teen": "The mask’s carved smile identifies the laughing older man known as Waraijō in Nō.",
+        "topics": [
+          "mask",
+          "face",
+          "people"
+        ]
+      },
+      "detail": {
+        "child": "The mask is about 20 centimetres tall and weighs less than 200 grams.",
+        "teen": "The Edo-period cypress mask measures 20.1 by 15.5 centimetres and weighs about 191 grams.",
+        "topics": [
+          "wood",
+          "making",
+          "materials"
+        ]
+      },
+      "context": {
+        "child": "A Nō actor can tip the mask up or down. The light moves across the face, and the smile can look different.",
+        "teen": "A slight tilt can change how the audience reads a fixed mask by moving the shadows across its features.",
+        "topics": [
+          "theatre",
+          "acting",
+          "performance",
+          "japan"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A wooden mask with lifted cheeks",
+      "child": "The carver gave this wooden face raised cheeks and a wide, wrinkly mouth. Actors in Japanese Nō theatre wear masks like this to play different characters.",
+      "older": "This carved cypress mask represents an older man in Japanese Nō theatre. Its expression is fixed in wood, but the shadows across its cheeks can look different from different angles."
+    },
+    "catalogue_title": "Waraijō, Nō mask of a laughing old man"
   },
   "RAF 725": {
     "name": "Beaded elephant mask of the Kuosi society",
@@ -883,45 +1463,85 @@
     ],
     "facts": {
       "look": {
-        "text": "This elephant face is built from cloth and beads. Look for parts that could move with a wearer, then follow one repeated bead pattern."
+        "text": "Glass beads stitched onto cotton form the elephant’s wide ears and long front. The mask measures about 68 centimetres high.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=79"
       },
       "context": {
-        "text": "The museum attributes this tukum mask to Bamileke makers and identifies it with the Kuosi society. Comparable Bamileke elephant masks use beads on textile.",
-        "source": "The Met · Bamileke elephant mask",
-        "url": "https://www.metmuseum.org/art/collection/search/314264"
+        "text": "This tukum follows a mask type associated with the Kuosi society among Bamileke peoples. A Cameroonian specialist consulted by the museum questioned whether this smaller example was made to be worn.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=79"
       },
       "detail": {
-        "text": "Living elephants can fan their ears to shed body heat. On the mask, look at how the maker turns those wide ears into a shape an audience could recognize in motion.",
-        "source": "San Diego Zoo Wildlife Alliance · Elephants",
-        "url": "https://animals.sandiegozoo.org/animals/elephant"
+        "text": "The museum records the mask in Nell Walden’s collection by the late 1920s. Its history before that is incomplete.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=79"
       }
     },
     "clue": "Find the elephant made from beaded cloth instead of a solid block.",
-    "token": "beaded elephant",
     "puzzles": {
-      "child": [
-        "What makes the little dots in the elephant’s pattern?",
-        [
-          "Glass beads",
-          "Brush marks on paper",
-          "Cuts in jade"
+      "child": {
+        "question": "If one shiny dot fell off, what little piece could you sew back on?",
+        "options": [
+          "A glass bead",
+          "A paper sticker",
+          "A lump of clay"
         ],
-        "look"
-      ],
-      "older": [
-        "Which construction best explains why a long section can sway as someone moves?",
-        [
-          "Beads are carried by flexible cloth",
-          "The whole mask was cast in bronze",
-          "Each part is a single piece of stone"
+        "hint": "Look at what the tiny pieces are made of and how they are attached."
+      },
+      "older": {
+        "question": "What would change if the beads were stitched to a stiff backing instead of cloth?",
+        "options": [
+          "The trunk would be harder to bend",
+          "The beads would turn into metal",
+          "The trunk would become longer"
         ],
-        "context"
-      ]
-    }
+        "hint": "Think about what a cloth backing lets the long part of the mask do."
+      }
+    },
+    "trail_clue": "Find a patterned mask with broad sides and a long front.",
+    "guide": {
+      "origin": "It comes from Cameroon.",
+      "look": {
+        "child": "Rows of glass beads are stitched onto cotton. The wide ears and long front give the mask the shape of an elephant.",
+        "teen": "Glass beads on a cotton base form an elephant silhouette with broad ears and a long trunk.",
+        "topics": [
+          "animals",
+          "elephant",
+          "patterns",
+          "beads"
+        ]
+      },
+      "detail": {
+        "child": "The mask was in a collector’s hands by the late 1920s. The museum is still tracing how it left Cameroon.",
+        "teen": "The mask was documented in Nell Walden’s collection by the late 1920s. Its earlier ownership is uncertain.",
+        "topics": [
+          "animals",
+          "biology",
+          "elephant"
+        ]
+      },
+      "context": {
+        "child": "This is a tukum, a kind of elephant mask linked to the Kuosi society in Cameroon. One specialist thinks this example may have been made to sell.",
+        "teen": "The museum identifies the Kuosi type but records a specialist’s view that this smaller mask may have been made for sale rather than performance.",
+        "topics": [
+          "masks",
+          "performance",
+          "materials",
+          "making"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A patterned mask made with beads",
+      "child": "Wide ears and a long trunk give this mask the shape of an elephant. The shiny pattern is made from rows of tiny pieces of glass, each sewn onto cloth.",
+      "older": "Glass beads form the elephant’s ears and trunk. They are stitched to cotton. The beadwork can move with the fabric when the trunk bends."
+    },
+    "catalogue_title": "Elephant mask of the Kuosi society, tukum"
   },
   "RAF 781": {
     "name": "Palm wine vessel with four frogs",
-    "place": "Bamessing, Cameroon Grassfields",
+    "place": "Bamessing-Nsei, Cameroon Grassfields",
     "date": "19th or early 20th century CE",
     "material": "Terracotta",
     "kind": "vessel",
@@ -943,42 +1563,85 @@
     ],
     "facts": {
       "look": {
-        "text": "Four frogs share this clay vessel. Try finding one and tracing the vessel’s shape with your eyes until you reach a second."
+        "text": "Four frogs decorate this terracotta vessel. It was made in Bamessing-Nsei, in the Cameroon Grassfields.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=142"
       },
       "context": {
-        "text": "The museum identifies this as a terracotta vessel for palm wine and lists Bamessing in the Cameroon Grassfields as its place of manufacture."
+        "text": "This vessel was made to hold palm wine, a drink made from the sap of palm trees."
       },
       "detail": {
-        "text": "The museum’s ownership history has gaps between named owners. A catalogue can tell you what an object held and still leave parts of its journey unanswered."
+        "text": "The vessel entered Museum Rietberg in 1993 as a gift from Helmut and Marianne Zimmer. Its earlier ownership record has gaps.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=142"
       }
     },
     "clue": "Find the palm wine vessel that has company from four frogs.",
-    "token": "four frogs on a bowl",
     "puzzles": {
-      "child": [
-        "How many frogs should the illustrated clue show?",
-        [
-          "Four",
-          "Two",
-          "Six"
+      "child": {
+        "question": "Which animals did the potter add?",
+        "options": [
+          "Frogs",
+          "Mice",
+          "Small birds"
         ],
-        "look"
-      ],
-      "older": [
-        "Which line could go on a label without filling gaps in the evidence?",
-        [
-          "A palm wine vessel from Bamessing with gaps in its ownership history",
-          "A vessel that has belonged to every owner on an unbroken list",
-          "A vessel first made in Zurich"
+        "hint": "Look for the squat bodies and tucked legs of animals that can jump into water."
+      },
+      "older": {
+        "question": "Which statement could you put on a timeline without filling in any gaps?",
+        "options": [
+          "The museum received the vessel in 1993",
+          "We know who first owned the vessel",
+          "We know every household that used it"
         ],
-        "detail"
-      ]
-    }
+        "hint": "The record gives a firm date for the gift to the museum. The earlier list has gaps."
+      }
+    },
+    "trail_clue": "Find an earthenware vessel with small animals around its rim.",
+    "guide": {
+      "origin": "It was made in Bamessing-Nsei, in the Cameroon Grassfields.",
+      "look": {
+        "child": "Four frogs sit on this clay vessel made in Bamessing-Nsei, in Cameroon.",
+        "teen": "Four frogs decorate the terracotta vessel, made in Bamessing-Nsei.",
+        "topics": [
+          "animals",
+          "frogs",
+          "patterns",
+          "clay"
+        ]
+      },
+      "detail": {
+        "child": "The Zimmers gave the vessel to the museum in 1993. We still don’t know who owned it at some earlier points.",
+        "teen": "The museum documents the 1993 gift from Helmut and Marianne Zimmer, but earlier changes of ownership are missing.",
+        "topics": [
+          "history",
+          "ownership",
+          "travel",
+          "mystery"
+        ]
+      },
+      "context": {
+        "child": "The vessel was made to hold palm wine, a drink made from liquid collected from palm trees.",
+        "teen": "The vessel was made for palm wine, produced from the sap of palm trees.",
+        "topics": [
+          "food",
+          "clay",
+          "materials",
+          "cameroon"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A clay vessel with four little animals",
+      "child": "This clay pot from Cameroon held palm wine. Four small animals sit around it with their long back legs folded against their bodies.",
+      "older": "This terracotta vessel held palm wine. It was made in Bamessing-Nsei and entered the museum as a gift in 1993. Some earlier links in the chain of owners are missing."
+    },
+    "catalogue_title": "Palm wine vessel with four frogs"
   },
   "2015.79": {
-    "name": "Double bell with clapper",
-    "place": "Cameroon · exact region uncertain",
-    "date": "20th century CE",
+    "name": "Double bell with a handheld beater",
+    "place": "Babungo, Cameroon Grassfields",
+    "date": "Before 2008",
     "material": "Metal, wood and plant fibres",
     "kind": "musical instrument",
     "culture": "Bamum",
@@ -987,7 +1650,8 @@
     "url": "https://rietberg.ch/sammlungen/2015-79",
     "aliases": [
       "Doppelglocke mit Schlägel",
-      "Double bell with clapper"
+      "Double bell with clapper",
+      "Double gong with beater"
     ],
     "tags": [
       "music",
@@ -999,37 +1663,81 @@
     ],
     "facts": {
       "look": {
-        "text": "Two bells sit together. Imagine how you could tell their sounds apart if you heard them with your eyes closed."
+        "text": "Two metal bells are joined in one instrument. A separate beater is used to strike the metal from outside.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=193"
       },
       "context": {
-        "text": "The museum attributes the bell to Bamum makers. Its credit line records a gift from Sultan Ibrahim Mbombo Njoya."
+        "text": "The provenance study records this instrument in Babungo, in northwestern Cameroon. Pa Mareku has been suggested as a possible maker.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=193"
       },
       "detail": {
-        "text": "The title names a clapper, the piece that strikes a bell to make it ring. The catalogue also lists wood and plant fibres, so there is more here than the ringing metal."
+        "text": "The museum may have received the bell from Sultan Ibrahim Mbombo Njoya in 2008, but its acquisition history remains unconfirmed.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=193"
       }
     },
-    "clue": "Find the instrument with two bells sharing one object.",
-    "token": "double bell",
+    "clue": "Find an instrument made from two joined metal bells.",
     "puzzles": {
-      "child": [
-        "What does a clapper do?",
-        [
-          "Strikes the bell to make it ring",
-          "Paints the bell",
-          "Holds liquid inside the bell"
+      "child": {
+        "question": "How does a player make the bell sound?",
+        "options": [
+          "Strike the outside with the beater",
+          "Blow through the beater",
+          "Rub the bell with a brush"
         ],
-        "detail"
-      ],
-      "older": [
-        "What does the gift credit tell you about the object?",
-        [
-          "Who gave it to the museum",
-          "Who made it",
-          "The pitch of both bells"
+        "hint": "The player holds the beater and moves it against the metal surface."
+      },
+      "older": {
+        "question": "What would give researchers firmer evidence about how the bell reached the museum?",
+        "options": [
+          "A dated record of how the museum received it",
+          "A recording of the bell ringing",
+          "A new picture of the beater"
         ],
-        "context"
-      ]
-    }
+        "hint": "Look for evidence of the bell changing hands."
+      }
+    },
+    "trail_clue": "Look for a metal instrument with two hollow parts joined together.",
+    "guide": {
+      "origin": "Museum research places it in Babungo, in northwestern Cameroon.",
+      "look": {
+        "child": "Two metal bells are joined together. The player strikes the outside with a separate beater.",
+        "teen": "The linked metal bells are struck with a separate beater rather than an internal mechanism.",
+        "topics": [
+          "music",
+          "sound",
+          "instruments"
+        ]
+      },
+      "detail": {
+        "child": "The bell may have been a gift from Sultan Ibrahim Mbombo Njoya. The museum hasn’t confirmed how it entered the collection.",
+        "teen": "A gift from Sultan Ibrahim Mbombo Njoya in 2008 is possible, but the museum has not confirmed the acquisition.",
+        "topics": [
+          "music",
+          "sound",
+          "metal",
+          "making"
+        ]
+      },
+      "context": {
+        "child": "This bell comes from Babungo in Cameroon. A metalworker named Pa Mareku might have made it.",
+        "teen": "The museum’s provenance study identifies Babungo and gives the smith Pa Mareku as a possible maker.",
+        "topics": [
+          "history",
+          "cameroon",
+          "gifts",
+          "court"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "An instrument with two metal bells",
+      "child": "Two hollow metal bells are joined together. A musician holds the little beater separately. The hollow bells can ring when the metal is struck.",
+      "older": "The record identifies Babungo as the place this bell came from. It may have been a gift from Sultan Ibrahim Mbombo Njoya, but the museum has yet to confirm the account."
+    },
+    "catalogue_title": "Double bell with clapper"
   },
   "2021.392": {
     "name": "Mask with a monkey face",
@@ -1055,37 +1763,78 @@
     ],
     "facts": {
       "look": {
-        "text": "Look at the shape of the monkey’s mouth. Which part of the face most helps you recognize the animal?"
+        "text": "A monkey’s face is carved in wood and coloured with pigment. Museum Rietberg records the mask as 34 centimetres high.",
+        "source": "Museum Rietberg · Annual report, monkey-face mask",
+        "url": "https://rietberg.ch/files/Downloads/Jahresbericht/JB21_MRZ.pdf#page=66"
       },
       "context": {
-        "text": "Museum Rietberg records Oku as the mask’s place of manufacture and lists Nso and Tikar among its catalogue attributions."
+        "text": "The mask was acquired in Oku in the Cameroon Grassfields. Museum Rietberg describes it as an example of Nso-style carving.",
+        "source": "Museum Rietberg · Annual report, monkey-face mask",
+        "url": "https://rietberg.ch/files/Downloads/Jahresbericht/JB21_MRZ.pdf#page=66"
       },
       "detail": {
-        "text": "The museum gives a separate measurement for a broken tooth. Even a detached piece can tell you something about a surviving object."
+        "text": "A broken tooth is catalogued separately. The museum records its dimensions together with those of the mask."
       }
     },
     "clue": "Find the painted wooden monkey face with a tooth catalogued separately.",
-    "token": "monkey’s tooth",
     "puzzles": {
-      "child": [
-        "Which little part has its own measurement in the catalogue?",
-        [
+      "child": {
+        "question": "Which piece did they measure?",
+        "options": [
           "A tooth",
-          "A glass bead",
-          "A metal bell"
+          "An ear",
+          "A glass bead"
         ],
-        "detail"
-      ],
-      "older": [
-        "What do the tooth’s separate measurements add to the record?",
-        [
-          "Evidence about a detached part of the object",
-          "Proof of who carved the mask",
-          "The exact date the tooth broke"
+        "hint": "Look at what shows when an animal opens its mouth."
+      },
+      "older": {
+        "question": "If the broken piece were stored separately, what could you check without taking it out?",
+        "options": [
+          "How big the broken tooth is",
+          "The exact date the tooth broke off",
+          "The carver’s name"
         ],
-        "detail"
-      ]
-    }
+        "hint": "The catalogue has a separate set of measurements for the fragment."
+      }
+    },
+    "trail_clue": "Find a painted wooden face. Take a closer look at the mouth.",
+    "guide": {
+      "origin": "It comes from Oku, in the Cameroon Grassfields.",
+      "look": {
+        "child": "The maker carved a monkey’s face in wood and added colour. The mask is 34 centimetres tall.",
+        "teen": "The 34-centimetre mask is carved wood with pigment.",
+        "topics": [
+          "animals",
+          "monkeys",
+          "mask",
+          "carving"
+        ]
+      },
+      "detail": {
+        "child": "One tooth broke away. The museum measured the tooth separately and records it with the mask.",
+        "teen": "The detached tooth has its own measurements in the object record.",
+        "topics": [
+          "making",
+          "history",
+          "teeth",
+          "mystery"
+        ]
+      },
+      "context": {
+        "child": "The mask comes from Oku in Cameroon. The museum describes its carving as Nso style.",
+        "teen": "Museum Rietberg records Oku in the mask’s history and describes its carving as Nso style.",
+        "topics": [
+          "history",
+          "cameroon"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A painted wooden monkey face",
+      "child": "The carver gave this wooden monkey an open mouth. The museum measured the whole mask and then measured a little piece that had broken off from inside the mouth.",
+      "older": "The wood mask is 34 centimetres high. The catalogue also gives separate measurements for a broken tooth. Recording it separately keeps track of the fragment as well as the complete mask’s size."
+    },
+    "catalogue_title": "Mask with monkey face"
   },
   "RAF 780": {
     "name": "Round seat with dignitaries",
@@ -1110,36 +1859,80 @@
     ],
     "facts": {
       "look": {
-        "text": "Figures of dignitaries appear on a round seat. Follow the edge with your eyes and see where the figures fit into the furniture."
+        "text": "Carved figures of dignitaries appear beneath the round seat. The wooden object is 36.5 centimetres high.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=140"
       },
       "context": {
-        "text": "The museum attributes the seat to Bamum makers. Here the design brings figures associated with status into a piece of furniture."
+        "text": "The figures suggest an association with rank. Current research gives Kedjom Ketinguh or Bamum as possible places of manufacture.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=140"
       },
       "detail": {
-        "text": "The seat is only 36.5 centimetres high. Scale and status are two different clues: a small seat can still carry an elaborate message."
+        "text": "The seat measures 35 centimetres in diameter. Its maker is unknown, and it entered the museum’s collection in 1986.",
+        "source": "Museum Rietberg · Cameroon provenance research",
+        "url": "https://libra.unine.ch/server/api/core/bitstreams/2786e1fc-f7d7-4901-a101-f6fdaf8c75a4/content#page=140"
       }
     },
     "clue": "Find the seat that brings a group of important people into its design.",
-    "token": "seat with dignitaries",
     "puzzles": {
-      "child": [
-        "What piece of furniture are the figures part of?",
-        [
-          "A round seat",
-          "A cupboard",
-          "A bed"
+      "child": {
+        "question": "What kind of furniture did the carver make?",
+        "options": [
+          "A seat",
+          "A bed",
+          "A shelf"
         ],
-        "look"
-      ],
-      "older": [
-        "Which feature most directly suggests social rank?",
-        [
-          "The choice to depict dignitaries",
-          "Its height alone",
-          "The fact that it is made of wood"
+        "hint": "Look at the height of the flat top. Imagine resting there with both feet on the ground."
+      },
+      "older": {
+        "question": "If you looked only at the round top, what clue to the seat’s importance would you miss?",
+        "options": [
+          "The high-ranking people carved underneath",
+          "The size of the round top",
+          "The colour of the top"
         ],
-        "context"
-      ]
-    }
+        "hint": "Look beneath the seat for figures that tell you something about rank."
+      }
+    },
+    "trail_clue": "Look for carved figures arranged around a round piece of wood.",
+    "guide": {
+      "origin": "It comes from Cameroon. Researchers have identified two possible places of manufacture.",
+      "look": {
+        "child": "Carved people of high rank stand beneath this round wooden seat. It is 36.5 centimetres high.",
+        "teen": "Dignitaries are carved around the base of the round wooden seat.",
+        "topics": [
+          "people",
+          "wood",
+          "sculpture",
+          "making"
+        ]
+      },
+      "detail": {
+        "child": "The round top is 35 centimetres across. The maker’s name has not been recorded, and the museum acquired the seat in 1986.",
+        "teen": "The maker is unrecorded. The 35-centimetre seat entered the museum’s collection in 1986.",
+        "topics": [
+          "size",
+          "carving",
+          "making"
+        ]
+      },
+      "context": {
+        "child": "The people carved on the seat are figures of high rank. Researchers have found two possible places in Cameroon where it may have been made.",
+        "teen": "The carved dignitaries suggest status. Research leaves open whether the seat was made in Kedjom Ketinguh or in the Bamum kingdom.",
+        "topics": [
+          "history",
+          "court",
+          "cameroon",
+          "rank"
+        ]
+      }
+    },
+    "adventure_preview": {
+      "name": "A carving with a flat round top",
+      "child": "Small wooden figures support a round, flat top. The whole carving is 36.5 centimetres high, about the height of a small chair.",
+      "older": "The round wooden seat is 36.5 centimetres high. The catalogue describes the figures underneath it as dignitaries, meaning people of high rank."
+    },
+    "catalogue_title": "Round seat with dignitaries"
   }
 }

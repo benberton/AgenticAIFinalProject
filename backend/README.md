@@ -11,8 +11,9 @@ backend/
     story.py             the four steps: opening, clue, arrival, ending
     guide.py             the guide: stored texts at an object, the model for the visitor's own questions
     collection.py        the guide's objects, read from the museum database
-    adventure.py         fictional missions, clue choices and endings
-    highlights.py        the adventure's twenty objects, with clues and puzzles
+    adventure.py         planned routes, object puzzles and endings
+    adventure_story.py   the reusable Adventure writing prompt and response checks
+    adventure_cards.py   prepares factual cards and questions for the selected stops
     lookup.py            find an object by name, or by a photo the visitor takes
     agent.py             the agent loop
     prompts.py           every prompt the agent receives
@@ -26,7 +27,7 @@ backend/
     ingest.py            loads the museum data into the database
     search.py            command-line search
     init.sql             database table
-    data/highlights.json  the adventure's twenty objects: hand-written facts, clues and puzzles
+    data/highlights.json  hand-written guide text for 20 objects (copied into the database by build_facts.py)
     data/                the downloaded Museum Rietberg datasets
   tools/
     transcript.py        plays one story and writes agent_transcript.md (every prompt and reply)
@@ -45,7 +46,7 @@ docker compose up -d
 ```
 
 The first time only, load the database from the dump in `db/museum.dump`. It holds all 189 objects
-with their embeddings and guide text, so you don't need to rebuild anything or have a model key:
+with their embeddings, guide text and story profiles, so you don't need to rebuild anything or have a model key:
 
 ```bash
 docker compose exec -T db pg_restore -U storyagent -d museum --clean --if-exists --no-owner < db/museum.dump
@@ -56,7 +57,7 @@ The second line downloads the embedding model (about 1 GB) that search uses for 
 Restart the server afterwards with `docker compose restart server`.
 
 To rebuild the data from the museum's sources instead, run `docker compose run --rm ingest`, then
-`tools/build_facts.py` (see below). After changing the data, update the dump for everyone else:
+`tools/build_facts.py` and `tools/build_profiles.py` (see below). After changing the data, update the dump for everyone else:
 
 ```bash
 docker compose exec -T db pg_dump -U storyagent -d museum -Fc --no-owner --no-privileges > db/museum.dump
@@ -70,9 +71,9 @@ The story server serves the app at http://localhost:8000, in the browser on a ph
 The visitor picks **Personal Guide** or **Adventure**, a reading level, and optionally an interest.
 
 - **Personal Guide** covers all 189 objects on display and reads them only from the museum database: catalogue data plus guide text (see "Guide text for the objects" below). At an object, its stored texts answer instantly; the visitor's own questions go to the model. Visitors can find any object by name or inventory number, search by photo, or ask free-form questions.
-- **Adventure** uses a fictional mission with a different framing for each reading level and a route shaped by the visitor’s interests. At each object the visitor tests a clue and sees the evidence behind it, then chooses the next lead. The visitor selects a clue to feature in the ending. It uses the twenty featured objects only, since it needs their clues and puzzles.
+- **Adventure** requires an interest and treats every object on the floor alike: the only criteria are relevance to the interest and to the story. It ranks the whole floor for that interest; recent visits break ties between comparable objects. A planning step then picks the stops among the strongest matches and plans the plot: a companion, a goal from the same world as the objects, and for each stop the obstacle, the exact passage of the object's record the player checks, and what the pair do with it ([adventure.py](agent/adventure.py)). Each riddle is written from that passage and that action, and the card shows the passage, so the answer can be found on screen ([adventure_cards.py](agent/adventure_cards.py)). One [story prompt](agent/adventure_story.py) turns the plan into the opening, scenes and ending at the reading level. A playtest call reads the draft and lists breaks in continuity; the writer can revise linked scenes together, up to two rewrites per visit. If the model cannot produce a usable story, Adventure offers a retry.
 
-The guide needs the museum data and guide text in the database (restore `db/museum.dump`, see above). Texts written by a model are simulated guide content: the app cites them as Museum Rietberg, and `guide_status` marks them synthetic in the database. The floor and object placements are a simulated route. The guide's stored texts and the adventure work without a model key.
+The guide needs the museum data and guide text in the database (restore `db/museum.dump`, see above). Texts written by a model are simulated guide content: the app cites them as Museum Rietberg, and `guide_status` marks them synthetic in the database. The floor and object placements are a simulated route. The guide’s stored texts work without a model key. Adventure requires a connected model.
 
 The app uses plain HTML, CSS and JavaScript modules in `web/`, with no build step.
 
@@ -161,6 +162,19 @@ and embedded, so the search finds objects by it.
 ```bash
 docker compose exec server python ../tools/build_facts.py --curated   # copy the curated 20 in
 docker compose exec server python ../tools/build_facts.py             # write the missing ones
+```
+
+**Story profiles** help find objects by a visitor's own interest. The catalogue and guide text
+say what an object is and where it comes from, but little about what is on it or what people
+did with it. `tools/build_profiles.py` gives the model each object's photo and text and stores
+what it shows, what it was used for, the everyday themes it touches (food and drink, sport,
+animals…) and a few visible features in `objects.profile`, embedded on its own in
+`profile_embedding`. Adventure ranks objects by an interest against these profiles, and the
+planner sees them when it chooses stops. They are written by a model and used for search and
+planning only, never shown to visitors as museum facts.
+
+```bash
+docker compose exec server python ../tools/build_profiles.py           # all objects still missing one
 ```
 
 ## Searching the database

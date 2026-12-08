@@ -24,7 +24,10 @@ CREATE TABLE IF NOT EXISTS objects (
     aliases      text[],
     visual_hint  text,
     guide_status text,                     -- curated | synthetic
-    priority     int                       -- the museum's must-see objects, 1 first
+    priority     int,                      -- the museum's must-see objects, 1 first
+    -- What it shows, its uses and themes, for search by interest (tools/build_profiles.py)
+    profile           jsonb,
+    profile_embedding vector(1024)
 );
 
 CREATE INDEX IF NOT EXISTS objects_embedding_idx

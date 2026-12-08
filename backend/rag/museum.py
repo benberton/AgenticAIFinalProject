@@ -15,25 +15,25 @@ OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 MODEL = os.environ.get("EMBED_MODEL", "bge-m3")
 
 
-def embed(text):
+def embed(text, timeout=120):
     req = urllib.request.Request(
         f"{OLLAMA}/api/embed", data=json.dumps({"model": MODEL, "input": [text]}).encode(),
         headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.load(resp)["embeddings"][0]
 
 
 COLUMNS = "id, inventory, title, culture, date_label, material, license, content, metadata, image_url"
 
 
-def query_rows(query=None, k=5, only=None):
+def query_rows(query=None, k=5, only=None, *, timeout=120):
     """The k objects closest in meaning to `query` (random ones without a query).
     `only`: limit to these inventory numbers (e.g. the objects on display)."""
     where = "WHERE inventory = ANY(%s)" if only else ""
     extra = (list(only),) if only else ()
     with psycopg.connect(DB_URL) as conn:
         if query:
-            v = str(embed(query))
+            v = str(embed(query, timeout=timeout))
             return conn.execute(
                 f"SELECT {COLUMNS}, 1 - (embedding <=> %s::vector) FROM objects {where} "
                 "ORDER BY embedding <=> %s::vector LIMIT %s", (v, *extra, v, k)).fetchall()

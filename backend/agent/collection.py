@@ -51,12 +51,12 @@ def objects():
 def load():
     with psycopg.connect(museum.DB_URL) as conn:
         rows = conn.execute(
-            f"SELECT {museum.COLUMNS}, NULL, facts, tags, aliases, visual_hint, guide_status, priority "
+            f"SELECT {museum.COLUMNS}, NULL, facts, tags, aliases, visual_hint, guide_status, priority, profile "
             "FROM objects WHERE inventory = ANY(%s)", (exhibition.objects(),)).fetchall()
     return {o["id"]: o for o in (record(r[:11], *r[11:]) for r in rows)}
 
 
-def record(row, facts, tags, aliases, hint, status, priority):
+def record(row, facts, tags, aliases, hint, status, priority, profile=None):
     o = museum.english(row)
     inv = o["id"]
     url = museum.page_url(inv)
@@ -76,6 +76,8 @@ def record(row, facts, tags, aliases, hint, status, priority):
         "facts": [d["text"] for d in details], "fact_details": details,
         "aliases": list(dict.fromkeys(o["aliases"] + list(aliases or []))),
         "tags": list(tags or []), "hint": hint or "", "status": status, "priority": priority,
+        # What it shows, its uses and everyday themes (tools/build_profiles.py): for search only.
+        "profile": profile or {},
     }
 
 
@@ -145,23 +147,42 @@ def score(o, topic):
     """How well an object fits a topic, by the words they share: names count most, then tags."""
     terms = words(topic)
     names = words(" ".join([o["name"], *o["aliases"]]))
-    tags = words(" ".join([*o["tags"], o.get("kind", ""), *o.get("shows", [])]))
+    profile = o.get("profile") or {}
+    tags = words(" ".join([*o["tags"], o.get("kind", ""), *o.get("shows", []),
+                           *profile.get("shows", []), *profile.get("uses", []), *profile.get("themes", [])]))
     context = words(" ".join([o.get("place", ""), o.get("culture", ""), o.get("date", ""), o["hint"], *o["facts"]]))
     return 6 * len(terms & names) + 4 * len(terms & tags) + len(terms & (context - names - tags))
 
 
 @functools.lru_cache(maxsize=512)
-def closeness(topic):
+def closeness(topic, *, timeout=120):
     """inventory -> how close an object is in meaning to a topic (cosine similarity, about 0.3-0.6),
     from the embeddings in the database. Objects far from it are left out."""
     if not topic.strip():
         return {}
     try:
-        rows = museum.query_rows(topic, k=len(objects()), only=list(objects()))
+        rows = museum.query_rows(topic, k=len(objects()), only=list(objects()), timeout=timeout)
     except Exception as e:
         print(f"meaning search failed: {e!r}", flush=True)
         return {}
     return {r[1]: r[10] for r in rows}
+
+
+def profile_closeness(topic, *, timeout=120):
+    """inventory -> how close an object's story profile (what it shows, its uses and themes) is
+    in meaning to a topic. Sharper than closeness() for everyday interests; {} without profiles."""
+    if not topic.strip():
+        return {}
+    try:
+        vector = str(museum.embed(topic, timeout=timeout))
+        with psycopg.connect(museum.DB_URL) as conn:
+            rows = conn.execute("SELECT inventory, 1 - (profile_embedding <=> %s::vector) FROM objects "
+                                "WHERE profile_embedding IS NOT NULL AND inventory = ANY(%s)",
+                                (vector, list(objects()))).fetchall()
+    except Exception as e:
+        print(f"profile search failed: {e!r}", flush=True)
+        return {}
+    return dict(rows)
 
 
 def fit(o, topic):

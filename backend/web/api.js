@@ -3,31 +3,37 @@
 
 const TIMEOUT_MS = 120_000;     // the agent can take a while
 
-async function post(path, body) {
+async function post(path, body, timeout = TIMEOUT_MS) {
   const response = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeout),
   });
-  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`${path} answered ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 
 /** The case and the first clue. */
-export const start = ({ interest, age, count, mode }) => post("/story/start", { interest, age, count, mode });
+export const start = settings => post("/story/start", settings, 205_000);
 
 /** At an object: the scene and the question to investigate. */
 export const arrive = (session, object, isLast) => post("/story/arrive", { session, object, is_last: isLast });
 
-/** Lock in a choice (or ask to see the clue) and reveal the evidence and next leads. */
+/** Check a guess or reveal the answer after a hint. */
 export const answer = (session, object, choice) => post("/story/answer", { session, object, choice });
+
+export const hint = (session, object) => post("/story/hint", { session, object });
 
 /** The clue for the lead the visitor picked. */
 export const clue = (session, object) => post("/story/clue", { session, object });
 
-/** The solution, a question to keep thinking about, and what to see next. */
-export const end = (session, feature) => post("/story/end", { session, feature });
+/** Read the ending after the last stop. */
+export const end = session => post("/story/end", { session });
 
 /** The guide: a session, the greeting and first suggestions. */
 export const guideStart = ({ interest }) => post("/guide/start", { interest });

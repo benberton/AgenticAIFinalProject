@@ -35,7 +35,7 @@ RPM = int(os.environ.get("LLM_REQUESTS_PER_MINUTE", "28"))
 _recent, _rate_lock = deque(), threading.Lock()
 
 
-def wait_for_slot():
+def wait_for_slot(*, wait=True):
     while True:
         with _rate_lock:
             now = time.time()
@@ -44,32 +44,36 @@ def wait_for_slot():
             if len(_recent) < RPM:
                 _recent.append(now)
                 return
+            if not wait:
+                raise TimeoutError("The model request queue is full")
             wait = 60 - (now - _recent[0]) + 0.05
         time.sleep(wait)
 
 
-def chat(messages, tools=None, json_mode=False):
+def chat(messages, tools=None, json_mode=False, *, timeout=90, retry_rate_limit=True, json_schema=None):
     """One request to the model. Returns its message: text in `content`, or
     `tool_calls` when it wants to use a tool."""
     body = {"model": LLM_MODEL, "messages": messages, **EXTRA_BODY}
     if tools:
         body["tools"] = tools
-    if json_mode:
+    if json_schema:
+        body["response_format"] = {"type": "json_schema", "json_schema": json_schema}
+    elif json_mode:
         body["response_format"] = {"type": "json_object"}
     data = json.dumps(body).encode()
     for attempt in range(2):
-        wait_for_slot()
+        wait_for_slot(wait=retry_rate_limit)
         req = urllib.request.Request(
             f"{LLM_URL}/chat/completions", data=data,
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {LLM_KEY}"})
         try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 message = json.load(resp)["choices"][0]["message"]
             if message.get("content"):        # a reasoning model may still write <think>...</think>
                 message["content"] = THINKING.sub("", message["content"]).strip()
             return message
         except urllib.error.HTTPError as e:
-            if e.code != 429 or attempt:
+            if e.code != 429 or attempt or not retry_rate_limit:
                 raise
             # Rate limited anyway (e.g. the key is shared): wait a little, try once more.
             time.sleep(min(int(e.headers.get("retry-after") or 10), 15))

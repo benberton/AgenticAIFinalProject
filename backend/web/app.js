@@ -1,5 +1,5 @@
 // The StoryAgent web app: the state, what each button does, and rendering. The steps:
-//   welcome -> setup -> story (briefing, find, at the object) -> end
+//   welcome -> setup -> adventure (opening, stops, scenes) -> ending
 //
 //   app.js        state and actions (this file)
 //   views.js      the screens, as markup
@@ -20,14 +20,15 @@ const FAILED = "The story server didn't answer. Check that it's running, then tr
 function freshState(prefs = { mode: "guide", length: "short", age: "adult", interest: "" }) {
   return {
     screen: "welcome",          // welcome | setup | story | end | guide
-    step: null,                 // {kind: loading | failed | briefing | find | at, ...}
+    step: null,                 // {kind: loading | failed | briefing | at | chapter, ...}
     prefs,
     session: null,
-    theCase: null,
+    adventure: null,
     plan: null,
-    firstClue: null,
-    clue: null,                 // the clue being followed
-    notes: [],                  // [{object, evidence}] for each object found
+    room: null,
+    notes: [],                  // [{object, facts}] for each completed stop
+    log: [],                    // markup of the adventure's earlier steps, kept above like a chat
+    atId: null,                 // the adventure stop whose object questions are about
     visited: new Set(),         // rooms the visitor found an object in
     guessed: null,              // the option the visitor picked at this object
     unlocked: false,            // evidence shown (after a guess, or skipped)
@@ -80,7 +81,7 @@ async function toGuide(request, you, waiting = "Thinking") {
   if (reply.objects) {                          // photo matches: the visitor picks one
     g.messages.push({ kind: "pick", read: reply.read, objects: reply.objects, ask: reply.ask });
   } else {
-    if (reply.session) {
+    if (reply.session && state.screen === "guide") {
       g.session = reply.session;
       g.plan = reply.exhibition;
       g.photoAvailable = reply.photo_available;
@@ -103,15 +104,31 @@ function startGuide() {
 }
 
 function ask(text) {
-  if (!text || !state.guide.session || state.guide.busy) return;
+  if (!text || state.guide.busy) return;
+  if (state.screen === "story") {       // in an adventure: about the object at this stop
+    const at = state.atId;
+    return toGuide(async () => api.guideMessage(await guideSession(), { text, at }), text);
+  }
+  if (!state.guide.session) return;
   toGuide(() => api.guideMessage(state.guide.session, { text }), text);
+}
+
+/** The adventure borrows a guide session for questions and photos, opened at the first one. */
+async function guideSession() {
+  const g = state.guide;
+  if (!g.session) {
+    const r = await api.guideStart({ interest: state.prefs.interest.trim() });
+    g.session = r.session;
+    g.plan = r.exhibition;
+  }
+  return g.session;
 }
 
 function atObject(id) {
   if (sheet.open) sheet.close();
-  if (!state.guide.session || state.guide.busy) return;
+  if ((!state.guide.session && state.screen !== "story") || state.guide.busy) return;
   const name = state.guide.nexts[id]?.name;
-  toGuide(() => api.guideMessage(state.guide.session, { at: id }), name ? `I'm at: ${name}` : "I'm looking at this one");
+  toGuide(async () => api.guideMessage(await guideSession(), { at: id }), name ? `I'm at: ${name}` : "I'm looking at this one");
 }
 
 /** A photo from the camera, made smaller in the browser before it is sent. */
@@ -206,58 +223,99 @@ async function call(message, again, request, apply) {
   } catch (error) {
     if (state !== mine || state.run !== run) return;
     console.error(error);
-    state.step = { kind: "failed", message: FAILED };
+    state.step = { kind: "failed", message: error.status === 503 ? "Your story couldn’t be created this time." : FAILED };
   }
   render();
 }
 
 // ---------------------------------------------------------------- actions
 
+function updateInterest(input) {
+  state.prefs.interest = input.value;
+  input.form.querySelector('[type="submit"]').disabled = state.prefs.mode === "adventure" && !input.value.trim();
+}
+
+const recentKey = "adventure.recentObjects";
+function recentObjects() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(recentKey));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberStop(id) {
+  const recent = recentObjects().filter(previous => previous !== id);
+  try {
+    localStorage.setItem(recentKey, JSON.stringify([...recent, id].slice(-24)));
+  } catch {
+    // A visit still works when the browser disables local storage.
+  }
+}
+
 function beginStory() {
+  if (!state.prefs.interest.trim()) return;
   state = freshState(state.prefs);
   const { interest, age, mode } = state.prefs;
   call("Preparing your mission", beginStory,
-    () => api.start({ interest: interest.trim(), age: age || "", count: objectCount(state), mode }),
+    () => api.start({ interest: interest.trim(), age: age || "", count: objectCount(state), mode, recent: recentObjects() }),
     r => {
       state.session = r.session;
-      state.theCase = { title: r.title, question: r.question, briefing: r.briefing };
+      rememberStop(r.clue.id);
+      state.adventure = { title: r.title, briefing: r.briefing, first: r.clue };
       state.plan = r.exhibition;
-      state.firstClue = r.clue;
+      state.guide.photoAvailable = r.photo_available;
+      state.room = r.clue.from_room;
       state.step = { kind: "briefing" };
     });
 }
 
-function showClue(clue) {
-  state.clue = clue;
-  state.step = { kind: "find", clue };
+/** Keeps the step that is ending (and any questions asked during it) above the next one. */
+function archive() {
+  if (!["briefing", "at", "chapter"].includes(state.step?.kind) || state.guide.busy) return;
+  state.log.push(views.pastStep(state, state.guide.messages));
+  state.guide.messages = [];
+  state.guide.lastAnswer = -1;
 }
 
-function foundIt() {
-  const clue = state.clue;
+function adventureWay(id) {
+  const stop = state.step.kind === "briefing" ? state.adventure.first : state.step.next;
+  if (stop?.id === id) openSheet("Next stop", views.waySheet(state.plan, state.visited, stop, "adventure-at"));
+}
+
+function adventureAt(id) {
+  if (sheet.open) sheet.close();
+  const session = state.session;
   const isLast = state.notes.length + 1 >= objectCount(state);
-  call("Opening the clue", foundIt,
-    () => api.arrive(state.session, clue.object.id, isLast),
-    visit => {
-      if (clue.room) state.visited.add(clue.room);
-      state.guessed = null;
-      state.unlocked = false;
-      state.step = { kind: "at", object: clue.object, visit };
-    });
+  archive();
+  call("Opening the next scene", () => adventureAt(id), async () => {
+    const { clue } = await api.clue(session, id);
+    const visit = await api.arrive(session, id, isLast);
+    return { clue, visit };
+  }, ({ clue, visit }) => {
+    state.room = clue.room;
+    state.visited.add(clue.room);
+    state.guessed = null;
+    state.unlocked = false;
+    state.step = { kind: "at", object: { ...clue.object, room: clue.room, room_name: clue.room_name }, visit };
+    state.atId = id;
+  });
 }
 
-function follow(objectID) {
-  call("Following the lead", () => follow(objectID),
-    () => api.clue(state.session, objectID),
-    r => showClue(r.clue));
+function continueStory() {
+  const next = state.step.visit.chapter.next;
+  if (next) rememberStop(next.id);
+  archive();
+  state.step = { kind: "chapter", ...state.step.visit.chapter };
+  render();
 }
 
-function solve(feature) {
-  call("Putting your clues together", () => solve(feature),
-    () => api.end(state.session, feature),
-    ending => {
-      state.ending = ending;
-      state.screen = "end";
-    });
+function readEnding() {
+  call("Opening the ending", readEnding, () => api.end(state.session), result => {
+    state.ending = result;
+    state.screen = "end";
+  });
 }
 
 function goHome() {
@@ -270,40 +328,53 @@ const ACTIONS = {
   setup: () => { state.screen = "setup"; render(); },
   home: goHome,
   leave: () => {
-    const question = state.screen === "guide" ? "Leave the guide?" : "Leave the adventure? Your clues will be lost.";
+    const question = state.screen === "guide" ? "Leave the guide?" : "Leave the adventure? Your progress will be lost.";
     if (confirm(question)) goHome();
   },
   at: atObject,
-  way: id => openSheet("Next stop", views.waySheet(state, state.guide.nexts[id])),
+  way: id => openSheet("Next stop", views.waySheet(state.guide.plan, state.visited, state.guide.nexts[id])),
   nexts: () => openSheet("Where to go next", views.nextsSheet(state.guide.messages[state.guide.lastAnswer].reply.next)),
-  "guide-map": () => openSheet("Floor plan", views.guideMapSheet(state)),
+  "guide-map": () => openSheet("Floor plan", views.visitMapSheet(state.guide.plan, state.guide.room, state.visited)),
   "guide-retry": () => state.guide.retry?.(),
   find: () => findByName(""),
   retry: () => state.retry?.(),
   suggest: word => {
-    state.prefs.interest = word;
-    document.getElementById("interest").value = word;
+    const input = document.getElementById("interest");
+    input.value = word;
+    updateInterest(input);
   },
-  search: () => { showClue(state.firstClue); render(); },
-  found: foundIt,
-  follow,
-  solve,
+  "adventure-way": adventureWay,
+  "adventure-at": adventureAt,
+  "continue-story": continueStory,
+  "read-ending": readEnding,
   guess: index => reveal(state.step, Number(index)),
-  skip: () => reveal(state.step, null),
+  hint: () => showHint(state.step),
+  answer: () => reveal(state.step, null),
   rate: n => { state.rating = Number(n); render(); },
-  map: () => openSheet("Floor plan", views.mapSheet(state)),
+  map: () => openSheet("Floor plan", views.visitMapSheet(state.plan, state.room, state.visited)),
   notes: () => openSheet("Field notes", views.notesSheet(state)),
   expand: (url, button) => openViewer(url, button.querySelector("img")?.alt || "The whole object"),
 };
 
+function showHint(step) {
+  call("Finding a hint", () => showHint(step),
+    () => api.hint(state.session, step.object.id),
+    result => { state.step = { ...step, ...result }; });
+}
+
 function reveal(step, choice) {
-  call("Checking the evidence", () => reveal(step, choice),
+  call("Checking your answer", () => reveal(step, choice),
     () => api.answer(state.session, step.object.id, choice),
     result => {
+      if (result.try_again) {
+        state.step = { ...step, hint: result.hint, wrong: [...(step.wrong || []), choice] };
+        return;
+      }
       state.guessed = choice;
       state.unlocked = true;
-      state.notes.push({ object: step.object, evidence: result.evidence });
-      state.step = { ...step, visit: {
+      const object = { ...step.object, ...result.object };
+      state.notes.push({ object, facts: step.visit.about });
+      state.step = { ...step, object, visit: {
         ...step.visit,
         ...result,
         guess: { ...step.visit.guess, answer_index: result.answer_index },
@@ -321,10 +392,19 @@ function render() {
   // A new screen or step starts at the top, with focus on its heading for screen readers.
   // Re-rendering the same step (a guess, a star) keeps the place.
   const step = state.step;
-  const key = `${state.screen}/${step?.kind}/${step?.clue?.object.id ?? step?.object?.id ?? ""}`;
-  if (key !== shown) {
+  const key = `${state.screen}/${step?.kind}/${step?.object?.id ?? ""}`;
+  if (key !== shown && state.screen === "story" && shown.startsWith("story/")) {
+    shown = key;
+    const newest = app.querySelector(".chat > :not(.past)");
+    if (newest) {
+      newest.classList.add("enter");
+      glide(Math.min(document.documentElement.scrollHeight - innerHeight,
+        scrollY + newest.getBoundingClientRect().top - 72));
+      newest.querySelector("h1, h2")?.focus({ preventScroll: true });
+    }
+  } else if (key !== shown) {
     window.scrollTo(0, 0);
-    if (shown) app.querySelector("h1")?.focus({ preventScroll: true });
+    if (shown) app.querySelector("h1, .adventure-stop h2")?.focus({ preventScroll: true });
     shown = key;
   }
 }
@@ -332,7 +412,8 @@ function render() {
 function openSheet(title, body) {
   sheet.innerHTML = `<div class="sheethead"><h2>${title}</h2><button data-action="close-sheet">Done</button></div>
     <div class="sheetbody">${body}</div>`;
-  sheet.showModal();
+  if (sheet.open) sheet.querySelector("[data-action=close-sheet]").focus();
+  else sheet.showModal();
 }
 
 /** The whole photo, full screen. The url is one safeUrl already checked when the page was drawn. */
@@ -347,6 +428,7 @@ function openViewer(url, alt) {
 
 app.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
+  if (button?.closest(".past") && button.dataset.action !== "expand") return;
   if (button && !button.disabled) ACTIONS[button.dataset.action]?.(button.dataset.arg, button);
 });
 
@@ -365,7 +447,7 @@ app.addEventListener("change", event => {
 });
 
 app.addEventListener("input", event => {
-  if (event.target.id === "interest") state.prefs.interest = event.target.value;
+  if (event.target.id === "interest") updateInterest(event.target);
 });
 
 app.addEventListener("submit", event => {

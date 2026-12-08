@@ -6,6 +6,7 @@ import test from "node:test";
 
 import { floorPlan, path, union } from "./floorplan.js";
 import { esc, html, imageUrl, raw, safeUrl, tidyDate } from "./util.js";
+import { AGES, setup, story } from "./views.js";
 
 test("html escapes values from the server", () => {
   const name = '<img src=x onerror="alert(1)">';
@@ -72,4 +73,70 @@ test("floorPlan draws the route and escapes room names", () => {
 test("imageUrl sends museum photos through the server", () => {
   assert.equal(imageUrl("https://africa-art-archive.ch/a b.jpg"), "/image?url=https%3A%2F%2Fafrica-art-archive.ch%2Fa%20b.jpg");
   assert.equal(imageUrl("javascript:alert(1)"), "#");
+});
+
+test("Adventure keeps one object description visible after answering", () => {
+  const state = {
+    prefs: { mode: "adventure", length: "short" },
+    notes: [],
+    step: {
+      kind: "at",
+      object: { name: "A painted bowl" },
+      visit: {
+        about: [{ kind: "fact", label: "About this object", text: "Two painted shapes have fins and tails.",
+          source: "Museum Rietberg · MYT 1998", url: "https://rietberg.ch/sammlungen/myt-1998" }],
+        guess: { question: "What did the potter paint?", options: ["Fish", "Birds", "Frogs"] },
+      },
+    },
+  };
+  const before = String(story(state));
+  state.unlocked = true;
+  state.step.visit.guess.answer_index = 0;
+  const after = String(story(state));
+
+  for (const screen of [before, after]) {
+    assert.equal([...screen.matchAll(/Two painted shapes have fins and tails\./g)].length, 1);
+    const endOfCard = screen.indexOf("See it in the museum");
+    assert.ok(screen.indexOf("About this object") < endOfCard && endOfCard < screen.indexOf('id="guess"'));
+    assert.equal(screen.match(/What did the potter paint\?/g).length, 1);
+  }
+  assert.doesNotMatch(before, /Continue the story/);
+  assert.match(after, /Continue the story/);
+  assert.match(after, /opt-done right[^]*?✓[^]*?Fish/);
+});
+
+test("Adventure continues from the last answer into the ending", () => {
+  const state = {
+    prefs: { mode: "adventure", length: "short" },
+    adventure: { title: "Six Little Beds" },
+    notes: [],
+    step: {
+      kind: "chapter",
+      scene: "The picture settles into place. Water fills the empty pond.",
+      next: { id: "H 58", name: "A tiny jade pendant", room: 2, near: "next room" },
+    },
+  };
+  const next = String(story(state));
+  assert.match(next, /Six Little Beds/);
+  assert.match(next, /Water fills the empty pond/);
+  assert.equal([...next.matchAll(/data-action="adventure-way"/g)].length, 1);
+  assert.match(next, /data-arg="H 58"/);
+  assert.doesNotMatch(next, /id="guess"|data-action="read-ending"/);
+
+  state.step.next = null;
+  const final = String(story(state));
+  assert.match(final, /data-action="read-ending"/);
+  assert.doesNotMatch(final, /data-action="adventure-way"|letter|word puzzle/);
+});
+
+
+test("Adventure requires a typed or suggested interest and offers three age groups", () => {
+  assert.deepEqual(AGES.map(group => group.id), ["child", "teen", "adult"]);
+  const setupFor = (mode, interest) => String(setup({ prefs: { mode, interest, length: "short", age: "child" } }));
+  for (const interest of ["", "  "]) {
+    assert.match(setupFor("adventure", interest), /type="submit" disabled/);
+    assert.match(setupFor("adventure", interest), /id="interest"[^>]+required/);
+  }
+  assert.doesNotMatch(setupFor("adventure", "pottery"), /type="submit" disabled/);
+  assert.doesNotMatch(setupFor("guide", ""), /type="submit" disabled|id="interest"[^>]+required/);
 });
