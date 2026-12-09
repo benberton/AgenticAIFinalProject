@@ -67,7 +67,7 @@ The containers keep the project name `storyagent-rag`, e.g. `storyagent-rag-db-1
 
 ### Web app
 
-The story server serves the app at http://localhost:8000, in the browser on a phone or a computer.
+The story server serves the app at http://localhost:8000 (made for a phone-sized screen; see the main README to open it on a phone).
 The visitor picks **Personal Guide** or **Adventure**, a reading level, and optionally an interest.
 
 - **Personal Guide** covers all 189 objects on display and reads them only from the museum database: catalogue data plus guide text (see "Guide text for the objects" below). At an object, its stored texts answer instantly; the visitor's own questions go to the model. Visitors can find any object by name or inventory number, search by photo, or ask free-form questions.

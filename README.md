@@ -54,7 +54,9 @@ The first command fills the database from `db/museum.dump` (all 189 objects with
 search data). The second downloads the search model, about 1 GB.
 
 **5. Open http://localhost:8000** in a browser. It is made for phones: in Chrome or Safari, open
-the developer tools and pick a phone size, or open it on a phone on the same network.
+the developer tools and pick a phone size. (The server only accepts connections from the same
+computer. To try it on a phone on the same Wi-Fi, change `127.0.0.1:8000:8000` to `8000:8000` in
+`docker-compose.yml`, run `docker compose up -d`, and open `http://<your computer's IP>:8000`.)
 
 To stop it: `docker compose stop`. To start it again later: `docker compose up -d` (steps 1, 2 and
 4 are only needed once).
@@ -67,7 +69,7 @@ To stop it: `docker compose stop`. To start it again later: `docker compose up -
 | Errors about a `profile` column in the server log | Your database is older than the code: run step 4 again |
 | The guide only shows stored texts; Adventure won't start | The model isn't connected: check the key in `backend/.env`, then `docker compose restart server` |
 | Wikipedia cards stop appearing for a minute | Wikipedia limits quick repeated requests; wait a minute |
-| Port 8000 is already in use | Stop the other program using it, or change `8000:8000` in `docker-compose.yml` |
+| Port 8000 is already in use | Stop the other program using it, or change the first `8000` in `127.0.0.1:8000:8000` in `docker-compose.yml` (e.g. to `8080`, then open http://localhost:8080) |
 
 See what the server is doing with `docker compose logs -f server`.
 
