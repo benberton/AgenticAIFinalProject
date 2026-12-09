@@ -91,6 +91,11 @@ h1:focus { outline: none; }          /* focused by code on a new step, for scree
 .link.strong { color: var(--ink); font-size: 13px; }
 .icon-btn { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; }
 .icon-btn:disabled { opacity: 0.3; cursor: default; }
+.exit-btn {
+  height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 4px; margin-left: -4px;
+  border: 0; background: none; color: inherit; font: inherit; font-size: 15px;
+}
+.exit-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .icon-btn svg, .back svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 
 /* ---------- cards ---------- */

@@ -124,7 +124,7 @@ function visitHeader(title, caption, leave, controls) {
   return html`
     <header class="storyhead">
       <div class="col row">
-        <div class="side"><button class="icon-btn" data-action="leave" aria-label="${leave}">${ICONS.close}</button></div>
+        <div class="side"><button class="exit-btn" data-action="leave" aria-label="${leave}">${ICONS.close}<span aria-hidden="true">Exit</span></button></div>
         <div class="mid">
           <div class="casetitle">${title}</div>
           <div class="caption muted count">${caption}</div>

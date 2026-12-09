@@ -323,14 +323,36 @@ function goHome() {
   render();
 }
 
+/** The guide closes at once; an adventure asks first, since its progress would be lost. */
+function mayLeave() {
+  return state.screen === "guide" || confirm("Leave the adventure? Your progress will be lost.");
+}
+
+// The phone's back button or swipe leaves the guide or adventure, instead of leaving the site:
+// entering one adds a history entry, and going back from it returns to the start.
+const IN_VISIT = new Set(["guide", "story", "end"]);
+let visitEntry = false;
+function trackVisit() {
+  if (IN_VISIT.has(state.screen) && !visitEntry) {
+    history.pushState({ visit: true }, "");
+    visitEntry = true;
+  } else if (!IN_VISIT.has(state.screen) && visitEntry) {
+    visitEntry = false;
+    if (history.state?.visit) history.back();
+  }
+}
+addEventListener("popstate", () => {
+  if (!visitEntry) return;
+  visitEntry = false;
+  if (state.screen === "end" || mayLeave()) goHome();
+  else trackVisit();                    // stayed in the adventure: put the entry back
+});
+
 /** What each data-action button does. `arg` is its data-arg. */
 const ACTIONS = {
   setup: () => { state.screen = "setup"; render(); },
   home: goHome,
-  leave: () => {
-    const question = state.screen === "guide" ? "Leave the guide?" : "Leave the adventure? Your progress will be lost.";
-    if (confirm(question)) goHome();
-  },
+  leave: () => { if (mayLeave()) goHome(); },
   at: atObject,
   way: id => openSheet("Next stop", views.waySheet(state.guide.plan, state.visited, state.guide.nexts[id])),
   nexts: () => openSheet("Where to go next", views.nextsSheet(state.guide.messages[state.guide.lastAnswer].reply.next)),
@@ -389,6 +411,7 @@ let shown = "";
 
 function render() {
   app.innerHTML = SCREENS[state.screen](state);
+  trackVisit();
   // A new screen or step starts at the top, with focus on its heading for screen readers.
   // Re-rendering the same step (a guess, a star) keeps the place.
   const step = state.step;
