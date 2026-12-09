@@ -156,8 +156,8 @@ export const pastStep = (state, messages) => html`<div class="past">${storyStep(
 function composer(g, placeholder) {
   return html`
     <form class="col composer" data-form="ask">
-      <label class="icon-btn camera" aria-label="Take a photo of an object or its label" title="${g.photoAvailable ? "Find by photo" : "Photo lookup requires a configured model"}">
-        ${ICONS.camera}<input type="file" accept="image/*" capture="environment" data-photo hidden ${g.photoAvailable ? "" : raw("disabled")}>
+      <label class="icon-btn camera" aria-label="Take or choose a photo of an object or its label" title="${g.photoAvailable ? "Find by photo" : "Photo lookup requires a configured model"}">
+        ${ICONS.camera}<input type="file" accept="image/*" data-photo hidden ${g.photoAvailable ? "" : raw("disabled")}>
       </label>
       <input class="input" name="text" placeholder="${placeholder}" autocomplete="off" maxlength="400" ${g.busy ? raw("disabled") : ""}>
       <button class="icon-btn send" type="submit" aria-label="Send" ${g.busy ? raw("disabled") : ""}>${ICONS.send}</button>
