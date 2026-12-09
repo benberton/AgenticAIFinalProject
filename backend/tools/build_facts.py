@@ -6,7 +6,8 @@
     docker compose exec server python ../tools/build_facts.py --ids "RCH 129" --force
 
 --curated   copies rag/data/highlights.json (written by a person) into the database as
-            guide_status 'curated', and makes those objects the priority list, in file order.
+            guide_status 'curated', and makes those objects the priority list, in file order
+            (an entry with "must_see": false keeps its text but isn't on the list).
 default     synthetic guide text: the model gets the museum record, the object's online page,
             the room text and the photo, and writes three short guide notes (look, context,
             detail), tags, aliases and a visual hint. This is demo content: plausible and based
@@ -177,10 +178,12 @@ def main():
 
         if args.curated:
             conn.execute("UPDATE objects SET priority = NULL")
-            for rank, (inventory, record) in enumerate(highlights.items(), 1):
+            ranks = iter(range(1, len(highlights) + 1))     # "must_see": false keeps the text, not the rank
+            for inventory, record in highlights.items():
                 if inventory in rows:
+                    rank = next(ranks) if record.get("must_see", True) else None
                     save(conn, inventory, rows[inventory][2], curated(record), priority=rank)
-                    print(f"curated  {rank:2}  {inventory:14} {record['name']}")
+                    print(f"curated  {rank or '-':>2}  {inventory:14} {record['name']}")
             return
 
         wanted = args.ids or [i for i in rooms if i in rows and i not in highlights
