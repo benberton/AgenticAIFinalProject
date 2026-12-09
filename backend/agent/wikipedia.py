@@ -25,7 +25,7 @@ def _get(params, tries=2):
     url = f"{API}?{urllib.parse.urlencode(params | {'format': 'json', 'formatversion': 2})}"
     for attempt in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=8) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=4) as r:
                 return json.load(r)
         except Exception:
             if attempt == tries - 1:

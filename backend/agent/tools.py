@@ -94,6 +94,13 @@ def run_tool(session, name, args):
 
 
 MAX_SEARCHES = 2     # Wikipedia searches per answer
+
+
+def offered(session, tools):
+    """The tools the agent may still use: Wikipedia goes once its searches are used up."""
+    if getattr(session, "searches", 0) < MAX_SEARCHES:
+        return tools
+    return [t for t in tools if t["function"]["name"] != "background_search"] or None
 ROOM_COST = 1.0      # fit lost per room of walking, when suggesting the next stop (a word match is worth 4-6)
 
 

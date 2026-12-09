@@ -17,7 +17,7 @@ MODEL = os.environ.get("EMBED_MODEL", "bge-m3")
 
 def embed(text, timeout=120):
     req = urllib.request.Request(
-        f"{OLLAMA}/api/embed", data=json.dumps({"model": MODEL, "input": [text]}).encode(),
+        f"{OLLAMA}/api/embed", data=json.dumps({"model": MODEL, "input": [text], "keep_alive": -1}).encode(),
         headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.load(resp)["embeddings"][0]

@@ -20,7 +20,7 @@ import urllib.error
 
 import llm
 import prompts
-from tools import TOOLS, run_tool
+from tools import TOOLS, offered, run_tool
 
 MAX_CALLS = 5   # model calls per run (tool calls and retries included)
 
@@ -54,7 +54,7 @@ def run(session, task, check, label, tools=TOOLS, max_calls=MAX_CALLS):
             # 1. Ask the model.
             call_started = time.time()
             try:
-                reply = llm.chat(messages, tools=None if last_call else tools, json_mode=last_call)
+                reply = llm.chat(messages, tools=None if last_call else offered(session, tools), json_mode=last_call)
             except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError) as e:
                 call["outcome"] = f"LLM error: {e}"
                 return None, log

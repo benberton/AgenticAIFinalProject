@@ -39,6 +39,7 @@ by name or photo (lookup.py):
 
 import json
 import os
+import threading
 import time
 import urllib.request
 from collections import OrderedDict
@@ -370,6 +371,15 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def warm_up():
+    """Load the embedding model now, so the first visitor doesn't wait for it (about 15 s)."""
+    try:
+        museum.embed("museum")
+    except Exception as e:
+        print(f"embedding model not ready: {e!r}", flush=True)
+
+
 if __name__ == "__main__":
+    threading.Thread(target=warm_up, daemon=True).start()
     print(f"Story server on port {PORT} · LLM: {llm.LLM_MODEL or 'not configured (templates only)'}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
