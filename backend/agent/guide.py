@@ -36,6 +36,7 @@ from tools import GUIDE_TOOLS, nearby, summary
 MAX_NEXT = 2
 MAX_PICKS = 4      # objects recommended in the answer, when the visitor asks what to see
 MAX_CALLS = 7      # model calls per turn: the guide may read a few objects before it answers
+TOKEN_BUDGET = (6000, 400)   # input and output tokens per visitor message, all calls together
 
 
 def start(sessions, interest=""):
@@ -134,7 +135,7 @@ def ask_agent(s, text, current, candidates):
     s.searches = 0                    # Wikipedia searches in this answer (tools.MAX_SEARCHES)
     task = prompts.guide_task(text, looking, candidates)
     answer, log = agent.run(s, task, lambda a: check_reply(s, a, visitor_said=text),
-                            f"Visitor: {text}", tools=GUIDE_TOOLS, max_calls=MAX_CALLS)
+                            f"Visitor: {text}", tools=GUIDE_TOOLS, max_calls=MAX_CALLS, budget=TOKEN_BUDGET)
     return answer | {"agent": agent.info(log)} if answer else None
 
 
@@ -169,6 +170,12 @@ def by_age(s, word, k):
 def check_reply(s, answer, visitor_said=""):
     """Errors that send the reply back to the model. Suggestions whose reason fails a check are
     dropped from `answer` instead: a weak suggestion shouldn't cost a good answer."""
+    # A segment with two kinds in it ({"story": …, "fact": …}) is split by code, not sent back.
+    if isinstance(answer.get("answer"), list):
+        answer["answer"] = [{kind: x[kind], **({"source": x["source"]} if kind == "background" and "source" in x else {})}
+                            for x in answer["answer"]
+                            for kind in (("story", "fact", "background") if isinstance(x, dict) else ())
+                            if kind in x] + [x for x in answer["answer"] if not isinstance(x, dict)]
     checked = answer
     if answer.get("picks"):                 # only the intro's first sentence is shown with cards
         checked = answer | {"answer": [x | {"story": first_sentence(str(x["story"]))}

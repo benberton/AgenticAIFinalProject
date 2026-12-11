@@ -5,6 +5,7 @@ the steps that could come next (`prefetch`). When the app asks for a step,
 `take` hands over the one written ahead, or writes it now.
 """
 
+import contextvars
 import threading
 import time
 import uuid
@@ -104,7 +105,8 @@ class Session:
 
         with self.lock:
             if key not in self.ahead:
-                self.ahead[key] = BACKGROUND.submit(in_background)
+                # The copied context keeps the request's meter (llm.METER), so this work is counted for it.
+                self.ahead[key] = BACKGROUND.submit(contextvars.copy_context().run, in_background)
 
     def take(self, key, write_step, *args):
         """The step written ahead if there is one (waiting if it's not finished);

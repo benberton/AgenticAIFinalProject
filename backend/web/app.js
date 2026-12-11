@@ -1,5 +1,5 @@
-// The StoryAgent web app: the state, what each button does, and rendering. The steps:
-//   welcome -> setup -> adventure (opening, stops, scenes) -> ending
+// The StoryAgent web app: the state, what each button does, and rendering. The screens:
+//   welcome -> setup -> guide (a chat), or adventure (opening, stops, scenes) -> ending
 //
 //   app.js        state and actions (this file)
 //   views.js      the screens, as markup
@@ -9,7 +9,8 @@
 
 import * as api from "./api.js";
 import * as views from "./views.js";
-import { objectCount } from "./views.js";
+
+const { objectCount } = views;
 
 const app = document.getElementById("app");
 const sheet = document.getElementById("sheet");
@@ -21,6 +22,7 @@ function freshState(prefs = { mode: "guide", length: "short", age: "adult", inte
   return {
     screen: "welcome",          // welcome | setup | story | end | guide
     step: null,                 // {kind: loading | failed | briefing | at | chapter, ...}
+    waiting: false,             // a guess or hint is with the server; the step stays on screen
     prefs,
     session: null,
     adventure: null,
@@ -40,7 +42,7 @@ function freshState(prefs = { mode: "guide", length: "short", age: "adult", inte
       session: null, plan: null, photoAvailable: false,
       messages: [],             // {kind: you | guide | pending | failed | pick, ...}
       lastAnswer: -1,           // index of the newest guide answer (its buttons stay active)
-      seen: 0, interests: [], room: null, busy: false, retry: null, nexts: {},
+      seen: 0, interests: [], room: null, atName: null, busy: false, retry: null, nexts: {}, photo: null,
     },
   };
 }
@@ -78,7 +80,9 @@ async function toGuide(request, you, waiting = "Thinking") {
   if (state !== mine) return;
   g.messages.pop();
   g.busy = false;
-  if (reply.objects) {                          // photo matches: the visitor picks one
+  if (reply.ask_room) {                         // a photo, but where are they? They pick a room
+    g.messages.push({ kind: "room", read: reply.read, rooms: reply.rooms });
+  } else if (reply.objects) {                   // photo matches: the visitor picks one
     g.messages.push({ kind: "pick", read: reply.read, objects: reply.objects, ask: reply.ask });
   } else {
     if (reply.session && state.screen === "guide") {
@@ -87,7 +91,11 @@ async function toGuide(request, you, waiting = "Thinking") {
       g.photoAvailable = reply.photo_available;
     }
     for (const n of [...reply.next, ...(reply.picks || [])]) g.nexts[n.id] = n;
-    if (reply.at) { g.room = reply.at.room; g.atName = reply.at.name; state.visited.add(reply.at.room); }
+    if (reply.at) {
+      g.room = reply.at.room;
+      g.atName = reply.at.name;
+      if (state.screen === "guide") state.visited.add(reply.at.room);  // the adventure map shows its own stops
+    }
     g.seen = reply.seen;
     g.interests = reply.interests;
     g.messages.push({ kind: "guide", reply });
@@ -134,7 +142,18 @@ function atObject(id) {
 /** A photo from the camera, made smaller in the browser before it is sent. */
 function sendPhoto(file) {
   if (!file || !state.guide.photoAvailable || state.guide.busy) return;
-  toGuide(async () => api.photo(await shrink(file)), "Photo sent", "Looking at your photo");
+  const g = state.guide;
+  const room = state.screen === "guide" ? g.room : state.room;
+  toGuide(async () => api.photo(g.photo = await shrink(file), g.session, room), "Photo sent", "Looking at your photo");
+}
+
+/** The same photo again, once the visitor has said which room they are in (or that they aren't sure). */
+function photoInRoom(room) {
+  const g = state.guide;
+  if (!g.photo || g.busy) return;
+  if (!room) return toGuide(() => api.photo(g.photo, g.session, null, { anywhere: true }), "I'm not sure", "Looking at your photo");
+  g.room = Number(room);
+  toGuide(() => api.photo(g.photo, g.session, g.room, { confirmed: true }), `I'm in Room ${room}`, "Looking at your photo");
 }
 
 async function shrink(file, longest = 1024) {
@@ -176,14 +195,17 @@ function renderGuide() {
   const top = asked?.classList.contains("you") ? asked : newest;
   const place = () => Math.min(max(), scrollY + top.getBoundingClientRect().top - parseFloat(getComputedStyle(top).scrollMarginTop || 0));
   glide(place());
-  let moved = false;
-  const stop = () => { moved = true; };
-  addEventListener("wheel", stop, { once: true, passive: true });
-  addEventListener("touchmove", stop, { once: true, passive: true });
+  watching?.abort();
+  watching = new AbortController();
+  const { signal } = watching;
+  const stop = () => watching.abort();
+  addEventListener("wheel", stop, { once: true, passive: true, signal });
+  addEventListener("touchmove", stop, { once: true, passive: true, signal });
   for (const img of newest.querySelectorAll("img")) {
-    if (!img.complete) img.addEventListener("load", () => moved || glide(place(), 0), { once: true });
+    if (!img.complete) img.addEventListener("load", () => glide(place(), 0), { once: true, signal });
   }
 }
+let watching = null;   // the newest answer's photo listeners, dropped once the visitor scrolls
 
 /** Scrolls to `y` over `ms`, easing out; a newer glide replaces one still running. */
 let gliding = 0;
@@ -205,24 +227,28 @@ function glide(y, ms = 500) {
 // ---------------------------------------------------------------- server calls
 
 /**
- * Shows a loading step while the story server works, then applies its answer. If the visitor
- * left the case or started another call meanwhile, the answer is dropped. On failure the
- * visitor gets a step to try again.
+ * Shows a loading step while the story server works, then applies its answer. With `inPlace`
+ * (a guess, a hint) the step stays on screen instead, so the page keeps its place. If the
+ * visitor left the adventure or started another call meanwhile, the answer is dropped. On
+ * failure the visitor gets a step to try again.
  */
-async function call(message, again, request, apply) {
+async function call(message, again, request, apply, { inPlace = false } = {}) {
   const run = ++state.run;
   const mine = state;
-  state.screen = state.screen === "end" ? "end" : "story";
-  state.step = { kind: "loading", message };
+  state.screen = "story";
+  if (inPlace) state.waiting = true;
+  else state.step = { kind: "loading", message };
   state.retry = again;
   render();
   try {
     const answer = await request();
     if (state !== mine || state.run !== run) return;
+    state.waiting = false;
     apply(answer);
   } catch (error) {
     if (state !== mine || state.run !== run) return;
     console.error(error);
+    state.waiting = false;
     state.step = { kind: "failed", message: error.status === 503 ? "Your story couldn’t be created this time." : FAILED };
   }
   render();
@@ -259,7 +285,7 @@ function beginStory() {
   state = freshState(state.prefs);
   const { interest, age, mode } = state.prefs;
   call("Preparing your mission", beginStory,
-    () => api.start({ interest: interest.trim(), age: age || "", count: objectCount(state), mode, recent: recentObjects() }),
+    () => api.start({ interest: interest.trim(), age, count: objectCount(state), mode, recent: recentObjects() }),
     r => {
       state.session = r.session;
       rememberStop(r.clue.id);
@@ -273,7 +299,7 @@ function beginStory() {
 
 /** Keeps the step that is ending (and any questions asked during it) above the next one. */
 function archive() {
-  if (!["briefing", "at", "chapter"].includes(state.step?.kind) || state.guide.busy) return;
+  if (!["briefing", "at", "chapter"].includes(state.step?.kind)) return;
   state.log.push(views.pastStep(state, state.guide.messages));
   state.guide.messages = [];
   state.guide.lastAnswer = -1;
@@ -286,6 +312,7 @@ function adventureWay(id) {
 
 function adventureAt(id) {
   if (sheet.open) sheet.close();
+  if (state.guide.busy) return;   // the open question's answer still belongs to this stop
   const session = state.session;
   const isLast = state.notes.length + 1 >= objectCount(state);
   archive();
@@ -304,6 +331,7 @@ function adventureAt(id) {
 }
 
 function continueStory() {
+  if (state.guide.busy) return;
   const next = state.step.visit.chapter.next;
   if (next) rememberStop(next.id);
   archive();
@@ -358,6 +386,7 @@ const ACTIONS = {
   nexts: () => openSheet("Where to go next", views.nextsSheet(state.guide.messages[state.guide.lastAnswer].reply.next)),
   "guide-map": () => openSheet("Floor plan", views.visitMapSheet(state.guide.plan, state.guide.room, state.visited)),
   "guide-retry": () => state.guide.retry?.(),
+  "photo-anywhere": () => photoInRoom(null),
   find: () => findByName(""),
   retry: () => state.retry?.(),
   suggest: word => {
@@ -381,7 +410,7 @@ const ACTIONS = {
 function showHint(step) {
   call("Finding a hint", () => showHint(step),
     () => api.hint(state.session, step.object.id),
-    result => { state.step = { ...step, ...result }; });
+    result => { state.step = { ...step, ...result }; }, { inPlace: true });
 }
 
 function reveal(step, choice) {
@@ -401,7 +430,7 @@ function reveal(step, choice) {
         ...result,
         guess: { ...step.visit.guess, answer_index: result.answer_index },
       } };
-    });
+    }, { inPlace: true });
 }
 
 // ---------------------------------------------------------------- rendering
@@ -426,6 +455,7 @@ function render() {
       newest.querySelector("h1, h2")?.focus({ preventScroll: true });
     }
   } else if (key !== shown) {
+    gliding++;  // a glide still running from the last step would carry the new screen down again
     window.scrollTo(0, 0);
     if (shown) app.querySelector("h1, .adventure-stop h2")?.focus({ preventScroll: true });
     shown = key;
@@ -452,6 +482,7 @@ function openViewer(url, alt) {
 app.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
   if (button?.closest(".past") && button.dataset.action !== "expand") return;
+  if (state.waiting && button?.dataset.action !== "expand") return;   // a guess or hint is on its way
   if (button && !button.disabled) ACTIONS[button.dataset.action]?.(button.dataset.arg, button);
 });
 
@@ -476,6 +507,7 @@ app.addEventListener("input", event => {
 app.addEventListener("submit", event => {
   event.preventDefault();
   if (event.target.dataset.form === "ask") return ask(event.target.elements.text.value.trim());
+  if (event.target.dataset.form === "room") return photoInRoom(event.target.elements.room.value);
   if (state.prefs.mode === "guide") startGuide();
   else beginStory();
 });

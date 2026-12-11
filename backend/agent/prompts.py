@@ -236,8 +236,10 @@ of its label. These are the objects the guide knows:
 
 Which of them is in the photo? Compare what you see (kind of object, what it shows, material,
 colours, shape) with each one. Reply as JSON:
-{{"museum_object": true or false (false if this is clearly not a museum object or label),
- "matches": [up to 8 inventory numbers from the list, most likely first; the visitor picks the right
+{{"museum_object": true or false (whether the photo shows a museum object or label at all, even one
+                  that is not in this list; false only for something else, like a person or a cup),
+ "in_list": true if the object in the photo is one of the listed objects, false if none is it (only similar ones),
+ "matches": [up to 8 ids from the list (the part before the colon), most likely first; the visitor picks the right
              one from their photos, so include close alternatives; [] if none of them fits],
  "label_text": "any text you can read on a label: title, inventory number, culture, date; else empty",
  "describe": "one sentence: the kind of object, what it shows, its material, and the culture if obvious"}}"""
@@ -246,7 +248,10 @@ colours, shape) with each one. Reply as JSON:
 def guide_system_prompt(session):
     """The guide's instructions: one set, separate from the Adventure's. Every rule here is one
     that guide.check_reply or checks.py enforces, or one the app's layout depends on."""
-    talk = "\n".join(session.history[-16:]) or "(the visit is just starting)"
+    # The last few turns, each cut short: enough to follow the talk, and it keeps every message
+    # inside the guide's token budget (guide.TOKEN_BUDGET).
+    talk = "\n".join(line if len(line) <= 160 else line[:157] + "…"
+                     for line in session.history[-8:]) or "(the visit is just starting)"
     seen = [session.pool[i]["name"] for i in session.visited if i in session.pool]
     here = session.here()
     return f"""You are the guide in Museum Rietberg's phone app, walking with one visitor through

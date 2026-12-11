@@ -1,9 +1,9 @@
 """A fictional mission played with evidence from the mapped collection."""
 
 import json
-import re
 import logging
 import threading
+import time
 from collections import deque
 from random import Random
 
@@ -17,83 +17,97 @@ from story import clue_for_app
 
 logger = logging.getLogger(__name__)
 
-ROUTE_PROMPT = """You plan the plot of a short quest before anyone writes it. In real life, the
-player studies one object at each stop. In the story, the player is “you”, never named and
-never given a role, and helps one companion in a fictional place. The story world has no museum, gallery, exhibition or display, and the
-objects never appear in it: what the player learns at an object tells the pair what to do.
+ROUTE_PROMPT = """You plan the plot of a short quest before anyone writes it. In real life,
+the player studies one museum object at each stop and answers a question about it. In the
+story, the player is "you", never named and never given a role, and helps one companion. The
+story world has no museum and the objects never appear in it: what the player learns at an
+object becomes their own idea, and the pair act on it with things from their own world.
 
-Choose exactly stops_needed different candidate IDs: that many stops, no more, no fewer. The
-candidates all fit the interest and come in no particular order. Read their passages first and
-choose the objects whose facts can carry one story together: each one's fact should be the
-natural next step of the same quest, not a fact bent to fit. The best stops are ones where
-what the object plainly shows ("looks", "shows") or what it was plainly used for ("used_for")
-is exactly what the pair need (these help you choose; each stop's fact still comes from one
-of its passages); leave out objects whose only usable facts are moods, titles, meanings or dates.
-Then plan:
-- companion: one character who fits the audience brief, with a fresh name and kind. Avoid
-  recent_companions and stock names (Elara, Elias, Lyra, Kael, Mira, Luna, Pip, Marta,
-  Maren, Tess, Dara, Kenji, Odessa). Take the
-  companion's kind from the supplied inspiration (companion_kinds_to_choose_from,
-  companion_role or companion_roles_to_choose_from; for companion_role pick a fresh, specific
-  role of that kind) and the setting from settings_to_choose_from. Only when the
-  interest names one particular animal, creature or kind of person (cats, dragons, horses,
-  warriors, cooks) is the companion one of those instead; a broad interest such as "animals"
-  or "music" still takes a kind from the list.
-  The companion is the only named character in the whole story; others are unnamed and only
+Choose exactly stops_needed different candidate IDs. The candidates come in no particular
+order; "matches" says whether one is about the interest itself, a related topic, or only near
+it in meaning. Read their names, passages, "shows" and "used_for" first, then:
+- If enough candidates about the interest have facts that can carry one story, choose them:
+  the objects fit the interest.
+- If not, let the interest shape the story (companion, goal, world) and choose the objects,
+  from related topics or by meaning, whose facts serve that story best: the story fits the
+  interest.
+- Fit both where it comes naturally, but never force either: a weak object only because it
+  matches the interest, or a step bent so the interest appears in it, is worse than a good
+  object from a related topic.
+Each chosen object is the natural next step of the same quest. Prefer objects whose visible features or plain use are exactly what the pair
+need; leave out objects whose only usable facts are moods, titles, meanings or dates.
+
+Plan:
+- companion: one character for the audience brief, with a fresh name: avoid
+  recent_companions and stock names (Elara, Elias, Lyra, Kael, Mira, Luna, Pip, Marta, Maren,
+  Tess, Dara, Kenji, Odessa). Take the kind or role from the inspiration (for companion_role,
+  pick a fresh, specific role of that kind) and the setting from settings_to_choose_from.
+- world: one of worlds_to_choose_from, copied exactly: the time and place most of the chosen
+  objects come from (see their "made_in" and "date"), or the nearest one. The setting is a
+  place in that world, so the objects' facts belong there naturally.
+  The companion is the only named character in the story; anyone else is unnamed and only
   mentioned.
-- goal: one concrete moment the companion longs for, with a visible finish and someone or
-  something that depends on it. The quest is about the visitor's interest: build the
-  companion's passion, the goal and the world around it (an interest in cooking: a cook
-  preparing a feast; in football: a team before its big match). Choose the objects that
-  touch the interest most closely, and let each stop serve the interest-shaped goal.
-- shape: most quests work best as a search. The pair must find, recognise, choose or match
-  the right thing, place, person or way, and each fact is the clue that tells them which: the
-  drum with two bells joined together, the boat that hides under the tallest cliff. Plan
-  making or mending only for a stop whose object records a method or use the pair can follow.
-- stops, in story order. Each obstacle is the next decision on the way to the same goal, set
-  up in the opening. Never invent a random new flaw.
-  - passage: the number of the one passage of that object the player reads; evidence: the
-    words from that passage, copied exactly (one clause, 4 to 25 words), that settle the
-    decision. Plan the decision from this fact, not the other way round: first find a fact
-    that tells one thing apart from similar ones, then build the obstacle where exactly that
-    difference matters.
-  - choices: two or three concrete things, places or ways in the story world the pair must
-    pick between, each a short phrase of the same kind. right: the one the fact proves, copied
-    exactly. The others must look just as likely to someone who has not seen the object:
-    each is a sensible option a careful person could pick, never silly, unsafe or obviously
-    wrong, so common sense alone cannot choose. The evidence must name the very feature that
-    marks the right choice; a fact that is merely about the same topic does not count.
-  - question: the decision itself, as the player is asked it right after reading about the
-    object, in one short sentence (Which path should you take?). Its options are the
-    choices. A player who read the passage and looked at the object can tell; nobody can
-    without it. The question never contains the answer's words.
-  - hint: one sentence saying what to look at on the object, without giving the answer.
-  - action: what the pair then do and what changes. why: one plain sentence on why that fact
-    settles the decision.
-  - plain: for children only, the passage retold in one or two short sentences a six-year-old
-    understands, about the object alone: keep every fact the decision needs, add none, and
-    leave out the story, its characters and its choices; otherwise "".
+- goal: one concrete moment the companion longs for, with a visible finish and something good
+  it makes possible for them and others. Let the interest shape the companion, goal and world
+  where that comes naturally (cooking: a cook preparing a feast;
+  football: a team before its big match). After that, each step follows from the goal and
+  from its object's fact alone. Never bend a step so the interest shows up in it (a cloth
+  border shaped like a horse because the visitor likes horses).
+Keep the plot simple: one goal, one line of events, and at each stop one obstacle solved by
+one action; no side errands, second problems or extra twists.
+- place: the one place where the whole story happens (it may have a few spots, like a kitchen
+  and its storeroom).
+- props: the two to four things of the story world the plot needs (the raft, the honey cake,
+  the broken bell). Nothing else gets introduced, and every prop is used by a stop or the
+  ending.
+- premise: who the companion is and what they love, why the goal matters to them, the
+  happy outcome for them and for others (one group, unnamed) once it works, told as events,
+  a first attempt that goes wrong, and their request for help. Never a threat, a loss, or
+  someone looking unready or being sad.
+- stops, in story order. Each stop has a type:
+  - "search" (most stops): in the story world there are two or three similar things, places,
+    paths or people, and the pair must find the right one. The fact is the visible feature or
+    plain use that marks it (the gate with lion faces, the boat painted with two fish, the
+    house with a three-legged pot by the door). The found thing itself moves the quest on;
+    nothing has to be built, sealed or warmed.
+  - "practical": the pair use something as the passage says such objects were used, or apply
+    a method the passage records. Only where the object really records that use or method.
+  At least half of the stops are searches.
+  Each obstacle is the next step toward the goal: it follows from what the pair just
+  did or what the goal still needs, so a reader of the opening could have seen it coming.
+  Never a sudden accident (wind, a jammed tool, a breakage) the opening did not set up, and
+  never a sub-problem invented to fit an object.
+  - passage: the number of the passage the fact comes from; evidence: the words of that
+    passage, copied exactly (one clause, 4 to 25 words), that settle the step. Start from a
+    fact that tells one thing apart from similar ones, then build the obstacle where exactly
+    that difference matters.
+  - action: what the pair then do and what changes. It must really work, in the story's own
+    world and, for ordinary things, in real life, and be safe for the audience (no wine, knives
+    or fire for children).
+  - why: one plain sentence on why exactly that fact, and not another, solves the step (not
+    "it matches" or "it fits").
 
-The fact must do its work literally, in one of these ways:
-  recognise or choose: the fact identifies the right thing, place, person or way;
-  use: the pair do what the passage says such objects were used for;
-  copy: they deliberately give a thing of the same kind a real feature of the object;
-  technique: they apply a method the passage itself records, to the same kind of material.
-Never invent science, engineering or history the passage does not state. A colour, number
-or symbol does not make anything stronger, warmer or steadier, and what an object symbolises
-never settles a practical problem. A passage that says something cannot be known settles
-nothing about it. Treat sacred and ritual objects
-with respect: use what the passage says about their meaning and use, never their mechanics.
-If no detail fits a step literally, choose another object or plan a different step.
-Never require a password, a trade, an unseen audience, or an answer that magically unlocks
-progress.
+The fact must do its work literally: it identifies the right thing, place or way; the pair use
+something as the passage says such objects were used; they give a thing of the same kind a
+real feature of the object; or they apply a method the passage records to the same kind of
+material. Never invent science or history the passage does not state: a colour, number or
+symbol makes nothing stronger, warmer or steadier, and a passage that says something cannot
+be known settles nothing. Treat sacred and ritual objects with respect: use their meaning and
+use, never their mechanics. If no fact fits a step literally, choose another object. Nothing
+unlocks by magic or password.
 
-Return {"companion":{"name":"","kind":""},"goal":"","premise":"who the companion is
-and what they love, why the goal matters to them, who depends on it and what is at stake,
-a first attempt that fails, and their request for help","stops":[{"id":"exact candidate ID","obstacle":"","passage":1,"evidence":"",
-"choices":["",""],"right":"","question":"","hint":"","action":"","why":"","plain":""}]}."""
+Figures, masks, paintings, prints and screens show something. Use them only for what the real
+thing they show does or is (riders played flutes on horseback; grooms led horses by the
+reins), and bring that real thing into the story as a prop or an unnamed person: a real
+musician on horseback, never the figure. Never build a step on the work itself: its pose,
+expression, face, colours, decoration, material or size.
 
-STEP_FIELDS = ("obstacle", "evidence", "right", "question", "hint", "action")
+Return {"companion":{"name":"","kind":""},"world":"","goal":"","place":"","props":[""],"premise":"",
+"stops":[{"id":"exact candidate ID","type":"search","obstacle":"","passage":1,"evidence":"","action":"","why":""}]}."""
+
+STEP_FIELDS = ("obstacle", "evidence", "action")
+START_SECONDS = 13   # a new adventure is ready within about this long (see Adventure.start)
+
 
 
 AGES = {"child", "teen", "adult"}
@@ -109,8 +123,6 @@ RELATED_TOPICS = {
 
 
 def age_group(age):
-    if age == "older_child":  # Settings from the former 9–11 group.
-        return "child"
     return age if isinstance(age, str) and age in AGES else "adult"
 
 
@@ -126,6 +138,9 @@ def recently_planned():
 def remember_planned(ids):
     with _planned_lock:
         _planned.extend(ids)
+
+
+
 
 
 TERMS_PROMPT = """A museum visitor typed an interest. List 12 to 20 single English words for
@@ -174,25 +189,6 @@ def quoted_passage(evidence, passages):
     return best if best and len(wanted & collection.words(best)) >= 0.75 * len(wanted) else None
 
 
-def decision_problem(stop):
-    """Check a planned decision; put the right choice first, as the cards expect."""
-    choices = [c.strip() for c in stop.get("choices") or [] if isinstance(c, str) and c.strip()]
-    if not 2 <= len(choices) <= 3 or len({c.casefold() for c in choices}) != len(choices):
-        raise ValueError(f"give {stop['id']} two or three different choices")
-    right = next((c for c in choices if c.casefold() == stop["right"].strip().casefold()), None)
-    if right is None:
-        raise ValueError(f"copy the right choice for {stop['id']} exactly from its choices")
-    question = stop["question"].strip()
-    if not question.endswith("?"):
-        raise ValueError(f"ask the decision for {stop['id']} as a question")
-    answer = collection.words(right)
-    if answer and answer <= collection.words(question):
-        raise ValueError(f"the question for {stop['id']} gives away “{right}”")
-    if answer and answer <= collection.words(stop["hint"]):
-        stop["hint"] = "Look closely at the object before you choose."  # The planned hint gave it away.
-    stop["choices"] = [right] + [c for c in choices if c != right]
-
-
 class Adventure(Session):
     def __init__(self, interest, age, count, recent=()):
         super().__init__(interest, age_group(age), count, "adventure")
@@ -210,6 +206,7 @@ class Adventure(Session):
         query = f"{self.interest} {related}".strip()
         similarities = relative(collection.profile_closeness(query, timeout=8) or collection.closeness(query, timeout=8))
         scores = {}
+        self.tiers = {}
         for i, obj in self.pool.items():
             direct = collection.score(obj, self.interest)
             nearby = collection.score(obj, related) if related else 0
@@ -221,6 +218,7 @@ class Adventure(Session):
             # visit; an object the visitor saw recently drops a tier unless nothing else fits.
             strength = direct + min(nearby, 12) / 2 + 3 * semantic + self.rng.uniform(0, 1)
             scores[i] = (tier - (i in self.recent and tier > 0), strength)
+            self.tiers[i] = tier
         self.order = sorted(scores, key=lambda i: scores[i], reverse=True)
         # The planner picks the objects that fit one story best from a varied shortlist: the
         # closest matches the visitor (or recent visits to this server) haven't just seen, drawn at
@@ -234,19 +232,11 @@ class Adventure(Session):
         keep = circle[:self.count + 2]
         rest = circle[len(keep):]
         shortlist = keep + self.rng.sample(rest, min(size - len(keep), len(rest)))
-        required = []
-        candidates = []
-        for i in shortlist:
-            obj = self.pool[i]
-            profile = obj.get("profile") or {}
-            candidate = {"id": i, "name": obj["name"], "looks": obj["hint"], "shows": profile.get("shows", [])[:6],
-                         "used_for": profile.get("uses", []), "place": obj["place"], "tags": obj["tags"],
-                         "passages": dict(enumerate(adventure_cards.evidence_passages(obj), start=1)), "recent": i in self.recent}
-            candidates.append(candidate)
+        candidates = [self.candidate(i) for i in shortlist]
         request = {"interest": self.interest, "audience": adventure_story.AUDIENCE_STYLES[self.age],
                    "recent_companions": adventure_story.recent_companions(),
                    "inspiration": adventure_story.inspiration(self.age, self.interest),
-                   "stops_needed": self.count, "required": required, "candidates": candidates}
+                   "stops_needed": self.count, "candidates": candidates}
         self.story_plan = {}
         messages = [{"role": "system", "content": ROUTE_PROMPT},
                     {"role": "user", "content": json.dumps(request, ensure_ascii=False)}]
@@ -255,74 +245,76 @@ class Adventure(Session):
             try:
                 reply = adventure_story.schema_json(messages, "route_plan", self.plan_schema(shortlist),
                                                     timeout=30 + 4 * self.count)
-                route = self.accept_plan(reply, required, shortlist, strict=attempt < 2)
+                route = self.accept_plan(reply, shortlist, strict=attempt < 2)
                 remember_planned(route)
                 return route
             except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
                 logger.warning("Route plan attempt %d failed (%s: %s).", attempt + 1, type(error).__name__, error)
+                if adventure_story.time_left() < 9:  # no time for another plan and the story after it
+                    break
                 if isinstance(error, (ValueError, KeyError, TypeError)):
-                    messages = messages[:2] + [{"role": "user", "content": f"That plan was rejected: {error}. "
-                                                "Return the whole plan again in the required JSON shape."}]
+                    retry = f"That plan was rejected: {error}. Return the whole plan again in the required JSON shape."
+                    messages = messages[:2] + [{"role": "user", "content": retry}]
         logger.warning("Using interest-ranked route after planning failed.")
         return shortlist[:self.count]
+
+    def candidate(self, i):
+        obj = self.pool[i]
+        profile = obj.get("profile") or {}
+        tier = self.tiers.get(i, 0)
+        return {"id": i, "matches": "interest" if tier >= 2 else "related topic" if tier == 1 else "by meaning",
+                "name": obj["name"], "kind": obj["kind"], "shows": profile.get("shows", [])[:6],
+                "used_for": profile.get("uses", []), "made_in": obj["place"], "date": obj["date"], "tags": obj["tags"],
+                "passages": dict(enumerate(adventure_cards.evidence_passages(obj), start=1)), "recent": i in self.recent}
 
     def plan_schema(self, shortlist):
         record, text = adventure_story.record_schema, {"type": "string"}
         stop = record({"id": {"type": "string", "enum": list(shortlist)}, "obstacle": text,
-                       "passage": {"type": "integer"}, "evidence": text,
-                       "choices": {"type": "array", "items": text, "minItems": 2, "maxItems": 3},
-                       "right": text, "question": text, "hint": text, "action": text, "why": text,
-                       "plain": text})
+                       "passage": {"type": "integer"}, "evidence": text, "action": text, "why": text,
+                       "type": {"type": "string", "enum": ["search", "practical"]}})
         return record({"companion": record({"name": text, "kind": text}), "goal": text, "premise": text,
+                       "world": {"type": "string", "enum": adventure_story.WORLDS},
+                       "place": text, "props": {"type": "array", "items": text, "maxItems": 4},
                        "stops": {"type": "array", "items": stop, "minItems": self.count, "maxItems": self.count}})
 
-    def accept_plan(self, plan, required, shortlist, strict=True):
+    def accept_plan(self, plan, shortlist, strict=True):
         stops = plan.get("stops") if isinstance(plan, dict) else None
         if not isinstance(stops, list) or not all(isinstance(s, dict) for s in stops):
             raise ValueError("stops must be a list of objects")
-        # Drop repeats and unknown IDs; a plan with too many stops loses its weakest extras.
+        # Drop repeats and unknown IDs.
         seen = set()
         stops = [s for s in stops if str(s.get("id")) in shortlist and not (str(s.get("id")) in seen or seen.add(str(s.get("id"))))]
-        while len(stops) > self.count:
-            extra = next((s for s in reversed(stops[:-1]) if str(s["id"]) not in required), None)
-            if extra is None:
-                break
-            stops.remove(extra)
         ids = [str(stop.get("id")) for stop in stops]
         if len(ids) != self.count:
             raise ValueError(f"choose exactly {self.count} different stops, each candidate ID at most once "
                              f"(you gave {len(ids)} usable ones)")
-        if missing := set(required) - set(ids):
-            raise ValueError(f"include every required ID ({', '.join(sorted(missing))})")
-        if unknown := set(ids) - set(shortlist):
-            raise ValueError(f"use only candidate IDs, exactly as given (not {', '.join(sorted(unknown))})")
         if not all(isinstance(plan.get(k), str) and plan[k].strip() for k in ("premise", "goal")):
             raise ValueError("give a premise and a goal")
         if not all(isinstance(s.get(k), str) and s[k].strip() for s in stops for k in STEP_FIELDS):
             raise ValueError("give every stop an obstacle, evidence and action")
+        searches = sum(s.get("type") == "search" for s in stops)
+        if strict and searches < (self.count + 1) // 2:
+            raise ValueError(f"make at least {(self.count + 1) // 2} of the stops searches (you made {searches}): "
+                             "the pair find the right one of two or three similar things by the object's feature")
         for stop, inventory in zip(stops, ids):
             stop["id"] = inventory
-            decision_problem(stop)
-            points_to = max(stop["choices"], key=lambda c: len(collection.words(c) & collection.words(stop["evidence"])))
-            if (collection.words(points_to) & collection.words(stop["evidence"])) - collection.words(stop["right"]) \
-                    and points_to != stop["choices"][0]:
-                # The quoted fact describes another option better than the planned answer.
-                raise ValueError(f"at {inventory} the evidence describes “{points_to}”, not the right choice "
-                                 f"“{stop['choices'][0]}”: make right the option the evidence proves")
             if strict and not quoted_passage(stop["evidence"], adventure_cards.evidence_passages(self.pool[inventory])):
                 raise ValueError(f"the evidence for {inventory} must be copied exactly from one of its passages")
-            plain = stop.get("plain") or ""
-            name = (plan.get("companion") or {}).get("name") or "\0"
-            if re.search(r"\b(?:you|your|so|should)\b", plain, re.I) or name.casefold() in plain.casefold():
-                stop["plain"] = ""  # It told the story instead of the object; the card shows the passage.
         self.story_plan = {"goal": plan["goal"], "premise": plan["premise"],
-                           "stops": [{k: s[k] for k in ("id", *STEP_FIELDS, "why", "choices", "plain") if k in s}
+                           "place": str(plan.get("place") or ""),
+                           "world": plan.get("world") if plan.get("world") in adventure_story.WORLDS else "",
+                           "props": [str(p) for p in plan.get("props") or [] if str(p).strip()][:4],
+                           "stops": [{k: s[k] for k in ("id", *STEP_FIELDS, "why", "type") if k in s}
                                      | self.planned_passage(s)
                                      for s in stops]}
         companion = plan.get("companion")
         if adventure_story.companion_fits(companion, self.age):
-            self.story_plan["companion"] = {"name": companion["name"].strip(), "kind": companion["kind"].strip()}
-            adventure_story.remember_kind(companion["kind"])  # now, so the next plan already avoids it
+            name, kind = companion["name"].strip(), companion["kind"].strip()
+            if self.age == "child":
+                self.story_plan["companion"] = {"name": name, "kind": kind}
+                adventure_story.remember_kind(kind)  # at plan time, so the next plan already avoids it
+            else:  # the planner gives a role (a cook, a ferry pilot); the story form wants "human"
+                self.story_plan["companion"] = {"name": name, "kind": "human", "role": kind}
         return ids
 
     def planned_passage(self, stop):
@@ -350,7 +342,7 @@ class Adventure(Session):
     def story_steps(self):
         """The planned obstacle and action at each stop, with the card's question and answer."""
         planned = {stop["id"]: stop for stop in self.story_plan.get("stops", [])}
-        return [self.story_stop(i) | {k: planned[i][k] for k in ("obstacle", "action", "why")
+        return [self.story_stop(i) | {k: planned[i][k] for k in ("obstacle", "action", "why", "type")
                                          if k in planned.get(i, {})}
                 for i in self.route]
 
@@ -360,6 +352,8 @@ class Adventure(Session):
     def start(self):
         if not adventure_story.llm.configured():
             raise adventure_story.StoryUnavailable("Adventure needs a connected story model.")
+        # The visitor waits for all of this: leave the optional review rounds out once 13 s have passed.
+        adventure_story.DEADLINE.set(time.time() + START_SECONDS)
         self.route = self.plan_route()
         self.target = self.route[0]
         steps = {stop["id"]: stop for stop in self.story_plan.get("stops", [])}
@@ -392,7 +386,7 @@ class Adventure(Session):
 
     def puzzle(self, inventory):
         puzzle = self.cards[inventory]
-        order = list(range(len(puzzle["options"])))  # A story decision may have two choices or three.
+        order = list(range(len(puzzle["options"])))
         Random(self.id + inventory).shuffle(order)
         guess = {"question": puzzle["question"], "options": [puzzle["options"][i] for i in order]}
         return guess, order.index(0), puzzle

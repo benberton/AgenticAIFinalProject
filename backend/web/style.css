@@ -53,13 +53,10 @@ h1:focus { outline: none; }          /* focused by code on a new step, for scree
 .list > * + * { margin-top: 12px; }
 .item { display: flex; gap: 12px; align-items: center; }
 .action { position: sticky; bottom: 0; background: var(--paper); padding: 12px 0; }
-.center { min-height: 60vh; display: grid; place-items: center; text-align: center; }
-.center p { margin-bottom: 16px; }
 
 /* ---------- type ---------- */
 .serif { font-family: var(--serif); }
 .title { font: 500 34px/1.15 var(--serif); margin: 8px 0 0; }
-.h2 { font: 500 24px/1.25 var(--serif); margin: 12px 0 0; }
 .h3 { font: 400 20px/1.4 var(--serif); margin: 8px 0 0; }
 .headline { display: block; font-weight: 600; font-size: 17px; margin: 0 0 12px; padding: 0; }
 .subhead { font-size: 15px; font-weight: 500; margin: 20px 0 6px; }
@@ -67,7 +64,6 @@ h1:focus { outline: none; }          /* focused by code on a new step, for scree
 .strong { font-weight: 500; }
 .small { font-size: 15px; }
 .caption { font-size: 13px; }
-.label { font-size: 13px; font-weight: 500; color: var(--rust); }
 .body-serif { font: 17px/1.6 var(--serif); }
 .fact { color: var(--rust); }
 .footer {
@@ -99,11 +95,6 @@ h1:focus { outline: none; }          /* focused by code on a new step, for scree
 .icon-btn svg, .back svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 
 /* ---------- cards ---------- */
-.card { background: var(--card); border: 1px solid var(--line); padding: 16px; }
-.quote { background: var(--card); border-left: 3px solid var(--rust); padding: 20px; }
-.question { font: 500 22px/1.3 var(--serif); margin-top: 8px; }
-.evidence { background: var(--card); border-left: 3px solid var(--rust); padding: 16px; }
-.evidence p { margin: 8px 0; font: 500 17px/1.5 var(--serif); }
 
 /* ---------- logo: the museum's SVG, coloured with a mask ---------- */
 .logo {
@@ -187,25 +178,11 @@ a.factfoot:hover .source-name { color: var(--ink); }
 .count { font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .storyhead .side { width: 88px; display: flex; }
 .storyhead .side.end { justify-content: flex-end; }
-.progress { display: flex; gap: 4px; padding: 4px 24px 12px; }
-.progress span { flex: 1; height: 4px; background: var(--line); transition: background .3s; }
-.progress span.done { background: var(--ink); }
-.progress span.now { background: var(--rust); }
 
-/* ---------- steps of the case ---------- */
+/* ---------- numbered steps (the way to an object) ---------- */
 .steps { list-style: none; padding: 0; margin: 0 0 12px; }
 .steps li { display: flex; gap: 12px; align-items: baseline; }
 .steps li + li { margin-top: 12px; }
-.num {
-  width: 24px; height: 24px; flex: none; border: 1px solid var(--ink); border-radius: 50%;
-  display: grid; place-items: center; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
-}
-.way > * + * { margin-top: 16px; }
-.way .headline { margin: 0; }
-.way .steps { margin: 16px 0 0; }
-.way .steps li { font-size: 15px; }
-.way .steps li span:first-child { color: var(--muted); width: 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.way b { font-weight: 500; }
 
 .photo {
   position: relative; display: grid; place-items: center; overflow: hidden; width: 100%; height: 220px;
@@ -218,11 +195,9 @@ a.factfoot:hover .source-name { color: var(--ink); }
   background: rgba(0, 0, 0, .55); color: #fff;
 }
 .expand-hint svg, .viewer-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
-.photo-note { margin-top: 8px; }
 .thumb { width: 64px; height: 64px; flex: none; object-fit: contain; background: var(--card); border: 1px solid var(--line); }
 
 /* the guess */
-#guess { scroll-margin-top: 96px; }     /* below the sticky header */
 #guess .h3 { margin: 6px 0 12px; }
 .adventure-stop #guess, .adventure-stop .adventure-scene { margin-top: 20px; }
 .opt-done {
@@ -268,24 +243,12 @@ a.factfoot:hover .source-name { color: var(--ink); }
 .body-serif + .caption { margin-top: 12px; }
 .note { margin-top: 20px; }
 .note-ev { border-left: 2px solid var(--rust); padding-left: 12px; font-size: 15px; margin-top: 8px; }
-.more { margin-top: 6px; }
 .stars button { background: none; border: 0; font-size: 28px; width: 44px; height: 44px; color: var(--muted); }
 .stars button.on { color: var(--rust); }
 
 /* ---------- floor plan ---------- */
 .plan { width: 100%; height: auto; display: block; max-height: 440px; font-family: var(--sans); }
 .plan.big { max-height: 560px; }
-.legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { width: 10px; height: 10px; display: inline-block; }
-.key-you { background: var(--ink); border-radius: 50%; }
-.key-next { background: var(--rust-soft); border: 2px solid var(--rust); }
-.key-visited { background: var(--visited); border: 1px solid var(--ink); }
-.rooms { border-top: 1px solid var(--line); padding-top: 20px; }
-.roomrow { display: flex; gap: 12px; }
-.roomrow + .roomrow { margin-top: 16px; }
-.roomrow b { width: 24px; flex: none; font-variant-numeric: tabular-nums; }
-.roomrow.next b, .roomrow.next .serif { color: var(--rust); }
 
 /* ---------- loading ---------- */
 .spinner {
@@ -295,10 +258,10 @@ a.factfoot:hover .source-name { color: var(--ink); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2.4s; }
-  .photo img, .progress span { transition: none; }
+  .photo img { transition: none; }
 }
 
-/* ---------- sheets (floor plan, case notes) ---------- */
+/* ---------- sheets (floor plan, field notes, the way) ---------- */
 dialog {
   width: min(100%, 720px); max-height: 92vh; padding: 0; border: 0; background: var(--paper); color: var(--ink);
   margin: auto auto 0; overflow: auto;
@@ -370,11 +333,14 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
   padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: var(--paper);
   border-top: 1px solid var(--line);
 }
+.composer { flex-wrap: wrap; }
+.composer-tip { flex-basis: 100%; margin: 0 0 2px; }
 .composer .input { flex: 1; padding: 11px 12px; }
 .composer svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .camera { cursor: pointer; }
 .find-row { display: flex; gap: 8px; }
 .find-row .btn { width: auto; padding: 0 20px; }
+.find-row .btn { white-space: nowrap; }
 .way-steps { margin-top: 16px; }
 .way-steps li { font-size: 15px; }
 .way-steps li span:first-child { color: var(--muted); width: 16px; font-size: 13px; }

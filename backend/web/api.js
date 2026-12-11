@@ -18,7 +18,7 @@ async function post(path, body, timeout = TIMEOUT_MS) {
   return response.json();
 }
 
-/** The case and the first clue. */
+/** A new adventure: its opening and the first stop. */
 export const start = settings => post("/story/start", settings, 205_000);
 
 /** At an object: the scene and the question to investigate. */
@@ -44,5 +44,8 @@ export const guideMessage = (session, { text, at }) => post("/guide/message", { 
 /** Objects on display matching a name or inventory number. */
 export const find = query => post("/object/find", { query });
 
-/** A photo (as a data: URL) -> what it shows, and the objects that match it. */
-export const photo = image => post("/object/photo", { image });
+/** A photo (as a data: URL) -> what it shows, and the objects that match it; or, when the server
+ *  isn't sure where the visitor is, a question which room they are in (ask_room). `confirmed`: the
+ *  visitor chose the room; `anywhere`: they aren't sure, so the whole floor is searched. */
+export const photo = (image, session, room, { confirmed = false, anywhere = false } = {}) =>
+  post("/object/photo", { image, session, room, room_confirmed: confirmed, anywhere });

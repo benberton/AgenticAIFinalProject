@@ -21,6 +21,7 @@ import prompts
 
 MAX_PHOTO_BYTES = 4_000_000
 MAX_MATCHES = 8        # photos to choose from: the visitor picks theirs by eye
+SHORT_LOOKS = 8        # words of an object's look in the whole floor's list
 PHOTO = re.compile(r"^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$")
 
 
@@ -43,8 +44,14 @@ def find(query, k=5):
     return [card(o) for o in collection.find(query, k, require_match=True)]
 
 
-def photo(data_url):
-    """What the model sees in the photo, and the objects on display that match it best."""
+def photo(data_url, room=None, confirmed=False, anywhere=False):
+    """What the model sees in the photo, and the objects on display that match it best.
+
+    The model compares the photo with the objects in the visitor's room and the rooms next to it:
+    few look-alikes and a short list. Without a room, or when the app's room gave no clear match,
+    the reply asks the visitor which room they are in ({"ask_room": true, ...}); the app then sends
+    the photo again with the room they chose (confirmed=True), or with anywhere=True if they are
+    not sure, which compares it with the whole floor in brief."""
     m = PHOTO.match(str(data_url or ""))
     if not m or len(m.group(2)) * 3 // 4 > MAX_PHOTO_BYTES:
         raise ValueError("Send a JPEG, PNG or WebP photo under 4 MB.")
@@ -52,10 +59,31 @@ def photo(data_url):
     if not llm.configured():
         raise ValueError("Photo look-up needs the language model, which is not configured.")
 
-    reply = llm.chat([{"role": "user", "content": [
-        {"type": "text", "text": prompts.photo_task(choices())},
-        {"type": "image_url", "image_url": {"url": data_url}}]}], json_mode=True)
-    seen = llm.parse_json(reply.get("content")) or {}
+    def look(objects, numbered=False):
+        # The whole floor's list goes by number (1, 2, …) instead of inventory number: fewer tokens.
+        ids = {str(n): inv for n, (inv, _) in enumerate(objects, 1)} if numbered else {}
+        listed = [(n, text) for n, (_, text) in zip(ids, objects)] if numbered else objects
+        reply = llm.chat([{"role": "user", "content": [
+            {"type": "text", "text": prompts.photo_task(listed)},
+            {"type": "image_url", "image_url": {"url": data_url}}]}], json_mode=True)
+        seen = llm.parse_json(reply.get("content")) or {}
+        if numbered and isinstance(seen.get("matches"), list):
+            seen["matches"] = [ids.get(str(n).strip(), "") for n in seen["matches"]]
+        return seen
+
+    near = None if anywhere else nearby_rooms(room)
+    if anywhere:
+        seen = look(choices(short=True), numbered=True)
+    elif not near:
+        return ask_room()
+    else:
+        seen = look(choices(near))
+        read = str(seen.get("label_text") or "")
+        exact = any(read and inventory_in(i, read) for i in collection.objects())   # a label's number
+        unsure = (seen.get("museum_object") is not False and not exact
+                  and (not seen.get("matches") or seen.get("in_list") is False))
+        if unsure and not confirmed:   # the app's room may be out of date: ask the visitor
+            return ask_room(str(seen.get("describe") or "").strip()[:300])
     label = str(seen.get("label_text") or "").strip()[:300]
     describe = str(seen.get("describe") or "").strip()[:300]
     if seen.get("museum_object") is False and not label:
@@ -77,10 +105,30 @@ def inventory_in(inventory, text):
     return re.search(rf"(?<!\w){pattern}(?![\w.]*\d)", text.casefold()) is not None
 
 
-def choices():
-    """The objects on display, each as one line the model can compare a photo with."""
+def ask_room(read=""):
+    """The reply that asks which room the visitor is in, with the rooms to choose from."""
+    rooms = [{"id": r, "name": exhibition.ROOMS[r].get("short") or exhibition.ROOMS[r]["name"]}
+             for r in exhibition.STORY_ROOMS]
+    return {"ask_room": True, "read": read, "rooms": rooms, "objects": []}
+
+
+def nearby_rooms(room):
+    """The objects in the visitor's room and the rooms next to it, or None if the room is unknown."""
+    if room not in exhibition.ROOMS:
+        return None
+    return {i for i in collection.objects()
+            if exhibition.room_of(i) and exhibition.distance(room, exhibition.room_of(i)) <= 1}
+
+
+def choices(only=None, short=False):
+    """The objects on display (or only those given), each as one line the model can compare a photo
+    with. Short lines (the whole floor's) keep within the token budget: the name and the first words
+    of what it looks like."""
     def line(o):
+        if short:
+            looks = " ".join((o.get("hint") or "").split()[:SHORT_LOOKS])
+            return f'{o["name"]}: {looks}' if looks else o["name"]
         details = dict.fromkeys([o.get("kind"), collection.material(o), o.get("culture"), o.get("place")])
         hint = f' {o["hint"].rstrip(".")}.' if o["hint"] else ""
         return f'{o["name"]} ({", ".join(d for d in details if d)}).{hint}'
-    return [(inv, line(o)) for inv, o in collection.objects().items()]
+    return [(inv, line(o)) for inv, o in collection.objects().items() if only is None or inv in only]

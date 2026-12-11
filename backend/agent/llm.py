@@ -1,6 +1,7 @@
 """Talking to the language model through any OpenAI-style API, e.g. Nebius Token Factory
 (open models such as Qwen). Set in .env (see .env.example)."""
 
+import contextvars
 import json
 import os
 import re
@@ -50,10 +51,31 @@ def wait_for_slot(*, wait=True):
         time.sleep(wait)
 
 
-def chat(messages, tools=None, json_mode=False, *, timeout=90, retry_rate_limit=True, json_schema=None):
+# The visitor request being served, for measuring: each model call adds its tokens and time to it
+# (see server.py). Work a request starts in the background counts toward the same request.
+METER = contextvars.ContextVar("meter", default=None)
+
+
+def measured(data, started):
+    meter = METER.get()
+    if meter is None:
+        return
+    usage = data.get("usage") or {}
+    call = {"in": usage.get("prompt_tokens"), "out": usage.get("completion_tokens"),
+            "seconds": round(time.time() - started, 2)}
+    with meter["lock"]:
+        meter["calls"].append(call)
+        if meter["done"]:  # finished after the reply was sent: logged on its own
+            print("KPI " + json.dumps({"request": meter["id"], "late": True, "path": meter["path"],
+                                       "session": meter["session"], "calls": [call]}), flush=True)
+
+
+def chat(messages, tools=None, json_mode=False, *, timeout=90, retry_rate_limit=True, json_schema=None, max_tokens=None):
     """One request to the model. Returns its message: text in `content`, or
     `tool_calls` when it wants to use a tool."""
     body = {"model": LLM_MODEL, "messages": messages, **EXTRA_BODY}
+    if max_tokens:
+        body["max_tokens"] = max_tokens
     if tools:
         body["tools"] = tools
     if json_schema:
@@ -67,8 +89,12 @@ def chat(messages, tools=None, json_mode=False, *, timeout=90, retry_rate_limit=
             f"{LLM_URL}/chat/completions", data=data,
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {LLM_KEY}"})
         try:
+            started = time.time()
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                message = json.load(resp)["choices"][0]["message"]
+                reply = json.load(resp)
+            measured(reply, started)
+            message = reply["choices"][0]["message"]
+            message["usage"] = reply.get("usage") or {}  # for callers that keep to a token budget
             if message.get("content"):        # a reasoning model may still write <think>...</think>
                 message["content"] = THINKING.sub("", message["content"]).strip()
             return message

@@ -1,7 +1,9 @@
 """Write a complete fictional arc once, before a visitor sees the first stop."""
 
+import contextvars
 import json
 import random
+import time
 import logging
 import re
 from collections import deque
@@ -12,7 +14,7 @@ import collection
 import llm
 
 logger = logging.getLogger(__name__)
-_recent_companions = deque(["Pip"], maxlen=20)
+_recent_companions = deque(maxlen=20)
 _companion_lock = Lock()
 
 
@@ -25,11 +27,23 @@ def recent_companions():
 # depart from them when the objects call for something else.
 SETTINGS = ["a fishing village on stilts", "a mountain pass in early snow", "a river market at dawn",
             "an island after a storm", "a desert caravan camp", "a rice-terrace hamlet", "a city rooftop garden",
-            "a forest clearing at dusk", "a harbour on a feast day", "a farm at harvest", "a night train",
+            "a forest clearing at dusk", "a harbour on a feast day", "a farm at harvest", "a potters' yard",
             "a lakeside camp", "a hillside tea garden", "a family courtyard before a wedding",
-            "a school on the last day of term", "a ferry crossing a wide river", "a quiet temple garden",
+            "a roadside inn", "a ferry crossing a wide river", "a quiet temple garden",
             "a bustling kitchen before guests arrive", "a valley where a road is being built"]
-CHILD_KINDS = ["otter", "hedgehog", "tortoise", "goat", "penguin", "frog", "badger", "crane", "mole", "lynx",
+# The times and places the collection comes from; every story happens in one of them.
+WORLDS = ["a Neolithic farming village by the Yellow River in China, about 5,000 years ago",
+          "a Shang dynasty town of bronze casters in China, about 3,000 years ago",
+          "a Han dynasty river town in China, about 2,000 years ago",
+          "a Tang dynasty town on the Silk Road in China, around the year 700",
+          "a Song dynasty town of potters and tea houses in China, around the year 1100",
+          "a Ming dynasty port in China, around the year 1550",
+          "a temple town in Kamakura-period Japan, around the year 1300",
+          "a post town on a highway in Edo-period Japan, around the year 1800",
+          "a village of the Kuba kingdom in Central Africa, around the year 1900",
+          "a kingdom of the Cameroon Grassfields, around the year 1900",
+          "a village in the forests of Côte d'Ivoire or Liberia, around the year 1900"]
+CHILD_KINDS = ["otter", "hedgehog", "tortoise", "goat", "frog", "badger", "crane", "mole", "lynx",
                "elephant calf", "small dragon", "camel", "owl", "beaver", "panda", "seal", "kingfisher",
                "snail", "monkey", "fox", "duck", "bear cub", "rabbit", "mouse", "squirrel", "turtle"]
 OLDER_ROLES = ["cook", "ferry pilot", "midwife", "shepherd", "journalist", "student", "grandparent",
@@ -54,12 +68,12 @@ def inspiration(age, interest=""):
     rng = random.Random()
     with _companion_lock:
         recent = set(_recent_kinds)
-    named = [w.removesuffix("s") for w in re.findall(r"[a-z]+", interest.casefold())
-             if w.removesuffix("s") in NAMED_KINDS or w in NAMED_KINDS]
+    singular = lambda w: w[:-3] + "y" if w.endswith("ies") else w[:-1] if w.endswith("s") else w
+    named = [singular(w) for w in re.findall(r"[a-z]+", interest.casefold()) if singular(w) in NAMED_KINDS]
     if age == "child" and named:
         seed = {"companion_kinds_to_choose_from": named[:1]}
     elif age == "child":
-        kinds = [k for k in CHILD_KINDS if k not in recent and k != "raccoon"]
+        kinds = [k for k in CHILD_KINDS if k not in recent]
         seed = {"companion_kinds_to_choose_from": rng.sample(kinds, 4)}
     elif interest.strip():
         # The role comes from the interest (music: a musician, a dancer, an instrument maker), so a
@@ -67,114 +81,147 @@ def inspiration(age, interest=""):
         seed = {"companion_role": f"someone whose work or passion is {interest.strip()}"}
     else:
         seed = {"companion_roles_to_choose_from": rng.sample(OLDER_ROLES, 4)}
-    return seed | {"settings_to_choose_from": rng.sample(SETTINGS, 3)}
+    return seed | {"worlds_to_choose_from": WORLDS, "settings_to_choose_from": rng.sample(SETTINGS, 3)}
 
 class StoryUnavailable(Exception):
     """Adventure could not generate a story for this visit."""
 
-SYSTEM_PROMPT = """Write a short illustrated quest about the visitor's interest. Tell it in
-English as “you”: the player is always “you”, never named, never described from outside,
-and is one of exactly two main characters with the companion. Imagine writing a book someone will want to turn the page of.
+SYSTEM_PROMPT = """Write a short quest, in English. The player is
+always "you": never named, never described from outside, and one of exactly two main
+characters with the companion. Write a story someone wants to keep reading.
 
-Follow the supplied plan: its companion, goal, and the obstacle, action and why at each stop,
-in order. It is the plot; your job is to make it vivid and clear. The story world has no
-museum, and the objects of the route never appear in it: no pictures, records or references
-of them. The player brings what they noticed into the story as their own idea, spoken or acted on
-in the story world, and the pair act on it with things from their own world. The idea must
-agree with the fact on the card, never bend it.
+Follow the supplied plan. It is the plot: its companion, goal, place and props, and at each
+stop the obstacle, action and why, in order. Your job is to make it vivid and clear. Bring in
+no other named character or new problem. Set up important things before they are needed.
+Keep a detail only if it helps us understand the goal, the obstacle, a choice or its result.
+Keep the storyline simple: one thread the reader can follow without effort, with no side
+errands, extra twists or background the plot does not use.
+Check each observation separately, even when two are paired. Could the character really
+learn that from this particular sign? Drop any unsupported link, even in the plan.
+Keep the place, tools and materials consistent. Show how magic works before relying on it.
+
+Make it easy to follow for a first-time reader:
+- Call each thing by one name throughout. Once it is "the counterweight", it never becomes
+  "the anchor", "the standard" or "the baseline".
+- Name the concrete thing, not an abstract word for it: "the grain is shared out equally between
+  the farms", not "this fairness" or "the division".
+- Tell events in the order they happened, with the cause first: what was lost or went wrong
+  and how, then what the companion tried, then why it failed. A problem never just appears
+  ("Without the counterweight that has vanished…").
+- Anyone mentioned besides the companion has their link to the goal stated in that sentence,
+  or is left out.
+- Use natural, everyday English at every age. Even adults reading at C1 may be unfamiliar
+  with specialist terms. Say what someone sees or does ("She points to the layers of clay
+  in the hillside"). Avoid strings of nouns, vague metaphors and needless precision.
+  If a technical term matters, explain it briefly the first time it appears.
+
+The story happens in the plan's world, a real time and place. Let it show lightly through
+everyday things of that time (houses, clothes, food, tools, work, travel), named plainly;
+nothing from later times, no real historical people or events, and no history lessons.
+
+The story world has no museum, and the route's objects never appear in it: no pictures,
+records or mentions of them, and no "you saw" or "you learned". The player brings what they
+noticed as their own idea, and the pair act on it with things from their own world, in
+agreement with the fact on the card. What they find or use is the real thing of their world
+that has the object's feature (a real musician riding and playing, a real bowl that hums),
+never a figure, model or picture of it.
 
 The opening has three paragraphs and takes its time, so the reader cares before the quest
-starts. First, meet the companion in their own world: who they are, what they love or are
-known for, one small specific detail that makes them likeable, and the place around them.
-Second, the quest: what they long for and why it matters to them personally, who else
-depends on it, what will be lost if it fails, and a first attempt that goes wrong. Third,
-their request to you in their own voice, what the goal needs, and why you must set off now.
-Keep the opening focused: the companion is the only character with a name and the only one
-who acts; anyone who waits for the goal is mentioned in passing, unnamed (her grandmother,
-the village). One place, one goal, one problem. Mention only things the quest uses later or
-that show why the goal matters; leave out side details that go nowhere.
-Make clear what the goal needs, so every later step belongs to it. Before
-each question, show the planned obstacle in one to three sentences, ending just before the
-pair notice what they need. Right after the setup the app shows the object's card and asks
-its question about the object, so never hint the answer. After the question, show the
-planned action, built on that stop's answer and nothing else: you take the very thing the
-answer says (a fish that drips water, a weight for gold, a tool hung at eye level) and do the
-same in the story world with your own things, say in a few words why, and show what changes.
-Name the answer's idea plainly in the scene after it, so the reader sees the link. Never
-mention the objects, or that you saw or learned something, inside the story. Each stop's
-setup leads straight from the scene before; bring in no new character or problem the
-reader has not met. Keep every detail
-consistent with what came before: the same place, tools and materials. If there is magic,
-show the reader how it works before relying on it.
+starts. First, meet the companion where the story happens. The first sentence names them and
+says at once who they are, right after the name: "…, a yellow butterfly", "…, a small Shetland
+pony", "…, the village's only boatbuilder". Show what they love through
+something they do in pursuit of their goal. Second, the quest: what they long for
+and why it matters to them, what will happen for them and others (unnamed) once it works, shown as events, and a first
+attempt that goes wrong. Say plainly, in this story's own concrete words, what good thing
+happens once the goal works; never describe what goes wrong if it fails (not in the narration
+and not in the companion's request), and never make the stakes looking unready or someone
+being sad. Third, their request to you in
+their own voice and why you must set off now. Keep it focused on one goal and one problem;
+never list the steps ahead or make a choice for the player.
 
-End with the moment promised in the opening, as a scene that happens now: people, a few
-lines of dialogue, what is at stake and how it turns out, what it means to the companion,
-and a closing image. Do not list the earlier steps; at most one may be glimpsed in action.
+At each stop, before the question: the planned obstacle in one to three sentences, following
+straight from the scene before and ending just before the pair notice what they need (for a
+search, show the two or three similar things they must choose between); never
+hint the answer (the app shows the card and asks its question here). After the question: the
+planned action, built on that stop's answer and nothing else. You take the very thing the
+answer says (a fish that drips water, a weight for gold, a tool hung at eye level), do the
+same in the story world, say in a few words why, and show what changes; name the answer's
+idea plainly so the reader sees the link.
 
-Return the supplied story form filled with finished prose. The app shows the facts and the
-question itself. Leave the answer a discovery."""
+End with the moment promised in the opening, as a scene that happens now: people, a few lines
+of dialogue, how it turns out, what it means to the companion, and a closing image. Do not
+list the earlier steps; at most one may be glimpsed in action.
+
+Return the supplied story form filled with finished prose."""
 
 
-PLAYTEST_PROMPT = """Read the supplied visit in order as a first-time player. Check the opening,
-each question and its consequence, and the ending. Do not write a new story. Identify up to
-three specific places where you would stop and say “but how?” or “why?”. Check movement,
-materials, who is present, what the picture proves, and whether the ending fulfils the
-opening wish. Check that each answer is what the pair needed at that moment and that the
-action uses it literally (recognising, using, copying a real feature, or a recorded
-technique), without a loose metaphor or invented science. Flag any museum object, picture or
-record appearing inside the story world, and any scene that does not match its stop. Flag an
-ending that sums up or lists the earlier steps instead of playing out the final moment, and
-any action that contradicts or changes the fact on its card. Check that what each answer shows
-is exactly what the pair use next, and that it really decides the step: a reader must see
-why that answer, and not another, solves the problem. Flag a step where the answer only
-decorates the action (a material that "matches the elegance", a width that "fits"), and any
-action that would be wrong or unsafe in real life (gripping reins hard to calm a horse). Check that no two stops solve the
-same problem, and that later scenes do not contradict the opening's place, tools or materials. For each real problem, give its location and the smallest concrete repair
-that works through the ending. When an object is a loose fit, prefer a visual comparison
-over inventing an ability, historical use or magical unlock. Return {"fixes":[...]}.
-Report genuine contradictions that affect understanding. Leave stylistic preferences alone.
-A coherent story should have an empty list."""
+PLAYTEST_PROMPT = """Read the opening, each stop and the ending as a first-time player.
+First check every observation, including each item joined by "and". What can it actually
+tell the character? Flag any claim without a plausible explanation. Then flag details
+whose removal leaves the goal, choices, actions and outcome just as clear. Quote the
+unnecessary words and cut them. Never invent a use for an irrelevant detail to justify it.
+Check the following too. Report each "no" as a fix, quoting the exact words:
+1. Does the ending show the opening's goal happening, as promised, as a scene rather than a
+   list of the earlier steps?
+2. Does each answer really decide its step: is it what the pair needed then, used literally
+   (recognising, using, copying a real feature, or a recorded technique), so a reader sees why
+   that answer and not another solves it? An answer that only decorates the action (a
+   material that "matches the elegance", a width that "fits") is a no, and so is a fact that
+   is changed or contradicted.
+3. Would each action really work, in the story's own world and, for ordinary things, in real
+   life? (Warming a slide in a basin of hot water, building a nest with a spoon, gripping reins
+   hard to calm a horse: no.)
+4. Does the opening prepare us for the important things the characters use later?
+5. Is every character other than the companion and "you" needed, and does no one appear who
+   was never introduced?
+6. Does every step follow from the one before, without a sudden new problem, two stops solving
+   the same problem, or a contradiction of earlier text (a living elder suddenly in a casket)?
+7. Does no museum object, picture or record appear inside the story world?
+8. Can a first-time reader follow every sentence? Each thing keeps one name throughout, the
+   problem is explained (what went wrong and how) before it is relied on, everyone mentioned
+   has a stated reason to be there, and no abstract or riddling phrase stands in for a
+   concrete thing.
+9. Would a fluent non-native speaker understand the wording on the first read, without
+   specialist knowledge? Replace awkward phrases such as "clay cutting face" with a familiar
+   expression such as "the wall of clay exposed by digging".
+For each fix give its location and the smallest concrete repair that works through the
+ending. Preserve the author's voice. Return {"fixes":[...]} with an empty list if all checks pass."""
 
 
-REVIEW_PROMPT = """You are editing a story after a playtest. Carry out the specific repairs
-in the reader's notes. Change linked passages together. Keep the two-character cast, intact
-facts, fixed questions and answer order. Use the pair's own tools to act; the picture can
-suggest an idea. The opening should read as three full paragraphs of the actual story.
-Remove dialogue that announces an answer and keep answers out of setups. Preserve good prose.
-Return the complete revised manuscript as JSON with title, companion, companion_kind,
-briefing (three paragraphs), scenes (the same IDs, each with before and after), and payoff."""
+REVIEW_PROMPT = """You are now revising the story after a playtest. Carry out the repairs in
+the reader's notes, changing linked passages together, and keep everything above: the plan,
+the two-character cast, the facts, the fixed questions and their answers. Keep good prose.
+Return the complete revised manuscript as JSON with title, companion, companion_kind, briefing
+(three paragraphs), scenes (the same IDs, each with before and after), and payoff."""
 
 
-YOUNG_STYLE = """Choose an animal or a magical creature with an animal or human-like body.
-Introduce the animal or creature by name and species using words a six-year-old knows.
-Let the child hear the companion say what they want and why. Plants belong in the scenery. Use familiar animal names. Write like a good picture book read
-aloud to a six- to eight-year-old: natural, flowing sentences of varied length (most about
-8 to 15 words, joined with "and", "but", "because" or "so" where it reads well), everyday
-words, and a little warmth and humour. Never write a run of three- or four-word sentences,
-and don't repeat the companion's name in every sentence. Give the quest one simple goal a small child knows from their own life (a party,
-a present, a lost thing, a home, a friend who is sad) and one clear problem. Name only the
-companion. Keep history, rituals and symbols out of the story; show
-things a child can see, touch or hear. Say things plainly: no metaphors, similes or poetic
-images ("the sky wept", "hope bloomed", "a heart of gold", "as quiet as a secret"), no
-feelings described through objects, and nothing a child must decode. Keep the magic and
-adventure in what happens, not in the wording: a talking animal, a glowing door, a river that
-must be crossed, a clear goal, a little danger and a happy, surprising ending. Every step says
-plainly what the problem is, what you do and what happens next. Aim for 170–220 words in the opening, one or two
-sentences before each question, two or three after, and 70–100 words in the ending."""
+YOUNG_STYLE = """The companion is an animal or a magical creature with an animal or human-like
+body, introduced by name and a species a six-year-old knows. Write like a good picture book
+read aloud to a six- to eight-year-old: natural sentences of varied length (most about 8 to 15
+words, joined with "and", "but", "because" or "so" where it reads well), everyday words, and a
+little warmth and humour; never a run of three- or four-word sentences, and not the
+companion's name in every sentence. Give the quest one simple goal a small child knows from
+their own life (a party, a present, a lost thing, a home, a surprise for a friend) and let the
+child hear the companion say what they want and why. Keep history, rituals and symbols out;
+show things a child can see, touch or hear. Say things plainly: no metaphors, similes or
+poetic images ("the sky wept", "hope bloomed", "as quiet as a secret"), and nothing a child
+must decode. Keep the magic and adventure in what happens: a talking animal, a glowing door, a
+river to cross, a little danger and a happy, surprising ending. Aim for 150–200 words in the
+opening, one or two sentences before each question, two or three after, and 60–90 words in
+the ending."""
 
-HUMAN_COMPANION = """Use the literal value "human" for companion_kind. Your companion may be an adult. Give them a specific role
-that matters to the problem. Show it through something they know how to do. Write plain,
-concrete prose: specific nouns and verbs, short natural dialogue, and the reader trusted to
-feel things without being told. Avoid stock phrasing such as “a testament to”, “the weight
-of”, “held breath”, “the goal is clear”, “I need your eyes”, “we must start now”, trembling hands, “not just X
-but Y”, and things that whisper or breathe. Give the companion a voice of their own: their
-own turns of phrase, humour or bluntness, not a narrator's. In scenes, never explain the
-decision (“You must decide whether…”) and never point at the answer before it is chosen."""
+HUMAN_COMPANION = """The companion may be an adult,
+with a specific role that matters to the problem, shown through something they know how to do.
+Write plain, concrete prose: specific nouns and verbs, short natural dialogue, and the reader
+trusted to feel things without being told. Give the companion a voice of their own. Avoid stock
+phrasing such as "a testament to", "the weight of", "held breath", "the goal is clear", "I need
+your eyes", "we must start now", trembling hands, "not just X but Y", things that whisper or
+breathe, and scenes that explain the decision ("You must decide whether…")."""
 
 AUDIENCE_STYLES = {
     "child": YOUNG_STYLE,
-    "teen": HUMAN_COMPANION + " Write for a teenager. Leave room to draw conclusions from evidence. Aim for 260–300 words in the opening and 130–160 in the ending.",
-    "adult": HUMAN_COMPANION + " Write for an adult. Give the reader room to reason from evidence. Aim for 270–310 words in the opening and 140–170 in the ending.",
+    "teen": HUMAN_COMPANION + " Write for a teenager. Aim for 235–270 words in the opening and 115–145 in the ending.",
+    "adult": HUMAN_COMPANION + " Write for an adult. Aim for 240–280 words in the opening and 125–155 in the ending.",
 }
 
 # Match the kind itself ("walking willow"), leaving animal names such as "tree frog" available.
@@ -232,8 +279,10 @@ def write_story(*, interest, age, stops, plan=None):
                   "briefing": ["", "", ""],
                   "scenes": [{"id": stop["id"], "before": "", "after": ""} for stop in stops],
                   "payoff": ""}
-    context = {"interest": interest, "recent_companions": recent,
-               "plan": {k: plan[k] for k in ("companion", "goal", "premise") if k in plan} if plan else None,
+    # With a plan, the interest has already chosen the objects and shaped the goal; repeating it
+    # here only tempts the writer to push it into every scene.
+    context = {**({} if plan else {"interest": interest}), "recent_companions": recent,
+               "plan": {k: plan[k] for k in ("companion", "world", "goal", "premise", "place", "props") if k in plan} if plan else None,
                "route": stops, "story_form": manuscript}
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + AUDIENCE_STYLES[age]},
@@ -243,14 +292,25 @@ def write_story(*, interest, age, stops, plan=None):
         draft = manuscript_json(messages, age, stops, timeout=34 + 4 * len(stops))
         if not isinstance(draft, dict):
             raise ValueError("Missing manuscript")
-        return review_story(draft, age, stops, interest, plan)
+        return review_story(draft, age, stops, plan)
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         logger.warning("Adventure story unavailable (%s): %s", type(error).__name__, error)
         raise StoryUnavailable("Your story couldn’t be created this time.") from error
 
 
+# When a new adventure must be ready (time.time() value), so the visitor never waits long: set
+# by Adventure.start. Optional review rounds are skipped once it is near.
+DEADLINE = contextvars.ContextVar("deadline", default=None)
+MAX_REPLY_TOKENS = 2000   # a reply longer than any story: a runaway, cut off
+
+
+def time_left():
+    deadline = DEADLINE.get()
+    return float("inf") if deadline is None else deadline - time.time()
+
+
 def story_json(messages, timeout):
-    reply = llm.chat(messages, json_mode=True, timeout=timeout, retry_rate_limit=False)
+    reply = llm.chat(messages, json_mode=True, timeout=timeout, max_tokens=MAX_REPLY_TOKENS)
     return llm.parse_json(reply.get("content"))
 
 
@@ -262,7 +322,7 @@ def schema_json(messages, name, schema, timeout):
     """A reply that must match the schema, so counts and IDs come back exactly as asked."""
     try:
         result = llm.chat(messages, json_schema={"name": name, "strict": True, "schema": schema},
-                          timeout=timeout, retry_rate_limit=False)
+                          timeout=timeout, max_tokens=MAX_REPLY_TOKENS)
     except HTTPError as error:
         # The app also supports OpenAI-compatible servers that offer plain JSON mode only.
         if error.code not in (400, 422):
@@ -272,10 +332,7 @@ def schema_json(messages, name, schema, timeout):
 
 
 def manuscript_json(messages, age, stops, timeout):
-    def record(fields):
-        return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
-
-    text = {"type": "string"}
+    record, text = record_schema, {"type": "string"}
     scene = record({"id": {"type": "string", "enum": [s["id"] for s in stops]},
                     "before": text, "after": text})
     fields = {
@@ -284,24 +341,17 @@ def manuscript_json(messages, age, stops, timeout):
         "scenes": {"type": "array", "items": scene, "minItems": len(stops), "maxItems": len(stops)},
         "payoff": text,
     }
-    try:
-        result = llm.chat(messages, json_schema={"name": "adventure", "strict": True, "schema": record(fields)},
-                          timeout=timeout, retry_rate_limit=False)
-    except HTTPError as error:
-        # The app also supports OpenAI-compatible servers that offer plain JSON mode only.
-        if error.code not in (400, 422):
-            raise
-        return story_json(messages, timeout)
-    return llm.parse_json(result.get("content"))
+    return schema_json(messages, "adventure", record(fields), timeout)
 
 
-def review_story(draft, age, stops, interest, plan=None):
+def review_story(draft, age, stops, plan=None):
     references = [{"id": s["id"], "picture": s["object"], "facts": s["about"], "question": s["question"],
                    "answer": s["answer"],
-                   **{k: s[k] for k in ("obstacle", "action", "why") if k in s}}
+                   **{k: s[k] for k in ("obstacle", "action", "why", "type") if k in s}}
                   for s in stops]
-    context = {"interest": interest, "audience": age, "fixed_cards": references,
-               "goal": (plan or {}).get("goal")}
+    context = {"audience": age, "fixed_cards": references,
+               "goal": (plan or {}).get("goal"),
+               **{k: plan[k] for k in ("world", "place", "props") if plan and plan.get(k)}}
     # Read the actual playable sequence again after a substantive rewrite. Limit generation to
     # three rewrites so a single visit stays inside the start timeout. The latest draft that
     # passed every code check is kept: if later repairs fail, the visitor still gets that story.
@@ -315,7 +365,7 @@ def review_story(draft, age, stops, interest, plan=None):
             best = story
         except ValueError as error:
             fixes.append(str(error))
-        if story and (attempt == 0 or (attempt == 1 and not fixes)):
+        if story and (attempt == 0 or (attempt == 1 and not fixes)) and time_left() > 6:
             fixes.extend(playtest(context, draft, len(stops)))
         if story and not fixes:
             with _companion_lock:
@@ -323,7 +373,7 @@ def review_story(draft, age, stops, interest, plan=None):
             if fresh:
                 return finish_story(story, stops)
             fixes.append("Give the companion a fresh name throughout. Avoid: " + ", ".join(recent_companions()))
-        if attempt == last:
+        if attempt == last or time_left() < 4:  # out of time: the best draft so far
             break
         try:
             draft = repair(draft, context | {"draft": draft, "reader_notes": fixes}, age, stops,
@@ -350,8 +400,9 @@ def review_story(draft, age, stops, interest, plan=None):
 def finish_story(story, stops):
     with _companion_lock:
         _recent_companions.append(story["companion"])
-        if story["companion_kind"].casefold() not in list(_recent_kinds)[-1:]:
-            _recent_kinds.append(story["companion_kind"].casefold())
+        kind = story["companion_kind"].casefold()
+        if kind != "human" and kind not in list(_recent_kinds)[-1:]:  # already remembered at plan time
+            _recent_kinds.append(kind)
     place_discoveries_after_questions(story, stops)
     return story
 
@@ -375,11 +426,11 @@ def repair(draft, revision, age, stops, whole):
         return rewrite(revision, age, stops)
     # Keep good passages when the revised book has only localized issues.
     patch = story_json([
-        {"role": "system", "content": "Repair the passages identified by the playtester. "
-         "Return JSON with edits, a list of replacements. For title, briefing, payoff, companion "
-         "or companion_kind use {field,text}; for before or after, use {id,field,text} with the "
-         "exact scene ID. For briefing return three full paragraphs. Change related passages "
-         "together when needed. " + AUDIENCE_STYLES[age]},
+        {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + AUDIENCE_STYLES[age] + "\n\n"
+         "You are now repairing only the passages named in the reader's notes. Return JSON with "
+         "edits, a list of replacements: {field,text} for title, briefing, payoff, companion or "
+         "companion_kind, and {id,field,text} with the exact scene ID for before or after. A "
+         "briefing is three full paragraphs. Change related passages together."},
         {"role": "user", "content": json.dumps(revision, ensure_ascii=False)},
     ], timeout=24 + 2 * len(stops))
     if not isinstance(patch, dict) or not isinstance(patch.get("edits"), list):
@@ -401,7 +452,7 @@ def repair(draft, revision, age, stops, whole):
 
 def rewrite(revision, age, stops):
     return manuscript_json([
-        {"role": "system", "content": REVIEW_PROMPT + "\n\n" + AUDIENCE_STYLES[age]},
+        {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + AUDIENCE_STYLES[age] + "\n\n" + REVIEW_PROMPT},
         {"role": "user", "content": json.dumps(revision, ensure_ascii=False)},
     ], age, stops, timeout=28 + 4 * len(stops))
 
@@ -428,7 +479,8 @@ def companion_fits(companion, age):
             and isinstance(kind, str) and kind.strip()) or PLANT_KIND.search(kind.strip()):
         return False
     human = re.search(r"\b(?:human|person|man|woman|boy|girl)\b", kind, re.IGNORECASE)
-    return (age == "child") != bool(human)
+    # For teens and adults the planner gives a role (a cook, a luthier), so any role will do.
+    return age != "child" or not human
 
 
 def uses_answer(scene, answer):
@@ -468,10 +520,10 @@ def validate_story(candidate, age, stops, lenient=False):
         if not isinstance(value, str) or not 1 <= len(value.split()) <= (max_words * 3 // 2 if lenient else max_words):
             raise ValueError(f"Write {field} as 1 to {max_words} words.")
         story[field] = value.strip()
-    shortest = 50 if age == "child" else 100
+    shortest = 45 if age == "child" else 90
     if not lenient and len(story["payoff"].split()) < shortest:
         raise ValueError(f"The ending is too short. Write it as a full final scene of about {shortest + 40} words: "
-                         "the goal happening, how the pair's earlier steps come together, and a closing image.")
+                         "the goal happening now, a few lines of dialogue, and a closing image.")
 
     briefing = candidate.get("briefing")
     if isinstance(briefing, list) and len(briefing) == 3 and all(isinstance(p, str) for p in briefing):
@@ -500,18 +552,18 @@ def validate_story(candidate, age, stops, lenient=False):
     if not all(paragraphs):
         raise ValueError("Replace the quiz question in the opening with the companion's request for help.")
     length = sum(len(p.split()) for p in paragraphs)
-    max_length = 270 if age == "child" else 380
-    if not lenient and not (140 if age == "child" else 190) <= length <= max_length:
-        raise ValueError(f"The opening is {length} words. Revise it to about {200 if age == 'child' else 280} words: who the companion is, why the goal matters to them, what is at stake, and their request.")
+    max_length = 245 if age == "child" else 340
+    if not lenient and not (125 if age == "child" else 170) <= length <= max_length:
+        raise ValueError(f"The opening is {length} words. Revise it to about {180 if age == 'child' else 255} words: who the companion is, why the goal matters to them, the good thing that happens once it works, and their request.")
     if not lenient and age == "child":
         sentences = [x for x in re.split(r"(?<=[.!?”])\s+", " ".join(paragraphs)) if x.strip()]
         average = length / max(1, len(sentences))
         if average > 17:
             raise ValueError("The opening is too hard for a six-year-old. Use sentences of about "
-                             "ten words and only everyday words.")
+                             "8 to 15 words and only everyday words.")
         if average < 7:
             raise ValueError("The opening reads choppy: join the very short sentences into natural "
-                             "picture-book sentences of about ten words.")
+                             "picture-book sentences of about 8 to 15 words.")
     story["briefing"] = "\n\n".join(" ".join(p.split()) for p in paragraphs)
     if ASSUMED_FRIEND.search(story["briefing"]):
         raise ValueError("Let the reader meet the companion for the first time instead of calling them their friend.")
@@ -521,6 +573,10 @@ def validate_story(candidate, age, stops, lenient=False):
     name = name.strip()
     if not re.search(rf"\b{re.escape(name)}\b", story["briefing"], re.IGNORECASE):
         raise ValueError("Use the companion's name in the opening.")
+    first = re.split(r"(?<=[.!?])\s", story["briefing"].strip(), maxsplit=1)[0]
+    if not lenient and not re.search(rf"\b{re.escape(name)}(?:’s|'s)?\b,? (?:is |was )?(?:a|an|the)\b", first, re.I):
+        raise ValueError(f"Begin the opening by saying who {name} is, right after the name: "
+                         f"“{name}, a …” (their kind or role in a few words).")
     story["companion"] = name
     kind = candidate.get("companion_kind")
     if not isinstance(kind, str) or not kind.strip() or PLANT_KIND.search(kind.strip()):
@@ -572,9 +628,20 @@ def validate_story(candidate, age, stops, lenient=False):
     all_text = "\n".join([story["title"], story["briefing"], *scene_text, story["payoff"]])
     if lenient:
         # Style checks below improve a story; in the last-resort pass only what breaks one counts.
+        # Sentences where the writer talks about its brief ("The answer is…", "The card shows…") go.
+        story["briefing"] = without_plan_talk(story["briefing"])
+        story["payoff"] = without_plan_talk(story["payoff"])
+        for scene in story["scenes"]:
+            for field in ("before", "after"):
+                if isinstance(scene.get(field), str):
+                    scene[field] = without_plan_talk(scene[field]) or scene[field]
+        all_text = "\n".join([story["title"], story["briefing"],
+                              *[part for scene in story["scenes"] for part in scene.values()], story["payoff"]])
         if match := BREAKS_IMMERSION.search(all_text):
             raise ValueError(f"Revise the passage containing “{match.group()}”.")
         return story
+    if problem := story_slips(story, stops):
+        raise ValueError(problem)
     if PUZZLE_META.search(all_text):
         raise ValueError("Describe what the characters do. Leave guesses, missed clues, and retries to the app.")
     if UNEXPLAINED_MAGIC.search(all_text):
@@ -609,10 +676,7 @@ def without_quiz_questions(passage, questions, *, omit_questions=False):
 
 
 def revealed_answer(stop, before):
-    """Where the setup already states the answer, if it does. A decision's setup names all its
-    choices on purpose, so only a question about the object itself is checked."""
-    if stop.get("choices"):
-        return None
+    """Where the setup already states the answer, if it does."""
     words = re.findall(r"[^\W_]+", stop["answer"].casefold())
     if words and words[0] in {"a", "an", "the"}:
         words = words[1:]
@@ -641,7 +705,7 @@ def place_discoveries_after_questions(story, stops):
 
 GENERIC_TITLE_WORDS = {"mask", "figure", "vessel", "bowl", "jar", "scroll", "painting", "screen", "album",
                        "bell", "drum", "horse", "rider", "ring", "box", "cup", "dish", "head", "statue",
-                       "the", "with", "and", "for", "from", "pair", "large", "small", "seated", "standing"}
+                       "with", "from", "pair", "large", "small", "seated", "standing"}
 
 
 def museum_name(text, stops):
@@ -656,6 +720,78 @@ def museum_name(text, stops):
         for name in names:
             if re.search(rf"\b{re.escape(name)}\b", text):
                 return name
+    return None
+
+
+CARD_TALK = re.compile(r"\b(?:the (?:passage|catalogue|object card|museum label|card says)|(?:passage|card|label) "
+                       r"(?:says|said|describes|states|shows)|according to the (?:card|text|passage)|the app (?:shows|asks|displays)|the question (?:asks|is)|you answer(?=,))\b", re.I)
+SPEAKER = re.compile(r"\b([A-Z][a-z]{2,})(?:’s|'s)? (?:says|said|asks|asked|replies|replied|whispers|whispered|"
+                     r"shouts|shouted|laughs|laughed|nods|nodded|smiles|smiled|calls|called|grins|grinned)\b"
+                     r"|\bnamed ([A-Z][a-z]{2,})")
+NOT_NAMES = {"You", "She", "He", "They", "It", "We", "The", "Everyone", "Someone", "Nobody", "Grandma", "Grandpa",
+             "Mother", "Father", "Mum", "Mom", "Dad", "Papa", "Mama"}
+
+
+PLAN_TALK = re.compile(r"\bthe (?:obstacle|answer|story|step|stop|plan)(?: here)? (?:is|was|requires|needs)\b"
+                       r"|\b(?:symboli[sz]es|represents)\b", re.I)
+
+
+def without_plan_talk(text):
+    """The text without sentences that discuss the card, the plan or the museum objects instead of telling the story."""
+    if not isinstance(text, str):
+        return text
+    paragraphs = []
+    for paragraph in text.split("\n"):
+        kept = [x for x in re.split(r"(?<=[.!?”\"])\s+", paragraph.strip())
+                if x and not (CARD_TALK.search(x) or PLAN_TALK.search(x) or EXHIBIT.search(x))]
+        paragraphs.append(" ".join(kept))
+    return "\n".join(paragraphs).strip()
+
+
+# A figure, model or exhibit inside the story is the museum object leaking in.
+EXHIBIT = re.compile(r"\b(?:museums?|exhibits?|exhibition|display case|catalogue|artefacts?|artifacts?|"
+                     r"figurines?|statuettes?|replicas?|objects?|as described|described (?:for|in|on))\b|"
+                     r"\bfigures?\b(?! (?:out|it)\b)|\b(?:the|a|this|that|small|little|clay|wooden|carved|"
+                     r"painted|two) models?\b|\b(?:in|on|from) the (?:picture|image|"
+                     r"painting|card|photo)\b|\b\d[\d.,]* ?(?:grams?|kilograms?|g|kg|centimet(?:re|er)s?|cm|mm)\b", re.I)
+THREAT = re.compile(r"\b(?:if|unless) (?:we|you|they|she|he|it|i|the \w+) (?:don['’]t|can['’]t|cannot|do not|"
+                    r"fail|miss|lose|are not|aren['’]t|is not|isn['’]t|won['’]t)\b|\bwithout (?:it|this|that),",
+                    re.I)
+
+
+def story_slips(story, stops):
+    """Mechanical slips the writer makes: what to fix, or None."""
+    fields = [("the opening", story["briefing"]), ("the ending", story["payoff"])] + [
+        (f"scene {stop['id']}", text) for stop, scene in zip(stops, story["scenes"]) for text in scene.values()]
+    for where, text in fields:
+        text = text.strip()
+        if text and not re.search(r"[.!?…”\"')\]]$", text):
+            return f"The text of {where} stops mid-sentence: finish it."
+        if text.count("“") != text.count("”") or text.count('"') % 2:
+            return f"A quotation in {where} is never closed: close it."
+    everything = "\n".join(text for _, text in fields)
+    if match := CARD_TALK.search(everything) or PLAN_TALK.search(everything):
+        return (f"Revise “{match.group()}”: the story never talks about the card, the plan or what things symbolise; the pair act on "
+                "the idea as their own.")
+    if match := EXHIBIT.search(everything):
+        return (f"Revise “{match.group()}”: the museum objects and any figure, model or picture of them stay out of the "
+                "story. The pair find or use a real thing, animal or person of their world that has the feature.")
+    companion = (story.get("companion") or "").split()
+    for match in SPEAKER.finditer(everything):
+        name = match.group(1) or match.group(2)
+        if name not in NOT_NAMES and name not in companion:
+            return (f"Leave out “{name}”: the companion is the only character with a name. Others stay unnamed and "
+                    "only take part if the plot needs them.")
+    if match := THREAT.search(story["briefing"]):
+        return (f"Revise “{match.group()}…”: say what good thing happens once the goal works, not what goes "
+                "wrong if it fails.")
+    if re.search(r"\byou (?:choose|chose|pick|picked|select|selected)\b", story["briefing"], re.I):
+        return "The opening already makes a choice for the player. End it before any choice is made."
+    kinds = {stop.get("kind", "").casefold() for stop in stops if len(stop.get("kind", "")) >= 3}
+    named = [k for k in kinds if re.search(rf"\b{re.escape(k)}s?\b", story["briefing"], re.I)]
+    if len(stops) >= 3 and len(named) >= 3:
+        return ("The opening lists the things the pair will need (" + ", ".join(sorted(named)) + "). "
+                "Give the goal and the problem instead; each step shows up when the pair reach it.")
     return None
 
 
@@ -695,14 +831,6 @@ def check_scene_repetition(story, stops):
         before = " ".join(re.findall(r"\w+", scene["before"].casefold()))
         if scene["before"].rstrip().endswith("?"):
             raise ValueError(f"Scene {index} asks a second question. Write the setup as a statement.")
-        if (stop.get("object", "").lower().startswith("water dropper")
-                and re.search(r"\b(?:clay|ceramic|stoneware|porcelain)\b",
-                              stop.get("material", "") + " " + stop["about"], re.I)):
-            passage = scene["before"] + " " + scene["after"]
-            if re.search(r"\b(?:squeez\w*|pinch\w*) (?:it|the (?:little |clay |tiny )?(?:creature|dropper|body))\b|"
-                         r"\b(?:dropper|creature)\b[^.!?]{0,60}\b(?:squirt\w*|spray\w*|mist)\b", passage, re.I):
-                raise ValueError(f"Repair {index}: this rigid ceramic vessel releases drops when tilted. "
-                                 "Keep it pictured. Have the pair tilt their own cup or wet a brush instead.")
         # Common answers (water, wood, clay) can also be the subject of a scene. The
         # editor checks whether the setup actually discloses the answer in context.
         question = " ".join(re.findall(r"\w+", stop["question"].casefold()))

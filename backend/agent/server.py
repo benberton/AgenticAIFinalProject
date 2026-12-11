@@ -41,6 +41,7 @@ import json
 import os
 import threading
 import time
+import uuid
 import urllib.request
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -223,7 +224,14 @@ def object_find(body):
 
 
 def object_photo(body):
-    return lookup.photo(body.get("image"))
+    """The room narrows the search: the one the visitor chose (room_confirmed), else the app's own
+    (the adventure's next object), else the guide's; "anywhere" when they are not sure."""
+    room = body.get("room")
+    s = SESSIONS.get(body.get("session")) if body.get("session") else None
+    if room is None and s is not None and s.mode == "guide" and (s.at is not None or s.visited):
+        room = s.here()
+    return lookup.photo(body.get("image"), int(room) if str(room or "").isdigit() else None,
+                        confirmed=bool(body.get("room_confirmed")), anywhere=bool(body.get("anywhere")))
 
 
 def guide_start(body):
@@ -280,7 +288,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(413, {"error": "request too large"})
             body = json.loads(self.rfile.read(length) or b"{}")
             started = time.time()
+            meter = {"id": uuid.uuid4().hex[:12], "path": path, "session": body.get("session"),
+                     "calls": [], "done": False, "lock": threading.Lock()}
+            llm.METER.set(meter)
             result = ROUTES[path](body)
+            with meter["lock"]:
+                meter["done"] = True
+                meter["session"] = body.get("session") or result.get("session")
+                print("KPI " + json.dumps({"request": meter["id"], "path": path, "session": meter["session"],
+                                           "seconds": round(time.time() - started, 2),
+                                           "calls": meter["calls"]}), flush=True)
             if "agent" in result:
                 print(log_line(path, body, result, time.time() - started), flush=True)
             else:

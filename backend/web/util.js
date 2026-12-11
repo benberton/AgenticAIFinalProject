@@ -47,8 +47,6 @@ export function imageUrl(url) {
   return safe === "#" ? safe : `/image?url=${encodeURIComponent(safe)}`;
 }
 
-export const noDot = text => (text || "").replace(/\.$/, "");
-
 /** "1975 (1975–1975)" -> "1975": drop a range that only repeats the date. */
 export function tidyDate(date) {
   const m = /^(.*?)\s*\((.+)–(.+)\)$/.exec(date || "");

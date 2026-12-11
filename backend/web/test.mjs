@@ -97,7 +97,7 @@ test("Adventure keeps one object description visible after answering", () => {
   for (const screen of [before, after]) {
     assert.equal([...screen.matchAll(/Two painted shapes have fins and tails\./g)].length, 1);
     const endOfCard = screen.indexOf("See it in the museum");
-    assert.ok(screen.indexOf("About this object") < endOfCard && endOfCard < screen.indexOf('id="guess"'));
+    assert.ok(screen.indexOf("About this object") < endOfCard && endOfCard < screen.indexOf("What did the potter paint?"));
     assert.equal(screen.match(/What did the potter paint\?/g).length, 1);
   }
   assert.doesNotMatch(before, /Continue the story/);
